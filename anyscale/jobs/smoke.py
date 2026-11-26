@@ -43,11 +43,15 @@ def sh(cmd: list[str]) -> str:
 
 
 def render(backend: str, res: int) -> dict:
-    p = subprocess.run([sys.executable, "-c", BENCH, XML, str(res)], capture_output=True, text=True, timeout=300,
-                       env={**os.environ, "MUJOCO_GL": backend, "PYOPENGL_PLATFORM": backend})
-    if p.returncode == 0:
-        return json.loads(p.stdout.strip().splitlines()[-1])
-    return {"error": (p.stderr.strip().splitlines() or ["no stderr"])[-1][:300]}
+    try:
+        p = subprocess.run([sys.executable, "-c", BENCH, XML, str(res)], capture_output=True, text=True, timeout=300,
+                           env={**os.environ, "MUJOCO_GL": backend, "PYOPENGL_PLATFORM": backend})
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"{type(e).__name__}: {e}"[:300]}
+    for line in reversed(p.stdout.splitlines()):
+        if line.startswith("{"):
+            return json.loads(line)
+    return {"error": f"exit {p.returncode}", "stdout": p.stdout[-300:], "stderr": p.stderr[-600:]}
 
 
 out = {
