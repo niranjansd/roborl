@@ -114,7 +114,8 @@ def main() -> None:
     from anyscale.compute_config.models import ComputeConfig, HeadNodeConfig
     from anyscale.job.models import JobConfig
 
-    env_vars = {"PYTHONUNBUFFERED": "1", "GIT_COMMIT": sha, "ROBORL_S3": s3}
+    # ROBORL_ON_ANYSCALE lets GPU scripts tell a cloud node from the home PC, whose GPU is for smoke tests only
+    env_vars = {"PYTHONUNBUFFERED": "1", "GIT_COMMIT": sha, "ROBORL_S3": s3, "ROBORL_ON_ANYSCALE": "1"}
     env_vars.update(dict(kv.split("=", 1) for kv in a.env))
     config = JobConfig(
         name=f"roborl-{a.name}-{sha[:8]}",

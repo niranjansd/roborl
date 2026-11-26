@@ -28,6 +28,13 @@ uv venv .venv --python 3.12 && VIRTUAL_ENV=.venv uv pip install anyscale
 
 Exercises have their own environment; see `exercises/README.md`.
 
+## Where GPU work runs
+
+The home PC's GPU is for **small smoke tests only** (the owner's rule). Training, benchmarks and sweeps run on
+Anyscale. That GPU also drives the Windows display: on 2026-11-25 a benchmark that filled it to ~30 of 32 GB crashed
+Windows (bugcheck 0x116 VIDEO_TDR_FAILURE). GPU scripts check `ROBORL_ON_ANYSCALE` (set by `submit.py`) and refuse
+full runs without it; locally they offer a `--smoke` mode that uses well under a quarter of the card.
+
 ## Running on Anyscale, cheaply
 
 The total budget for this project is tens to a couple of hundred dollars, so `anyscale/submit.py` enforces:
