@@ -262,6 +262,15 @@ def infer(model, data):
     return x
 
 
+def matmul_peak():
+    """Achieved bf16 TFLOP/s on a large square matmul: the denominator for model-FLOPs utilisation on this GPU."""
+    a = torch.randn(8192, 8192, device=DEV, dtype=torch.bfloat16)
+    b = torch.randn(8192, 8192, device=DEV, dtype=torch.bfloat16)
+    s = timed(lambda: a @ b, 20)
+    del a, b
+    return 2 * 8192 ** 3 / s / 1e12
+
+
 def timed(fn, iters):
     fn()
     torch.cuda.synchronize()
@@ -274,10 +283,13 @@ def timed(fn, iters):
 
 def bench(name, c: Cfg, regime, pure_bf16=False, batches=(8, 16, 32, 64, 128)):
     torch.manual_seed(0)
-    model = VLA(c).to(DEV)
+    # build straight on the GPU (and in bf16 for the π0.5 shape): building π0.5 in fp32 on the CPU needs 13.4 GB of
+    # host RAM, and the 16 GB L4 node's kernel killed the process doing exactly that (job prodjob_49vdhs1inw...)
+    torch.set_default_dtype(torch.bfloat16 if pure_bf16 else torch.float32)
+    with torch.device(DEV):
+        model = VLA(c)
+    torch.set_default_dtype(torch.float32)
     groups = model.groups()
-    if pure_bf16:  # π0.5 shape: bf16 weights and grads, no optimizer (AdamW states would not fit in 32 GB)
-        model = model.to(torch.bfloat16)
     if regime == "expert_only":
         for n, p in model.named_parameters():
             p.requires_grad = n.split(".")[0] in {"act_in", "time_mlp", "expert", "ex_norm", "act_out"}
@@ -353,7 +365,23 @@ if __name__ == "__main__":
     # VIDEO_TDR_FAILURE), so the smoke test is capped at a quarter of the card. A cloud node has no display, so the
     # batch sweep may run into OOM there (it stops at the first OOM).
     torch.cuda.set_per_process_memory_fraction(0.95 if ON_CLOUD else 0.25)
-    runs = []
+    utc = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ")
+    s3 = os.environ.get("ROBORL_S3", "")
+
+    def save(res):  # after every run, so a killed job keeps what it measured
+        if not s3.startswith("s3://"):
+            return
+        import boto3
+        bucket, _, prefix = s3[5:].partition("/")
+        key = f"{prefix.rstrip('/')}/reports/smallvla/bench_{utc}.json"
+        boto3.client("s3").put_object(Bucket=bucket, Key=key, Body=json.dumps(res, indent=1).encode())
+        return f"s3://{bucket}/{key}"
+
+    peak = matmul_peak()
+    print(f"bf16 matmul peak: {peak:.1f} TFLOP/s", flush=True)
+    res = {"utc": utc, "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
+           "git_commit": os.environ.get("GIT_COMMIT"), "matmul_tflops": round(peak, 1), "runs": []}
+    runs = res["runs"]
     for name, cfg, regime, bf16, batches in plan(smoke):
         try:
             runs.append(bench(name, cfg, regime, pure_bf16=bf16, batches=batches))
@@ -361,20 +389,12 @@ if __name__ == "__main__":
             print(f"RUN_FAILED {name} {regime}: {type(e).__name__}: {e}"[:400], flush=True)
             runs.append({"variant": name, "regime": regime, "error": f"{type(e).__name__}: {e}"[:400]})
             torch.cuda.empty_cache()
+        if not smoke:
+            save(res)
     if smoke:
         bad = [r for r in runs if "error" in r]
         print(f"SMOKE {'FAILED' if bad else 'OK'}: {len(runs) - len(bad)}/{len(runs)} runs, peak "
               f"{torch.cuda.max_memory_allocated() / 2 ** 30:.2f} GB")
         sys.exit(1 if bad else 0)
-    utc = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ")
-    res = {"utc": utc, "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
-           "git_commit": os.environ.get("GIT_COMMIT"), "runs": runs}
-    text = json.dumps(res, indent=1)
     print("BENCH_RESULT " + json.dumps(res), flush=True)
-    s3 = os.environ.get("ROBORL_S3", "")
-    if s3.startswith("s3://"):
-        import boto3
-        bucket, _, prefix = s3[5:].partition("/")
-        key = f"{prefix.rstrip('/')}/reports/smallvla/bench_{utc}.json"
-        boto3.client("s3").put_object(Bucket=bucket, Key=key, Body=text.encode())
-        print(f"wrote s3://{bucket}/{key}", flush=True)
+    print(f"wrote {save(res)}", flush=True)
