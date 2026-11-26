@@ -258,40 +258,40 @@ plt.close(fig)
 if not (HERE / "bench.json").exists():
     print("no bench.json yet: skipped the throughput figure")
     raise SystemExit
-runs = json.loads((HERE / "bench.json").read_text())["runs"]
-label = {"nano": "nano · SmolVLM2-256M\n356M, 512 px", "micro16": "micro16 · SmolVLM2-500M, 16 L\n499M, 512 px",
-         "micro16_256px": "micro16 at 256 px\n(16 tokens/camera)", "micro": "micro · SmolVLM2-500M, 32 L\n802M, 512 px",
-         "pi05": "π0.5 shape · 3.35B\n(compute only*)"}
-regimes = [("full", "full fine-tune", BLUE), ("ki", "π0.6/π0.7 recipe: FAST + flow, KI", ORANGE),
-           ("expert_only", "VLM frozen, expert only", AQUA)]
-order = ["nano", "micro16", "micro16_256px", "micro", "pi05"]
-fig, ax = plt.subplots(figsize=(13, 6.4))
-ys, H = [], 0.26
-for i, v in enumerate(order):
-    y0 = len(order) - 1 - i
-    ys.append(y0)
-    for j, (rg, _, col) in enumerate(regimes):
-        r = next((r for r in runs if r["variant"] == v and r["regime"] == rg), None)
-        if not r or "samples_per_s" not in r:
-            continue
-        y = y0 + (1 - j) * H
-        ax.barh(y, r["samples_per_s"], height=H - 0.03, color=col, edgecolor="white", lw=2)
-        ax.text(r["samples_per_s"] * 1.08, y, f'{r["samples_per_s"]:,.0f}/s', va="center", fontsize=11.5)
-ax.axvline(1734, color=INK2, lw=1.8, ls="--")
-ax.text(1734 * 1.05, len(order) - 0.45, "tab 10 mini policy\n(97M, no LM): 1,734/s", fontsize=11.5, color=INK2,
-        va="top")
-ax.set_xscale("log")
-ax.set_xlim(3, 2.5e4)
-ax.set_yticks(ys, [label[v] for v in order])
-ax.set_xlabel("training samples per second on the RTX 5090 (log scale; bf16, best batch size)")
+bench = json.loads((HERE / "bench.json").read_text())
+runs = bench["runs"]
+RATE = {"L4": 0.805 * 1.25, "L40S": 1.861 * 1.25}  # AWS on-demand + 25% Anyscale fee, $/h
+GPU = "L4" if "L4" in bench["gpu"] else bench["gpu"]
+SAMPLES = 20e6  # tab "RoboEval 10": one BC run ≈ 49 passes over the 411k demo frames
+bar = SAMPLES / ((25 / RATE.get(GPU, 1.0) - 0.1) * 3600)  # samples/s that fit 20M samples in the $25 cap
+SETUP = {"full": "full fine-tune", "ki": "knowledge insulation", "cached_vision": "frozen + cached vision",
+         "expert_only": "expert only", "cached_expert_only": "expert only, cached vision"}
+VAR = {"nano": "nano", "micro16": "micro16", "micro": "micro", "micro16_256px": "micro16 at 256 px"}
+ok = sorted([r for r in runs if r.get("samples_per_s")], key=lambda r: r["samples_per_s"])
+fig, ax = plt.subplots(figsize=(13, 8.6))
+for k, r in enumerate(ok):
+    cached = r["regime"].startswith("cached") or r["variant"].endswith("256px")
+    col = ORANGE if r["regime"].startswith("cached") else BLUE
+    ax.barh(k, r["samples_per_s"], height=0.68, color=col, edgecolor="white", lw=2)
+    usd = SAMPLES / r["samples_per_s"] / 3600 * RATE.get(GPU, float("nan"))
+    ax.text(r["samples_per_s"] + 2, k, f'{r["samples_per_s"]:.0f}/s · ${usd:,.0f}', va="center", fontsize=11.5)
+ax.set_yticks(range(len(ok)), [f'{VAR.get(r["variant"], r["variant"])} · {SETUP[r["regime"]]}' for r in ok],
+              fontsize=11.5)
+ax.axvline(bar, color=INK, lw=2, ls="--")
+ax.text(bar + 4, len(ok) - 0.6, f"needed to fit\n20M samples in\nthe $25 cap:\n{bar:.0f}/s", ha="left", va="top",
+        fontsize=12, color=INK)
+ax.set_xlim(0, bar * 1.32)
+ax.set_xlabel(f"training samples per second on one {GPU} (best batch size; bf16)   ·   label: speed · cost of 20M samples")
 ax.grid(axis="x", color=GRID, lw=1)
 ax.set_axisbelow(True)
-ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=c) for _, _, c in regimes], labels=[n for _, n, _ in regimes],
-          loc="lower right", frameon=False)
-ax.set_title("A SmolVLM-based π0.5 trains 10–40× faster than π0.5's shape on the same GPU", loc="left", pad=12)
-fig.text(0.01, -0.03, "* π0.5 shape: bf16 weights and gradients, no optimizer step (AdamW states would not fit in "
-         "32 GB). Random weights; one sample = 3 camera images + 48 text tokens + a 50-step chunk.",
-         fontsize=11, color=INK2, ha="left")
+ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=c) for c in (BLUE, ORANGE)],
+          labels=["vision encoder runs in every step", "vision features cached once"],
+          loc="lower left", bbox_to_anchor=(0.3, 0.03), frameon=False)
+missing = [f'{VAR.get(r["variant"], r["variant"])} · {SETUP[r["regime"]]}' for r in runs if not r.get("samples_per_s")]
+if missing:
+    fig.text(0.01, -0.01, "Out of memory even at batch 8 (24 GB): " + ", ".join(missing) + ".", fontsize=11, color=INK2)
+ax.set_title(f"On an {GPU}, no setup trains 20M samples inside $25; caching the vision features is the biggest lever",
+             loc="left", pad=10, fontsize=14)
 fig.savefig(HERE / "fig_smallvla_speed.png", dpi=130, bbox_inches="tight")
 plt.close(fig)
 
