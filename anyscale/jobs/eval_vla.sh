@@ -5,7 +5,7 @@
 # Submit from the roborl root (dry run without --submit; cost guards in anyscale/submit.py; worst case ~$2.1):
 #
 #   .venv/bin/python anyscale/submit.py vla-eval --instance g6.xlarge --hours 2 \
-#       --pip torch==2.9.0,transformers==4.57.1,scipy,msgpack,websockets,boto3,matplotlib,imageio-ffmpeg,uv \
+#       --pip torch==2.9.0,transformers==4.57.1,scipy,msgpack,websockets==15.0.1,boto3,matplotlib,imageio-ffmpeg,uv \
 #       -- bash anyscale/jobs/eval_vla.sh <s3 ckpt uri> <run name> <episodes per task>
 #
 #   e.g. ... -- bash anyscale/jobs/eval_vla.sh s3://<bucket>/<prefix>/vla/runs/<name>/ckpt_01000k/ bc1k_eval20 20

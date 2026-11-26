@@ -21,7 +21,7 @@ The full cloud evaluation (clone + sim venv + checkpoint from S3 + this server +
 anyscale/jobs/eval_vla.sh. Submit it from the roborl root (dry run without --submit):
 
     .venv/bin/python anyscale/submit.py vla-eval --instance g6.xlarge --hours 2 \
-        --pip torch==2.9.0,transformers==4.57.1,scipy,msgpack,websockets,boto3,matplotlib,imageio-ffmpeg,uv \
+        --pip torch==2.9.0,transformers==4.57.1,scipy,msgpack,websockets==15.0.1,boto3,matplotlib,imageio-ffmpeg,uv \
         -- bash anyscale/jobs/eval_vla.sh <s3 ckpt uri> <run name> <episodes per task>
 
 Protocol (openpi_client msgpack_numpy frames, one request -> one response, in order per connection):
