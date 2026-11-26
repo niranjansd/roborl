@@ -1,0 +1,303 @@
+"""Behaviour cloning of the nano VLA on the RoboEval demos: only the action expert trains, on cached image features.
+
+    # cloud (Anyscale L4): cache from S3 -> local disk, train, checkpoints + metrics -> $ROBORL_S3/vla/runs/<name>/
+    .venv/bin/python anyscale/submit.py vla-train --instance g6.xlarge --hours 7 \
+        --pip torch==2.9.0,transformers==4.57.1,boto3,scipy -- python vla/train.py --name nano_bc1 --samples 3e6
+    # home PC smoke test on the local smoke cache (tiny, <1/4 of the GPU):
+    ../.venv-vla/bin/python vla/train.py --smoke --cache /path/to/scratch/cache --name smoke
+
+What one step does (the supervised-learning view): sample 64 demo frames; inputs = cached image tokens of 3 cameras
++ the task's instruction + the robot state; target = the next 30 actions. The frozen language model reads the
+prefix (forward only); the expert learns, by flow matching, to turn noise into that action chunk. 5% of episodes
+are held out: the validation flow loss uses fixed noise and times (comparable across checkpoints), and the
+"sampled action error" runs the full 10-step sampler, like the policy does in the simulator.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import queue
+import shutil
+import sys
+import tempfile
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from vla.common import CAMERAS, HORIZON, TOKENS_PER_CAM, VLM_ID, VLM_WIDTH, load_tokenizer, load_vlm  # noqa: E402
+from vla.model import VLA  # noqa: E402
+
+ON_CLOUD = os.environ.get("ROBORL_ON_ANYSCALE") == "1"
+SMALL = ("state", "actions", "pad", "episode", "frame", "task", "instr")
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def s3_parts(uri: str) -> tuple[str, str]:
+    b, _, k = uri.removeprefix("s3://").partition("/")
+    return b, k.rstrip("/")
+
+
+def fetch_cache(dest: Path) -> Path:
+    """Copy every finished variation of $ROBORL_S3/vla/cache/v1 to local disk (parallel ranged downloads)."""
+    import boto3
+    from boto3.s3.transfer import TransferConfig
+
+    s3 = boto3.client("s3")
+    bucket, prefix = s3_parts(os.environ["ROBORL_S3"])
+    prefix += "/vla/cache/v1/"
+    keys = []
+    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
+        keys += [(o["Key"], o["Size"]) for o in page.get("Contents", [])]
+    done = {k.split("/")[-2] for k, _ in keys if k.endswith("/meta.json")}
+    keys = [(k, s) for k, s in keys if k.split("/")[-2] in done]
+    total = sum(s for _, s in keys)
+    free = shutil.disk_usage(dest).free
+    log(f"cache: {len(done)} variations, {total / 1e9:.1f} GB to {dest} ({free / 1e9:.0f} GB free)")
+    if total > 0.95 * free:
+        sys.exit(f"not enough local disk: need {total / 1e9:.0f} GB, have {free / 1e9:.0f} GB")
+    cfg = TransferConfig(multipart_chunksize=64 << 20, max_concurrency=8)
+    t0 = time.time()
+
+    def get(item):
+        k, _ = item
+        out = dest / k[len(prefix):]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        s3.download_file(bucket, k, str(out), Config=cfg)
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(get, sorted(keys, key=lambda x: -x[1])))
+    log(f"cache downloaded in {time.time() - t0:.0f}s ({total / 1e6 / max(time.time() - t0, 1):.0f} MB/s)")
+    return dest
+
+
+class Demos:
+    """All cached variations: features stay memory-mapped on disk; states, actions and ids are loaded in RAM."""
+
+    def __init__(self, root: Path, val_every: int = 20):
+        self.dirs = sorted(d for d in root.iterdir() if (d / "meta.json").exists())
+        self.feats = [np.load(d / "feats.npy", mmap_mode="r") for d in self.dirs]
+        parts = {k: [np.load(d / f"{k}.npy") for d in self.dirs] for k in SMALL}
+        self.var = np.concatenate([np.full(len(p), i, np.int16) for i, p in enumerate(parts["state"])])
+        self.row = np.concatenate([np.arange(len(p)) for p in parts["state"]])
+        for k, v in parts.items():
+            setattr(self, k, np.concatenate(v))
+        # held-out episodes: every `val_every`-th episode of each variation (by its index), never trained on
+        ep_key = self.var.astype(np.int64) * 100_000 + self.episode
+        uniq, inv = np.unique(ep_key, return_inverse=True)
+        val_ep = (np.arange(len(uniq)) % val_every) == (val_every // 2)
+        usable = ~self.pad.all(1)  # the last frame of an episode has no future actions
+        self.val_idx = np.flatnonzero(val_ep[inv] & usable)
+        self.train_idx = np.flatnonzero(~val_ep[inv] & usable)
+        self.n_episodes, self.n_val_episodes = len(uniq), int(val_ep.sum())
+
+    def stats(self):
+        """Normalisation from the training frames: state mean/std per dim, action mean/std per (step, dim)."""
+        idx = self.train_idx
+        s = self.state[idx]
+        a = self.actions[idx]
+        keep = ~self.pad[idx]
+        w = keep[..., None].astype(np.float64)
+        am = (a * w).sum(0) / w.sum(0)
+        asd = np.sqrt((((a - am) ** 2) * w).sum(0) / w.sum(0))
+        clamp = lambda x: np.maximum(x, 1e-3)  # noqa: E731  (constant dims would divide by ~0)
+        return dict(state_mean=s.mean(0), state_std=clamp(s.std(0)), act_mean=am, act_std=clamp(asd))
+
+    def batch(self, idx: np.ndarray):
+        order = np.argsort(self.var[idx].astype(np.int64) * 10_000_000 + self.row[idx])  # sequential-ish disk reads
+        idx = idx[order]
+        feats = np.empty((len(idx), len(CAMERAS), TOKENS_PER_CAM, VLM_WIDTH), np.float16)
+        for v in np.unique(self.var[idx]):
+            m = self.var[idx] == v
+            feats[m] = self.feats[v][self.row[idx][m]]  # rows ascending within a variation (sorted above)
+        return dict(feats=torch.from_numpy(feats.reshape(len(idx), -1, VLM_WIDTH)),
+                    task=torch.from_numpy(self.task[idx].astype(np.int64)),
+                    state=torch.from_numpy(self.state[idx]), actions=torch.from_numpy(self.actions[idx]),
+                    pad=torch.from_numpy(self.pad[idx]))
+
+
+def loader(demos: Demos, batch: int, seed: int, depth: int = 8, workers: int = 3):
+    """Background threads that keep `depth` random training batches ready (pinned, on the host)."""
+    q: queue.Queue = queue.Queue(depth)
+
+    def work(k):
+        rng = np.random.default_rng(seed + k)
+        while True:
+            b = demos.batch(rng.choice(demos.train_idx, batch))
+            q.put({key: v.pin_memory() for key, v in b.items()})
+
+    for k in range(workers):
+        threading.Thread(target=work, args=(k,), daemon=True).start()
+    while True:
+        yield q.get()
+
+
+def to_dev(b, dev="cuda"):
+    return {k: v.to(dev, non_blocking=True) for k, v in b.items()}
+
+
+@torch.no_grad()
+def evaluate(model: VLA, demos: Demos, val: np.ndarray, batch: int) -> dict:
+    """Held-out flow loss (fixed noise and times) and the error of fully sampled actions on held-out frames."""
+    from vla import action_repr as ar
+
+    model.expert.eval()
+    g = torch.Generator(device="cuda").manual_seed(0)
+    losses, pos8, pos30, rot8, grip8 = [], [], [], [], []
+    for s in range(0, len(val), batch):
+        b = to_dev(demos.batch(val[s:s + batch]))
+        torch.manual_seed(1000 + s)  # same noise and flow times every evaluation
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            losses.append(float(model.loss(b["feats"], b["task"], b["state"], b["actions"], b["pad"])))
+            pred = model.sample(b["feats"], b["task"], b["state"], generator=g).float()
+        tgt, ok = b["actions"], ~b["pad"]
+        for (p0, p1, r0, r1) in ar.POSE_SLICES:  # per arm, at step 8 (what one policy call executes) and step 30
+            pos8.append(((pred[:, 7, p0:p1] - tgt[:, 7, p0:p1]).norm(dim=-1))[ok[:, 7]])
+            pos30.append(((pred[:, -1, p0:p1] - tgt[:, -1, p0:p1]).norm(dim=-1))[ok[:, -1]])
+            rot8.append(((pred[:, 7, r0:r1] - tgt[:, 7, r0:r1]).norm(dim=-1))[ok[:, 7]])
+        grip8.append(((pred[:, 7, ar.GRIP] > 0.5) == (tgt[:, 7, ar.GRIP] > 0.5)).float()[ok[:, 7]].flatten())
+    model.expert.train()
+    cat = lambda xs: torch.cat(xs).float()  # noqa: E731
+    return dict(val_loss=float(np.mean(losses)), pos_err_mm_step8=1000 * float(cat(pos8).mean()),
+                pos_err_mm_step30=1000 * float(cat(pos30).mean()), rot_err_deg_step8=math.degrees(float(cat(rot8).mean())),
+                grip_acc_step8=float(cat(grip8).mean()))
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--name", required=True)
+    p.add_argument("--cache", default="s3", help="'s3' = $ROBORL_S3/vla/cache/v1, or a local cache folder")
+    p.add_argument("--samples", type=float, default=3e6, help="training samples (frames) seen in total")
+    p.add_argument("--batch", type=int, default=64)
+    p.add_argument("--lr", type=float, default=1e-4)
+    p.add_argument("--lr-min", type=float, default=2.5e-6)
+    p.add_argument("--warmup", type=int, default=1000, help="linear warm-up steps")
+    p.add_argument("--clip", type=float, default=10.0)
+    p.add_argument("--ckpt-at", default="0.5e6,1e6,2e6", help="extra checkpoints at these sample counts")
+    p.add_argument("--eval-every", type=float, default=2.5e5, help="samples between held-out evaluations")
+    p.add_argument("--val-frames", type=int, default=2048)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--smoke", action="store_true")
+    a = p.parse_args()
+    if not (ON_CLOUD or a.smoke):
+        sys.exit("training runs on Anyscale (see the docstring); on the home PC use --smoke")
+    if a.smoke:
+        torch.cuda.set_per_process_memory_fraction(0.25)
+        a.samples, a.batch, a.eval_every, a.val_frames, a.warmup, a.ckpt_at = 120, 4, 40, 8, 5, "60"
+    torch.manual_seed(a.seed)
+    torch.backends.cuda.matmul.allow_tf32 = True
+    os.system("df -h /tmp /mnt/local_storage 2>/dev/null; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader")
+
+    s3 = bucket = run_prefix = None
+    if ON_CLOUD:
+        import boto3
+
+        s3 = boto3.client("s3")
+        bucket, root = s3_parts(os.environ["ROBORL_S3"])
+        run_prefix = f"{root}/vla/runs/{a.name}"
+    if a.cache == "s3":
+        base = "/mnt/local_storage" if os.path.isdir("/mnt/local_storage") else None
+        cache = fetch_cache(Path(tempfile.mkdtemp(prefix="vla_cache_", dir=base)))
+    else:
+        cache = Path(a.cache)
+    out = Path(tempfile.mkdtemp(prefix=f"vla_run_{a.name}_")) if ON_CLOUD else cache.parent / f"run_{a.name}"
+    out.mkdir(parents=True, exist_ok=True)
+
+    demos = Demos(cache, val_every=2 if a.smoke else 20)
+    log(f"{len(demos.dirs)} variations, {demos.n_episodes} episodes ({demos.n_val_episodes} held out), "
+        f"{len(demos.train_idx)} training frames, {len(demos.val_idx)} validation frames")
+    rng = np.random.default_rng(1)
+    val = np.sort(rng.choice(demos.val_idx, min(a.val_frames, len(demos.val_idx)), replace=False))
+
+    vlm = load_vlm("cuda")
+    model = VLA(vlm, load_tokenizer())
+    for k, v in demos.stats().items():
+        getattr(model.expert, k).copy_(torch.as_tensor(v, dtype=torch.float32))
+    model.expert.cuda().train()
+    params = [q for q in model.expert.parameters() if q.requires_grad]
+    n_params = sum(q.numel() for q in params)
+    opt = torch.optim.AdamW(params, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.0, fused=True)
+    steps = int(math.ceil(a.samples / a.batch))
+
+    def lr_at(step):  # linear warm-up, then cosine decay to lr_min (SmolVLA's schedule)
+        if step < a.warmup:
+            return a.lr * (step + 1) / a.warmup
+        f = (step - a.warmup) / max(1, steps - a.warmup)
+        return a.lr_min + 0.5 * (a.lr - a.lr_min) * (1 + math.cos(math.pi * min(1.0, f)))
+
+    ckpt_steps = {int(float(x) / a.batch) for x in a.ckpt_at.split(",") if x} | {steps}
+    eval_steps = max(1, int(a.eval_every / a.batch))
+    from vla import common
+
+    run_info = dict(name=a.name, args=vars(a), vlm=VLM_ID, vlm_revision=common.VLM_REVISION, cameras=list(CAMERAS),
+                    instructions=common.INSTRUCTIONS, horizon=HORIZON, expert=model.config(), trainable=n_params,
+                    variations=[d.name for d in demos.dirs], train_frames=int(len(demos.train_idx)),
+                    val_frames=int(len(demos.val_idx)), commit=os.environ.get("GIT_COMMIT", ""))
+    log(f"training {n_params / 1e6:.1f}M expert params for {steps} steps x {a.batch} = {steps * a.batch / 1e6:.2f}M samples")
+
+    metrics_f = (out / "metrics.jsonl").open("a")
+
+    def record(row):
+        metrics_f.write(json.dumps(row) + "\n")
+        metrics_f.flush()
+        log(" ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in row.items()))
+
+    def upload(path: Path, key: str):
+        if s3:
+            s3.upload_file(str(path), bucket, f"{run_prefix}/{key}")
+
+    def save(step):
+        d = out / f"ckpt_{step * a.batch // 1000:06d}k"
+        d.mkdir(exist_ok=True)
+        torch.save({k: v.detach().cpu() for k, v in model.expert.state_dict().items()}, d / "expert.pt")
+        (d / "config.json").write_text(json.dumps(dict(run_info, step=step, samples=step * a.batch), indent=1))
+        for f in d.iterdir():
+            upload(f, f"{d.name}/{f.name}")
+        upload(out / "metrics.jsonl", "metrics.jsonl")
+        log(f"checkpoint {d.name}" + (f" -> s3://{bucket}/{run_prefix}/{d.name}/" if s3 else f" -> {d}"))
+
+    row = dict(step=0, samples=0, **evaluate(model, demos, val, a.batch))
+    record(row)
+    data = loader(demos, a.batch, a.seed)
+    t0, seen, ema = time.time(), 0, None
+    t_last, s_last = t0, 0
+    for step in range(1, steps + 1):
+        b = to_dev(next(data))
+        for g in opt.param_groups:
+            g["lr"] = lr_at(step - 1)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            loss = model.loss(b["feats"], b["task"], b["state"], b["actions"], b["pad"])
+        loss.backward()
+        gn = torch.nn.utils.clip_grad_norm_(params, a.clip)  # read only when logged (no per-step sync)
+        opt.step()
+        opt.zero_grad(set_to_none=True)
+        seen += a.batch
+        lv = float(loss.detach()) if step % 25 == 0 or a.smoke else None
+        if lv is not None:
+            ema = lv if ema is None else 0.98 * ema + 0.02 * lv
+        if step % (10 if a.smoke else 200) == 0:
+            now = time.time()
+            record(dict(step=step, samples=seen, train_loss=ema, lr=lr_at(step - 1), grad_norm=float(gn),
+                        samples_per_s=(seen - s_last) / (now - t_last), hours=(now - t0) / 3600))
+            t_last, s_last = now, seen
+        if step % eval_steps == 0 or step == steps:
+            record(dict(step=step, samples=seen, **evaluate(model, demos, val, a.batch)))
+        if step in ckpt_steps:
+            save(step)
+    log(f"DONE {steps} steps, {seen / 1e6:.2f}M samples in {(time.time() - t0) / 3600:.2f} h; "
+        f"peak GPU {torch.cuda.max_memory_allocated() / 1e9:.2f} GB")
+    if a.smoke:
+        print(f"SMOKE OK: {out}")
+
+
+if __name__ == "__main__":
+    main()
