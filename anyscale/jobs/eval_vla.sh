@@ -174,7 +174,7 @@ else
   SUDO=$(command -v sudo || true); [ "$(id -u)" = 0 ] && SUDO=""
   $SUDO apt-get update -qq
   $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libegl1 libgl1 libosmesa6 git curl ca-certificates \
-    > /dev/null
+    build-essential linux-libc-dev > /dev/null  # gcc + linux/input.h: pynput's evdev builds from source
   log "$(git --version)"
 
   # ── RoboEvalSolution @ 05b530d with its submodules and patches ────────────
