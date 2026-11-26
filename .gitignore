@@ -1,0 +1,17 @@
+# secrets and machine-specific settings
+.env
+# environments and caches
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+# data, runs and weights live in ~/data/learnrl or S3, never in git
+data/
+runs/
+checkpoints/
+wandb/
+*.pt
+*.ckpt
+*.npz
+*.parquet
+*.png

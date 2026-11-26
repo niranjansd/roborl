@@ -1,0 +1,55 @@
+# roborl
+
+Learning code for RL and robotics: reproducing state-of-the-art results from papers and open-source code, and
+understanding each one in depth. The written notes (the "lab notebook") live outside this repo; this repo holds the
+code that produces their numbers and figures.
+
+This is a personal repo. It holds no company code, data or credentials. Company infrastructure names (the Anyscale
+cloud, the S3 bucket) live only in `.env`, which is not committed.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `exercises/` | Runnable notebooks that go with the RL primer: A (score → reward → GAE) is ready; B and C are planned |
+| `reports/<topic>/` | Scripts that regenerate each report's figures and benchmarks. They read and write `$ROBORL_DATA/reports/<topic>/` (default `~/data/learnrl`), so figures and data stay out of git |
+| `anyscale/submit.py` | Submits a one-node Anyscale job with cost guards (below) |
+| `anyscale/jobs/` | Job entrypoints; `smoke.sh` checks the node, MuJoCo rendering and S3 access |
+
+The first project, Ilia Larchenko's RoboEval solution, is not vendored: it is cloned next to this repo at
+`../RoboEvalSolution` (upstream `github.com/IliaLarchenko/RoboEvalSolution`), and the scripts read it from there.
+
+## Setup
+
+```bash
+cp .env.example .env                      # then fill it in
+uv venv .venv --python 3.12 && VIRTUAL_ENV=.venv uv pip install anyscale
+```
+
+Exercises have their own environment; see `exercises/README.md`.
+
+## Running on Anyscale, cheaply
+
+The total budget for this project is tens to a couple of hundred dollars, so `anyscale/submit.py` enforces:
+
+- **Dry run by default.** Nothing is submitted without `--submit`.
+- **One node, no retries, a hard timeout** (`--hours`).
+- **A worst-case price** = (AWS + Anyscale $/h) × (timeout + 0.1 h). A job over `ROBORL_MAX_JOB_USD` ($25), or one that
+  would take the ledger past `ROBORL_BUDGET_USD` ($200), is refused unless `--approved "<who, when>"` records the
+  owner's OK.
+- **A ledger** of every submission at `$ROBORL_DATA/anyscale_ledger.csv` (`submit.py --ledger` prints it).
+
+```bash
+.venv/bin/python anyscale/submit.py smoke --instance g6.xlarge --hours 0.5 \
+    --pip mujoco,PyOpenGL,boto3 -- bash anyscale/jobs/smoke.sh          # dry run: prints the plan and worst case
+# add --submit to run it; then: .venv/bin/anyscale job wait --id <id>; .venv/bin/anyscale job logs --id <id>
+```
+
+| Instance | GPU | $/h incl. Anyscale |
+|---|---|---|
+| `m5.xlarge` | none, 4 vCPU | 0.24 |
+| `g6.xlarge` | 1× L4 24 GB | 1.01 |
+| `g5.xlarge` / `g5.2xlarge` | 1× A10G 24 GB | 1.26 / 1.52 |
+| `g6e.xlarge` | 1× L40S 48 GB | 2.33 |
+
+Outputs that must outlive a job go to `$ROBORL_S3` (the job gets it as an environment variable).
