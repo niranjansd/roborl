@@ -173,10 +173,16 @@ class VLA(nn.Module):
         return (err * keep).sum() / keep.sum().clamp(min=1)
 
     @torch.no_grad()
-    def sample(self, feats, task, state, steps=10, generator=None):
-        """Integrate the flow from noise (t = 1) to actions (t = 0) with `steps` Euler steps -> raw actions [B, H, 14]."""
+    def sample(self, feats, task, state, steps=10, generator=None, n=1):
+        """Integrate the flow from noise (t = 1) to actions (t = 0) with `steps` Euler steps -> raw actions [B*n, H, 14].
+        n > 1 draws n chunks per input from different starting noise (rows b*n ... b*n+n-1 belong to input b); the
+        prefix (images + words through the frozen VLM) is computed once and shared, so extra samples cost only the
+        expert. Their spread is the model's uncertainty about what to do next."""
         e = self.expert
         kvs, pmask, lengths = self.prefix(feats, task)
+        if n > 1:
+            kvs = [(k.repeat_interleave(n, 0), v.repeat_interleave(n, 0)) for k, v in kvs]
+            pmask, lengths, state = (x.repeat_interleave(n, 0) for x in (pmask, lengths, state))
         s = (state - e.state_mean) / e.state_std
         x = torch.randn(state.shape[0], HORIZON, ACTION_DIM, device=state.device, generator=generator)
         for i in range(steps):

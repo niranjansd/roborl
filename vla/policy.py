@@ -29,10 +29,13 @@ class VLAPolicy:
 
     @classmethod
     def load(cls, ckpt: str, device: str = "cuda", steps: int = 10) -> "VLAPolicy":
+        """On a GPU the frozen backbone runs in bf16 under autocast (as in training); on the CPU everything is fp32,
+        because CPUs without AMX / AVX512-BF16 emulate bf16 matmuls slowly."""
         ckpt = Path(ckpt)
         config = json.loads((ckpt / "config.json").read_text())
         assert tuple(config["cameras"]) == CAMERAS, config["cameras"]
-        vlm = load_vlm(device, revision=config.get("vlm_revision", "main"))
+        dtype = torch.bfloat16 if str(device).startswith("cuda") else torch.float32
+        vlm = load_vlm(device, dtype=dtype, revision=config.get("vlm_revision", "main"))
         model = VLA(vlm, load_tokenizer(config.get("vlm_revision", "main")), ExpertCfg(**config["expert"]))
         model.expert.load_state_dict(torch.load(ckpt / "expert.pt", map_location="cpu"))
         model.expert.to(device).eval()
@@ -44,17 +47,22 @@ class VLAPolicy:
                     vlm=c.get("vlm"), cameras=list(CAMERAS), action_horizon=HORIZON, flow_steps=self.steps)
 
     @torch.no_grad()
-    def predict(self, images: dict, proprio: np.ndarray, grippers: np.ndarray, task_id: np.ndarray) -> np.ndarray:
-        """images: camera -> uint8 [B, H, W, 3]; proprio [B, 36]; grippers [B, 2]; task_id [B] -> [B, 30, 14]."""
+    def predict(self, images: dict, proprio: np.ndarray, grippers: np.ndarray, task_id: np.ndarray,
+                generator: torch.Generator | None = None, n: int = 1) -> np.ndarray:
+        """images: camera -> uint8 [B, H, W, 3]; proprio [B, 36]; grippers [B, 2]; task_id [B] -> [B, 30, 14]
+        ([B, n, 30, 14] when n > 1: n chunks per input from different starting noise, sharing one VLM pass).
+        `generator` fixes the flow's starting noise (the same noise gives the same chunk for the same input)."""
         frames = torch.from_numpy(np.stack([np.asarray(images[c]) for c in CAMERAS], 1))  # [B, 3, H, W, 3]
         B = frames.shape[0]
         frames = frames.to(self.device).flatten(0, 1)
         state = torch.from_numpy(ar.make_state(proprio, grippers)).float().to(self.device)
         task = torch.as_tensor(np.asarray(task_id), dtype=torch.long, device=self.device)
-        with torch.autocast("cuda", dtype=torch.bfloat16):
+        cuda = str(self.device).startswith("cuda")
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=cuda):
             feats = image_features(self.model.vlm, preprocess(frames)).reshape(B, -1, VLM_WIDTH)
-            actions = self.model.sample(feats, task, state, steps=self.steps)
-        return actions.float().cpu().numpy()
+            actions = self.model.sample(feats, task, state, steps=self.steps, generator=generator, n=n)
+        actions = actions.float().cpu().numpy()
+        return actions.reshape(B, n, *actions.shape[1:]) if n > 1 else actions
 
 
 if __name__ == "__main__":  # smoke: python -m vla.policy <ckpt dir>  (home PC: <1/4 of the GPU)
