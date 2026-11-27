@@ -19,7 +19,8 @@
 #            [replan]       model actions executed per policy call, default 8 (0.4 s of the 30-step chunk; rollout.py's default)
 # Optional env (submit.py --env KEY=VALUE): WORKERS (3), ENVS_PER_WORKER (2), ENV_CACHE (2), ROLLOUT_MAX_MIN (70; keep
 #   it <= 60 x --hours - 35: setup ~15 min, videos + upload ~10 min), RECORD (1), RECORD_CAMERAS ("head front left_wrist
-#   right_wrist"), UPLOAD_STORE_IMAGES (0), OVERWRITE (0), ROBORL_WORK (scratch dir), GPUS (EGL device, 0).
+#   right_wrist"), UPLOAD_STORE_IMAGES (0), OVERWRITE (0), ROBORL_WORK (scratch dir), GPUS (EGL device, 0),
+#   EXEC_SPEED (1.0) and GRIPPER_THRESHOLD (0.5): eval-only levers of the lever study; defaults = the pilot's settings.
 #   TASKS defaults to all 8; a subset changes the seeds (rollout.py numbers tasks within the subset): keep "all" for
 #   comparisons. RES_DIR=<RoboEvalSolution checkout with .venv-sim at 05b530d> skips the apt/clone/venv stages (local
 #   tests of the glue; ROBORL_S3 may then be a file:// dir).
@@ -55,6 +56,8 @@ RECORD_CAMERAS=${RECORD_CAMERAS:-"head front left_wrist right_wrist"}
 UPLOAD_STORE_IMAGES=${UPLOAD_STORE_IMAGES:-0}
 OVERWRITE=${OVERWRITE:-0}
 GPUS=${GPUS:-0}
+EXEC_SPEED=${EXEC_SPEED:-1.0}                 # lever-study knob: >1 plays each executed chunk faster (spline resampled)
+GRIPPER_THRESHOLD=${GRIPPER_THRESHOLD:-0.5}  # lever-study knob: 0.5 is a no-op (the env rounds at 0.5)
 SEED_START=100000
 RES_URL=https://github.com/IliaLarchenko/RoboEvalSolution.git
 RES_COMMIT=05b530d
@@ -291,7 +294,7 @@ MUJOCO_GL=egl timeout --signal=TERM --kill-after=60 $(( ROLLOUT_MAX_MIN * 60 )) 
   .venv-sim/bin/python scripts/rollout.py --server "ws://127.0.0.1:$PORT" --out "$ROLL" \
     --tasks $TASKS --episodes-per-task "$EPISODES" --seed-start "$SEED_START" \
     --workers "$WORKERS" --envs-per-worker "$ENVS_PER_WORKER" --env-cache "$ENV_CACHE" --gpus "$GPUS" \
-    --resolution 256 --replan "$REPLAN" --keep 0 --exec-speed 1.0 --gripper-threshold 0.5 "${REC_ARGS[@]}" \
+    --resolution 256 --replan "$REPLAN" --keep 0 --exec-speed "$EXEC_SPEED" --gripper-threshold "$GRIPPER_THRESHOLD" "${REC_ARGS[@]}" \
     2>&1 | tee "$OUT/logs/rollout.log"
 ROLL_STATUS=${PIPESTATUS[0]}
 set -e
