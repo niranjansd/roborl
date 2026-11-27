@@ -48,8 +48,8 @@ fetch_s3() {  # $1 = s3 uri of a checkpoint dir -> prints the local dir
   profile=${AWS_PROFILE:-$(env_value ROBORL_AWS_PROFILE)}; profile=${profile:-ml}
   echo "downloading $uri/ -> $dir/ (aws profile $profile)" >&2
   mkdir -p "$dir"
-  if ! aws --profile "$profile" s3 cp "$uri/config.json" "$dir/config.json.part" >&2 \
-      || ! aws --profile "$profile" s3 cp "$uri/expert.pt" "$dir/expert.pt.part" >&2; then
+  if ! aws --profile "$profile" s3 cp --only-show-errors "$uri/config.json" "$dir/config.json.part" >&2 \
+      || ! aws --profile "$profile" s3 cp --only-show-errors "$uri/expert.pt" "$dir/expert.pt.part" >&2; then
     rm -f "$dir"/*.part; rmdir "$dir" "$(dirname "$dir")" 2>/dev/null || true
     die "could not download $uri/{config.json,expert.pt}"
   fi
