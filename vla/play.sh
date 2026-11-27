@@ -1,19 +1,30 @@
 #!/usr/bin/env bash
-# Watch the VLA play a RoboEval task live in a MuJoCo viewer on this machine (CPU only; see vla/play.py for the keys).
+# Watch the VLA play a RoboEval task live in a MuJoCo viewer on this machine (CPU only; see vla/play.py for the keys),
+# or replay a recorded cloud eval episode's own actions in it.
 #
 #   vla/play.sh <ckpt dir | s3://.../<run>/<ckpt>/ | <run>/<ckpt> | stub | random> [task] [seed] [play.py flags...]
+#   vla/play.sh replay <eval run | eval run dir> [task] [eval episode] [play.py flags...]
 #
 #   vla/play.sh random LiftPot 3                    # untrained random-init expert: meaningless actions, arms move
 #   vla/play.sh stub CubeHandover                   # zero motion, grippers open (no model; tests the plumbing)
 #   vla/play.sh nano_bc1/ckpt_001000k PackBox 7      # = $ROBORL_S3/vla/runs/nano_bc1/ckpt_001000k/ (downloaded once)
 #   vla/play.sh s3://bucket/prefix/vla/runs/nano_bc1/ckpt_003000k/ LiftTray 0 --replan 30 --samples 8
 #   vla/play.sh ~/data/learnrl/vla_ckpt/nano_bc1/ckpt_003000k RotateValve 0 --headless --steps 64
+#   vla/play.sh replay nano_bc1_1M LiftPot 0          # ~/data/learnrl/vla_eval/nano_bc1_1M/: its LiftPot episode 0
+#   vla/play.sh replay nano_bc1_1M LiftPot 1 --headless --png-steps 0,40,end
 #
 # seed < 100000 = evaluation episode index (seed 100000 * (1 + task index) + i, as anyscale/jobs/eval_vla.sh), else a
 # raw seed. s3 checkpoints land in ~/data/learnrl/vla_ckpt/<run>/<ckpt>/ (config.json + expert.pt only; aws profile
 # from roborl/.env ROBORL_AWS_PROFILE, default "ml"). The policy server (vla/serve.py, ../.venv-vla) runs in the
 # background on a free port with CUDA hidden and is stopped when the viewer exits; its log is in
 # ~/data/learnrl/vla_play/logs/. Env: PLAY_TORCH_THREADS caps the server's CPU threads (default: torch's choice).
+# replay: no policy server; the episode's recorded env actions are applied step by step and every step is checked
+# against the recording (play.py --replay). The run is a dir with episodes.jsonl + stores/, or its name under
+# ~/data/learnrl/vla_eval/.
+# Both modes run the simulator with OPENBLAS_CORETYPE=Zen (override by setting it): the OpenBLAS kernels of the eval
+# node (AMD EPYC). The IK inside env.step uses np.linalg.svd and kernels round differently; this CPU's own pick
+# (Prescott) makes replays drift by centimetres. With Zen a replay is bit-exact, and live the sim matches the cloud's:
+# what still differs from the eval is the policy (CPU fp32 here vs GPU bf16 there, and the flow noise).
 set -Eeuo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -24,11 +35,26 @@ VLA_PY=${VLA_PY:-$LEARNRL/.venv-vla/bin/python}
 SIM_PY=$RES/.venv-sim/bin/python
 CKPT_ROOT=${VLA_CKPT_ROOT:-$HOME/data/learnrl/vla_ckpt}
 LOGDIR=$HOME/data/learnrl/vla_play/logs
-USAGE="usage: vla/play.sh <ckpt dir | s3://.../<run>/<ckpt>/ | <run>/<ckpt> | stub | random> [task] [seed] [play.py flags]"
+SIM_ENV=(CUDA_VISIBLE_DEVICES= DISPLAY="${DISPLAY:-:0}" OPENBLAS_CORETYPE="${OPENBLAS_CORETYPE:-Zen}")
+USAGE="usage: vla/play.sh <ckpt dir | s3://.../<run>/<ckpt>/ | <run>/<ckpt> | stub | random> [task] [seed] [play.py flags]
+       vla/play.sh replay <eval run | eval run dir> [task] [eval episode] [play.py flags]"
 
 die() { echo "play.sh: $*" >&2; exit 1; }
 [ $# -ge 1 ] || die "$USAGE"
-case $1 in -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}"; exit 0;; esac
+case $1 in -h|--help) sed -n '2,27p' "${BASH_SOURCE[0]}"; exit 0;; esac
+if [ "$1" = replay ]; then  # a recorded eval episode: no policy server, only the simulator venv
+  shift
+  [ $# -ge 1 ] && [[ $1 != -* ]] || die "usage: vla/play.sh replay <eval run | eval run dir> [task] [eval episode] [flags]"
+  RUN=$1; shift
+  [ -d "$RUN" ] && RUN=$(cd "$RUN" && pwd)  # a relative dir, before the cd below
+  TASK=LiftPot; SEED=0
+  if [ $# -ge 1 ] && [[ $1 != -* ]]; then TASK=$1; shift; fi
+  if [ $# -ge 1 ] && [[ $1 != -* ]]; then SEED=$1; shift; fi
+  [ -x "$SIM_PY" ] || die "no simulator venv at $SIM_PY (set ROBOEVAL_SOLUTION)"
+  cd "$RES"
+  exec env "${SIM_ENV[@]}" "$SIM_PY" "$ROBORL/vla/play.py" --replay "$RUN" --task "$TASK" --seed "$SEED" \
+    --roboeval-solution "$RES" "$@"
+fi
 CKPT=$1; shift
 TASK=LiftPot; SEED=0
 if [ $# -ge 1 ] && [[ $1 != -* ]]; then TASK=$1; shift; fi
@@ -127,7 +153,7 @@ echo "policy server up after $(( $(date +%s) - t0 )) s; starting the viewer ($TA
 
 cd "$RES"
 set +e
-CUDA_VISIBLE_DEVICES= DISPLAY=${DISPLAY:-:0} "$SIM_PY" "$ROBORL/vla/play.py" \
+env "${SIM_ENV[@]}" "$SIM_PY" "$ROBORL/vla/play.py" \
   --server "ws://127.0.0.1:$PORT" --task "$TASK" --seed "$SEED" --roboeval-solution "$RES" "${EXTRA[@]}"
 STATUS=$?
 set -e
