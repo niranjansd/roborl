@@ -1029,9 +1029,8 @@ def main():
     learner = Learner(cfg, policy, a.device, out, a.max_batch)
     th = threading.Thread(target=learner.run, daemon=True, name="learner")
     th.start()
-    asyncio.run(serve(learner, meta, a.host, a.port, mp))
-    th.join(timeout=30)
-    st = learner.write_status()
+    asyncio.run(serve(learner, meta, a.host, a.port, mp))  # returns once the final round is done (or a signal)
+    st = learner.write_status()  # the learner thread (a daemon) has saved everything before signalling done
     log.info("final status %s", json.dumps(st))
 
 
