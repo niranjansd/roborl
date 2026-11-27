@@ -54,9 +54,11 @@ still open):
   cmd_steps >= 5 (shorter closes are blips whose fingers never close). Everything is in the CSV.
 
 Outputs (in ~/data/learnrl/reports/vlapilot/): miss_<run>.csv (one row per attempt, plus the episode's replay
-deviation), a per-task summary on stdout, and fig_pilot_miss.png (plot; one row per run: left, gap_mm at the
-committed attempts per task, became a hold vs missed; right, gap_after_mm of the misses). measure takes a run dir or
-a run name under ~/data/learnrl/vla_eval/.
+deviation), a per-task summary on stdout, and fig_pilot_miss.png (plot: per task, one sub-row per run (first run
+hollow, later filled); left, gap_mm at the counted attempts, became a hold vs missed; right, gap_after_mm of the
+misses). With several runs, plot also prints, per task, whether the hold-share change against the first run comes
+from closing nearer (counterfactual: the new run's gap mix x the first run's hold rate per gap bin) or from converting
+better at the same gap, and the far-finger gap. measure takes a run dir or a run name under ~/data/learnrl/vla_eval/.
 
 Importable (simulator venv; import this module before numpy, or export OPENBLAS_CORETYPE=Zen yourself):
 load_episode(run_dir, family, seed) -> {"meta", actions, state, state_gripper, state_ee, stage_flags, sc, frame_index}
@@ -506,6 +508,51 @@ def summarize(rows: list, run: str) -> None:
     print("('miss<10' = share of missed attempts whose nearest finger was within 10 mm of the target at the command)")
 
 
+GAP_BINS = ((-math.inf, 1.0, "<=1"), (1.0, 10.0, "1-10"), (10.0, 50.0, "10-50"), (50.0, math.inf, ">50"))  # mm
+
+
+def decompose(base: list, new: list, base_name: str, new_name: str) -> None:
+    """Did the hold-share change come from closing nearer (gap mix) or from converting better at the same gap?
+    Counterfactual = the new run's gap mix (nearest finger at the command, binned) x the base run's hold rate per bin."""
+    def bin_of(r):
+        return next(i for i, (lo, hi, _) in enumerate(GAP_BINS) if lo < r["gap_mm"] <= hi)
+
+    def per_bin(rows):
+        n, h = np.zeros(len(GAP_BINS)), np.zeros(len(GAP_BINS))
+        for r in rows:
+            n[bin_of(r)] += 1
+            h[bin_of(r)] += r["became_hold"]
+        return n, h
+
+    print(f"{base_name} -> {new_name}: hold share of counted attempts, and the counterfactual 'new gap mix, old hold "
+          f"rate per gap bin' (bins of the nearest-finger gap at the command: {', '.join(b[2] for b in GAP_BINS)} mm)."
+          f"\n'from gaps' = the part of the change the gap shift alone explains. far-finger = median gap of the farther"
+          f" pad at the command, attempts whose nearest pad was within 50 mm (smaller = object better between the fingers).")
+    print(f"{'task':24s} {'hold':>5s} {'-> hold':>7s} {'cf':>5s} {'from gaps':>9s} {'far-finger':>15s}")
+    for fam in [*FAMILIES, "all"]:
+        b = [r for r in base if counted(r) and fam in ("all", r["family"])]
+        w = [r for r in new if counted(r) and fam in ("all", r["family"])]
+        if not b or not w:
+            continue
+        nb, hb = per_bin(b)
+        nw, hw = per_bin(w)
+        rate = np.where(nb > 0, hb / np.maximum(nb, 1), hb.sum() / nb.sum())  # empty base bin: base overall rate
+        s0, s1, cf = hb.sum() / nb.sum(), hw.sum() / nw.sum(), float((nw / nw.sum() * rate).sum())
+        share = f"{(cf - s0) / (s1 - s0):9.0%}" if abs(s1 - s0) >= 0.05 else "        -"
+        fb = [r["gap_far_mm"] for r in b if r["gap_mm"] <= 50]
+        fw = [r["gap_far_mm"] for r in w if r["gap_mm"] <= 50]
+        far = f"{np.median(fb):.0f} -> {np.median(fw):.0f}" if fb and fw else "-"
+        print(f"{fam:24s} {s0:5.0%} {s1:7.0%} {cf:5.0%} {share} {far:>15s}")
+
+
+def short_names(runs: list) -> list:
+    """Run labels without their common prefix (nano_bc1_1M, nano_bc1_3M -> 1M, 3M)."""
+    if len(runs) < 2:
+        return list(runs)
+    k = len(os.path.commonprefix(runs))
+    return [r[k:] or r for r in runs]
+
+
 def plot(a) -> None:
     import matplotlib
 
@@ -518,65 +565,85 @@ def plot(a) -> None:
     for r in runs:
         summarize(data[r], r)
         print()
-    INK, MUTED, GRID, BAND = "#1f2328", "#59636e", "#d0d7de", "#eef1f4"
+    for r in runs[1:]:
+        decompose(data[runs[0]], data[r], runs[0], r)
+        print()
+    INK, MUTED, GRID, BAND, SEP = "#1f2328", "#59636e", "#d0d7de", "#eef1f4", "#e4e8ec"
     HOLD, MISS = "#2e9e5b", "#d9822b"
     plt.rcParams.update({"font.size": 13, "axes.spines.top": False, "axes.spines.right": False,
                          "text.color": INK, "axes.labelcolor": INK, "xtick.color": INK, "ytick.color": INK,
                          "axes.edgecolor": MUTED, "figure.facecolor": "white", "axes.facecolor": "white"})
-    fams = [f for f in FAMILIES if any(r["family"] == f for d in data.values() for r in d)]
+    fams = [f for f in FAMILIES if any(r["family"] == f and counted(r) for d in data.values() for r in d)]
+    names = short_names(runs)
+    R = len(runs)
     lo, hi = 1.0, 1000.0  # mm, log axis; gaps <= 1 mm (touching / penetrating) sit on the left edge
     ticks = [1, 3, 10, 30, 100, 300, 1000]
-    fig, axes = plt.subplots(len(runs), 2, figsize=(13, 6 * len(runs)), dpi=130, squeeze=False,
-                             gridspec_kw={"width_ratios": [1.45, 1]})
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(13, 6 + 1.6 * (R - 1)), dpi=130, sharey=True,
+                                 gridspec_kw={"width_ratios": [1.45, 1]})
     rng = np.random.default_rng(0)
+    pitch = 0.8 / R  # height of one run's sub-row inside a task row
+    # runs: the first hollow, later ones filled (older -> newer)
+    style = [dict(facecolors="none", linewidths=1.1, alpha=0.85) if i == 0 and R > 1 else dict(lw=0, alpha=0.6)
+             for i in range(R)]
 
-    def strip(ax, y, g, col, dy, width=0.11):
+    def strip(axis, y, g, col, i, half):
         if not len(g):
             return
         x = np.clip(g, lo, hi)
-        ax.scatter(x, y + dy + rng.uniform(-width, width, len(x)), s=17, color=col, alpha=0.55, lw=0, zorder=3)
+        st = style[i]
+        kw = dict(edgecolors=col, **st) if st.get("facecolors") == "none" else dict(color=col, **st)
+        axis.scatter(x, y + rng.uniform(-half, half, len(x)), s=16, zorder=3, **kw)
         mx = float(np.clip(np.median(g), lo, hi))
-        ax.plot([mx, mx], [y + dy - 0.17, y + dy + 0.17], color=INK, lw=2.6, zorder=4, solid_capstyle="butt")
+        axis.plot([mx, mx], [y - half - 0.03, y + half + 0.03], color=INK, lw=2.4, zorder=4, solid_capstyle="butt")
 
-    def frame(ax, xlabel, title):
-        ax.set_xscale("log")
-        ax.set_xlim(lo * 0.75, hi * 1.1)
-        ax.set_xticks(ticks)
-        ax.set_xticklabels(["≤1"] + [str(t) for t in ticks[1:]])
-        ax.minorticks_off()
-        ax.axvspan(lo * 0.75, 10, color=BAND, zorder=0)
-        ax.grid(axis="x", color=GRID, lw=0.8, zorder=1)
-        ax.set_ylim(len(fams) - 0.5, -0.5)
-        ax.set_yticks(range(len(fams)))
-        ax.set_xlabel(xlabel)
-        ax.set_title(title, fontsize=13, loc="left", color=INK)
-
-    for row, run in enumerate(runs):
-        ax, bx = axes[row]
-        rows = [r for r in data[run] if counted(r)]
-        for y, fam in enumerate(fams):
-            rs = [r for r in rows if r["family"] == fam]
-            strip(ax, y, np.array([r["gap_mm"] for r in rs if r["became_hold"]]), HOLD, -0.19)
-            strip(ax, y, np.array([r["gap_mm"] for r in rs if not r["became_hold"]]), MISS, 0.19)
+    for y, fam in enumerate(fams):
+        for i, run in enumerate(runs):
+            yc = y + (i - (R - 1) / 2) * pitch
+            rs = [r for r in data[run] if r["family"] == fam and counted(r)]
+            q = pitch / 4  # holds above, misses below the sub-row centre
+            strip(ax, yc - q, np.array([r["gap_mm"] for r in rs if r["became_hold"]]), HOLD, i, q * 0.8)
+            strip(ax, yc + q, np.array([r["gap_mm"] for r in rs if not r["became_hold"]]), MISS, i, q * 0.8)
+            strip(bx, yc, np.array([r["gap_after_mm"] for r in rs if not r["became_hold"]
+                                    and not math.isnan(r["gap_after_mm"])]), MISS, i, pitch * 0.38)
             nh = sum(r["became_hold"] for r in rs)
-            ax.text(1.01, y, f"{nh}/{len(rs)}", transform=ax.get_yaxis_transform(), va="center", ha="left",
-                    fontsize=11, color=MUTED)
-            strip(bx, y, np.array([r["gap_after_mm"] for r in rs if not r["became_hold"]
-                                   and not math.isnan(r["gap_after_mm"])]), MISS, 0.0, width=0.2)
-        ax.text(1.01, -0.62, "holds / n", transform=ax.get_yaxis_transform(), va="bottom", ha="left", fontsize=11,
-                color=MUTED)
-        ax.set_yticklabels(fams)
-        bx.set_yticklabels([])
-        frame(ax, "nearest finger to object when the close is commanded (mm)", f"{run} · at the close command")
-        frame(bx, "worse finger to object once closed (mm)", "missed attempts · once the fingers closed")
-    handles = [Line2D([], [], marker="o", ls="", color=HOLD, ms=7, label="became a hold (env: both pads on the object)"),
+            lab = f"{names[i]}  {nh}/{len(rs)}" if R > 1 else f"{nh}/{len(rs)}"
+            ax.text(1.01, yc, lab, transform=ax.get_yaxis_transform(), va="center", ha="left", fontsize=11,
+                    color=INK if i == R - 1 else MUTED)
+        if y:
+            for axis in (ax, bx):
+                axis.axhline(y - 0.5, color=SEP, lw=1.0, zorder=1)
+    ax.text(1.01, -0.56, "holds / n", transform=ax.get_yaxis_transform(), va="bottom", ha="left", fontsize=11,
+            color=MUTED)
+    for axis, xlabel, title in (
+            (ax, "nearest finger to object when the close is commanded (mm)",
+             "Gap at the close command" + ("" if R > 1 else f" · {runs[0]}")),
+            (bx, "worse finger to object once closed (mm)", "Missed attempts: how far off once closed")):
+        axis.set_xscale("log")
+        axis.set_xlim(lo * 0.75, hi * 1.1)
+        axis.set_xticks(ticks)
+        axis.set_xticklabels(["≤1"] + [str(t) for t in ticks[1:]])
+        axis.minorticks_off()
+        axis.axvspan(lo * 0.75, 10, color=BAND, zorder=0)
+        axis.grid(axis="x", color=GRID, lw=0.8, zorder=1)
+        axis.set_xlabel(xlabel)
+        axis.set_title(title, fontsize=13, loc="left", color=INK)
+    ax.set_ylim(len(fams) - 0.5, -0.5)
+    ax.set_yticks(range(len(fams)))
+    ax.set_yticklabels(fams)
+    bx.tick_params(axis="y", length=0)
+    handles = [Line2D([], [], marker="o", ls="", color=HOLD, ms=7, label="became a hold"),
                Line2D([], [], marker="o", ls="", color=MISS, ms=7, label="missed"),
-               Line2D([], [], color=INK, lw=2.6, label="median"),
+               Line2D([], [], color=INK, lw=2.4, label="median"),
                plt.Rectangle((0, 0), 1, 1, color=BAND, label="within 1 cm")]
-    fig.legend(handles=handles, loc="upper center", ncol=4, frameon=False, fontsize=12, bbox_to_anchor=(0.5, 1.0))
-    fig.text(0.0, 0.0, f"Attempt = close command held ≥ {MIN_CMD} steps (0.25 s), target not already in hand. "
-             "Gap = closest surface distance (MuJoCo, convex hulls); ≤1 includes touching.", ha="left",
-             va="bottom", fontsize=10.5, color=MUTED)
+    if R > 1:
+        handles += [Line2D([], [], marker="o", ls="", mfc="none", mec=MUTED, ms=7, label=f"{names[0]} (upper)"),
+                    Line2D([], [], marker="o", ls="", color=MUTED, ms=7,
+                           label=", ".join(names[1:]) + (" (lower)" if R == 2 else ""))]
+    fig.legend(handles=handles, loc="upper center", ncol=len(handles), frameon=False, fontsize=12,
+               bbox_to_anchor=(0.5, 1.0), handletextpad=0.5, columnspacing=1.2)
+    fig.text(0.0, 0.0, f"Attempt = close held ≥ {MIN_CMD} steps (0.25 s), target not already in hand. Hold = env check"
+             " (both finger pads on the object). Surface gaps (MuJoCo); ≤1 includes touching.",
+             ha="left", va="bottom", fontsize=10.5, color=MUTED)
     fig.tight_layout(rect=(0, 0.03, 1, 0.95))
     out = OUT / "fig_pilot_miss.png"
     fig.savefig(out, bbox_inches="tight", facecolor="white")
