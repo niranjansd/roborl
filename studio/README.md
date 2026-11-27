@@ -23,6 +23,14 @@ Set your handle once under **settings**. It goes in the footer of every export, 
 | **Posts** | Draft posts with live counters (X 280, Bluesky 300, Threads 500, LinkedIn 3000), thread splitting, media attached from the Library, and a "posted" flag. Seeded with 14 drafts in the owner's voice; every number traces to a notebook file listed in the post. | `posts_seed.json` |
 | **Library** | Every export so far, newest first: download, copy path, copy text, delete. | `~/data/learnrl/studio/exports/` |
 
+## Zooming
+
+Click any preview or export (or its ⤢ button) to open it full screen: scroll or pinch to zoom around the cursor, drag
+to pan, double-click for 100% / fit, keys `+ - 0 1` and arrows, Esc to close. Previews also zoom in place with
+ctrl/⌘ + scroll or pinch. The viewer swaps in the sharpest version it can get: the export-size render (Journey,
+Figures), the full-resolution frame (Sim renders), the original figure (Figures source), and for **Model & loss** an
+SVG, so diagram text stays sharp at any zoom. Model & loss also exports SVG, and PNG at 1×, 2× or 3× the width.
+
 ## Where things go
 
 | What | Where |

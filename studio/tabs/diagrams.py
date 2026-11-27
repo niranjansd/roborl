@@ -5,29 +5,40 @@ Each visual is a module studio/diagrams_<name>.py drawing with matplotlib Agg at
 stays crisp); the shared look is studio/diagrams_style.py. The content is sized so that the common Decor frame
 (title bar, caption, footer, aspect) needs no resampling.
 
+Every visual also renders as SVG (diagrams_style.output / frame_svg): the same matplotlib figure saved with text as
+glyph outlines, inside the same Decor framing, so it stays sharp at any zoom and loads in an <img> without fonts.
+
 Routes (/api/diagrams/...):
   GET  catalog                       the visuals, their own params, allowed aspects, default title and caption
-  GET  preview?vis=&params=&decor=&frame=   a decorated PNG (params / decor are JSON); frame in [0, 1] previews an
-                                     animation frame instead of the still. Cached under WORK/diagrams.
-  POST export {vis, params, decor, formats: ["png", "gif", "mp4"], fps, gif_width, max_mb}
-                                     a background job -> {"exports": [records]}
+  GET  preview?vis=&params=&decor=&frame=&format=&scale=
+                                     a decorated image (params / decor are JSON); frame in [0, 1] previews an
+                                     animation frame instead of the still; format "png" (default) or "svg"; scale 1-3
+                                     renders a PNG at that multiple of the framing width (the layout scales with the
+                                     width, so it is the same picture, sharper; capped at MAX_PX wide). Cached under
+                                     WORK/diagrams. SVG ignores scale.
+  POST export {vis, params, decor, formats: ["png", "svg", "gif", "mp4"], frame, png_scale, fps, gif_width, max_mb}
+                                     a background job -> {"exports": [records]}. png / svg are one still: the final
+                                     still, or for an animated visual the frame at `frame` in [0, 1] if given.
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import time
+import uuid
 
 from studio import common
 from studio import diagrams_arch, diagrams_curves, diagrams_flow, diagrams_loss, diagrams_scale
 from studio import diagrams_style as S
-from studio.common import JOBS, WORK, Decor, FileResponse, HTTPError, Request
+from studio.common import EXPORTS, JOBS, WORK, Decor, FileResponse, HTTPError, Request
 
 TAB = {"id": "diagrams", "title": "Model & loss", "order": 30,
        "blurb": "Architecture, scale, loss cards, flow-matching toy, training curves"}
 
 CACHE = WORK / "diagrams"
 CACHE.mkdir(parents=True, exist_ok=True)
+MAX_PX = 4320  # widest scaled PNG (preview or export): 3x a 1440 px frame
 
 TALL = [["native", "native"], ["4:5", "4:5"], ["9:16", "9:16"]]
 SQ = [["native", "native"], ["1:1", "1:1"], ["4:5", "4:5"]]
@@ -140,17 +151,28 @@ def _frame_at(vis: str, params: dict, s: float):
     return states[min(len(states) - 1, max(0, int(round(s * (len(states) - 1)))))]
 
 
-def render(vis: str, params: dict, decor: Decor, state=None):
-    """One decorated image: the still (state None) or an animation frame."""
+def scaled(decor: Decor, scale: float) -> Decor:
+    """The same framing at `scale` x the width (every visual and the Decor layout scale with the width)."""
+    scale = max(1.0, min(3.0, float(scale or 1)))
+    w = min(MAX_PX, max(decor.width, int(round(decor.width * scale / 2)) * 2))
+    return dataclasses.replace(decor, width=w) if w != decor.width else decor
+
+
+def render(vis: str, params: dict, decor: Decor, state=None, fmt: str = "png"):
+    """One decorated image: the still (state None) or an animation frame. fmt "png" -> PIL image, "svg" -> the
+    SVG document (str) of the same picture."""
     spec = _spec(vis)
     cw, ch = S.content_size(decor, spec["native"])
     mod = spec["module"]
-    if state is None and vis != "arch_anim":
-        content = mod.render_still(decor.theme, cw, ch, params)
-    else:
-        if state is None:
-            state = _frame_at(vis, params, 0.55)
-        content = mod.render_frame(decor.theme, cw, ch, state)
+    with S.output(fmt):
+        if state is None and vis != "arch_anim":
+            content = mod.render_still(decor.theme, cw, ch, params)
+        else:
+            if state is None:
+                state = _frame_at(vis, params, 0.55)
+            content = mod.render_frame(decor.theme, cw, ch, state)
+    if fmt == "svg":
+        return S.frame_svg(decor, content)
     return decor.apply(content)
 
 
@@ -165,9 +187,19 @@ def catalog(req: Request):
 
 
 def _prune_cache(keep: int = 300):
-    files = sorted(CACHE.glob("*.png"), key=lambda p: p.stat().st_mtime)
+    files = sorted([*CACHE.glob("*.png"), *CACHE.glob("*.svg")], key=lambda p: p.stat().st_mtime)
     for p in files[:-keep]:
         p.unlink(missing_ok=True)
+
+
+def _frame_arg(spec: dict, frame) -> float | None:
+    """frame in [0, 1] for an animated visual, else None (the still)."""
+    if frame in (None, "", "still", "null") or not spec["animated"]:
+        return None
+    try:
+        return max(0.0, min(1.0, float(frame)))
+    except (TypeError, ValueError):
+        raise HTTPError(400, f"bad frame {frame!r}: a number in [0, 1] or empty")
 
 
 def preview(req: Request):
@@ -175,23 +207,28 @@ def preview(req: Request):
     spec = _spec(vis)
     params = _params(spec, _json_arg(req, "params"))
     decor = _decor(spec, _json_arg(req, "decor"))
-    frame = req.query.get("frame", req.body.get("frame"))
-    s = None if frame in (None, "", "still") else max(0.0, min(1.0, float(frame)))
-    if s is not None and not spec["animated"]:
-        s = None
+    s = _frame_arg(spec, req.query.get("frame", req.body.get("frame")))
+    fmt = req.q("format", "png")
+    if fmt not in ("png", "svg"):
+        raise HTTPError(400, f"format must be png or svg, not {fmt!r}")
+    if fmt == "png":
+        decor = scaled(decor, req.q("scale", 1, float))
     settings = common.settings()
-    key = json.dumps([vis, params, decor.__dict__, s, settings, _code_version()], sort_keys=True, default=str)
-    path = CACHE / (hashlib.sha1(key.encode()).hexdigest()[:20] + ".png")
+    key = json.dumps([vis, params, decor.__dict__, s, settings, _code_version(), fmt], sort_keys=True, default=str)
+    path = CACHE / (hashlib.sha1(key.encode()).hexdigest()[:20] + "." + fmt)
     if not path.exists():
         state = _frame_at(vis, params, s) if s is not None else None
-        img = render(vis, params, decor, state)
-        tmp = path.with_suffix(".tmp.png")
-        img.save(tmp, optimize=False)
+        out = render(vis, params, decor, state, fmt)
+        tmp = path.with_suffix(".tmp." + fmt)
+        if fmt == "svg":
+            tmp.write_text(out, encoding="utf-8")
+        else:
+            out.save(tmp, optimize=False)
         tmp.replace(path)
         _prune_cache()
     else:
         path.touch()
-    return FileResponse(path, "image/png")
+    return FileResponse(path, "image/svg+xml" if fmt == "svg" else "image/png")
 
 
 def _module_stamp() -> float:
@@ -209,23 +246,47 @@ def _code_version() -> float:
     return _STAMP
 
 
-def _slug(vis: str, params: dict) -> str:
-    return "diagram-" + vis + ("-" + str(params["card"]) if "card" in params else "")
+def _slug(vis: str, params: dict, frame: float | None = None) -> str:
+    return ("diagram-" + vis + ("-" + str(params["card"]) if "card" in params else "")
+            + (f"-f{round(frame * 100):02d}" if frame is not None else ""))
+
+
+def save_svg(svg: str, slug: str, meta: dict, w: int, h: int) -> dict:
+    """common.save_export for an SVG document (it knows gif / mp4 / png): the file in EXPORTS plus a <name>.json
+    sidecar of the same shape, so the Library lists it (kind "svg")."""
+    name = f"{time.strftime('%Y%m%d-%H%M%S')}_{uuid.uuid4().hex[:4]}_{common.slugify(slug)}.svg"
+    path = EXPORTS / name
+    tmp = EXPORTS / f".{name}.tmp"
+    tmp.write_text(svg, encoding="utf-8")
+    tmp.replace(path)
+    rec = dict(id=name, kind="svg", file=str(path), url=f"/exports/{name}", bytes=path.stat().st_size,
+               created=time.strftime("%Y-%m-%d %H:%M:%S"), duration_s=None, meta=meta, w=int(w), h=int(h), frames=1,
+               fps=None)
+    (EXPORTS / f"{name}.json").write_text(json.dumps(rec, indent=1, default=str))
+    return rec
 
 
 def _export_job(progress, vis: str, params: dict, decor_json: dict, formats: list, fps: int, gif_width: int,
-                max_mb: float):
+                max_mb: float, frame: float | None = None, png_scale: float = 1):
     spec = _spec(vis)
     decor = _decor(spec, decor_json)
     meta = dict(tab="diagrams", source=vis, params=params, caption=decor.caption, title=decor.title,
                 sources=spec["sources"])
     recs = []
-    still_formats = [f for f in formats if f == "png"]
     anim_formats = [f for f in formats if f in ("gif", "mp4")]
-    if still_formats:
-        progress(0.02, "rendering PNG")
-        img = render(vis, params, decor, None)
-        recs.append(common.save_export(img, "png", _slug(vis, params), meta))
+    still = _frame_at(vis, params, frame) if frame is not None else None
+    smeta = dict(meta, frame=frame) if frame is not None else meta
+    slug = _slug(vis, params, frame)
+    if "png" in formats:
+        d = scaled(decor, png_scale)
+        progress(0.02, f"rendering PNG at {d.width} px")
+        img = render(vis, params, d, still)
+        recs.append(common.save_export(img, "png", slug, dict(smeta, scale=round(d.width / decor.width, 3))))
+    if "svg" in formats:
+        progress(0.04, "rendering SVG")
+        svg = render(vis, params, decor, still, "svg")
+        w, h = decor.size_for(*S.content_size(decor, spec["native"]))
+        recs.append(save_svg(svg, slug, smeta, w, h))
     if anim_formats:
         if not spec["animated"]:
             raise ValueError(f"{vis} has no animation; export PNG")
@@ -269,13 +330,16 @@ def export(req: Request):
     params = _params(spec, _json_arg(req, "params"))
     decor_json = _json_arg(req, "decor")
     formats = req.body.get("formats") or ["png"]
-    formats = [f for f in formats if f in ("png", "gif", "mp4")] or ["png"]
+    formats = [f for f in formats if f in ("png", "svg", "gif", "mp4")] or ["png"]
     fps = int(req.body.get("fps") or spec.get("fps") or 20)
     fps = max(6, min(30, fps))
     gif_width = int(req.body.get("gif_width") or 0)
     max_mb = float(req.body.get("max_mb") or 0)
+    frame = _frame_arg(spec, req.body.get("frame"))
+    png_scale = req.q("png_scale", 1, float)
     title = f"{spec['title']}: {', '.join(f.upper() for f in formats)}"
-    return {"job": JOBS.submit(_export_job, vis, params, decor_json, formats, fps, gif_width, max_mb, title=title)}
+    return {"job": JOBS.submit(_export_job, vis, params, decor_json, formats, fps, gif_width, max_mb, frame, png_scale,
+                               title=title)}
 
 
 ROUTES = {("GET", "catalog"): catalog, ("GET", "preview"): preview, ("POST", "preview"): preview,

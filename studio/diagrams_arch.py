@@ -459,6 +459,8 @@ def _canvas(theme, W, H, draw_fn):
         img = S.to_image(fig)
     if Wd == W:
         return img
+    if isinstance(img, S.SVGContent):  # vector output: same centring, the frame's background shows around it
+        return img.placed(W, H, ((W - Wd) // 2, 0))
     from PIL import Image
     out = Image.new("RGB", (W, H), common.hex_rgb(pal["bg"]))
     out.paste(img, ((W - Wd) // 2, 0))

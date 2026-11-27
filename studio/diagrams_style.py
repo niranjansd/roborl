@@ -11,8 +11,13 @@ Colours (validated with the dataviz skill's validator in both modes, all-pairs):
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import dataclasses
+import io
+import re
 import threading
+from xml.sax.saxutils import escape
 
 import matplotlib
 
@@ -80,10 +85,137 @@ def board(fig: Figure, W: int, H: int):
     return ax
 
 
-def to_image(fig: Figure) -> Image.Image:
+def to_image(fig: Figure):
+    """The drawn figure as a PIL image, or, inside `with output("svg")`, as an SVGContent (same .size)."""
+    if _OUTPUT.get() == "svg":
+        return SVGContent.from_fig(fig)
     fig.canvas.draw()
     buf = np.asarray(fig.canvas.buffer_rgba())
     return Image.fromarray(buf[..., :3].copy())
+
+
+# ── vector output ─────────────────────────────────────────────────────────────
+# The visual modules draw the same figure either way; only to_image() differs. Text is written as glyph outlines
+# (svg.fonttype "path"), so the SVG renders in an <img> without fonts. Raster parts (the camera frames) are embedded
+# as PNG at SVG_IMAGE_SCALE x their on-screen size: 1.5 x a 150 px slot ~ the 226 px source crop.
+_OUTPUT: contextvars.ContextVar = contextvars.ContextVar("diagram_output", default="png")
+SVG_IMAGE_SCALE = 1.5
+_SVG_RC = {"svg.fonttype": "path", "svg.image_inline": True, "svg.hashsalt": "roborl-studio"}
+_SVG_META = {"Date": None, "Creator": None, "Format": None, "Type": None}
+
+
+@contextlib.contextmanager
+def output(fmt: str):
+    """Within the block, to_image() returns SVGContent when fmt == "svg" (per thread: a context variable)."""
+    tok = _OUTPUT.set(fmt)
+    try:
+        yield
+    finally:
+        _OUTPUT.reset(tok)
+
+
+def _savefig_svg(fig: Figure, **kw) -> str:
+    buf = io.StringIO()
+    with matplotlib.rc_context(_SVG_RC):
+        fig.savefig(buf, format="svg", metadata=_SVG_META, **kw)
+    return buf.getvalue()
+
+
+@dataclasses.dataclass
+class SVGContent:
+    """A figure saved as SVG, standing in for a PIL image. svg: the matplotlib document (viewBox 0 0 w h, in px).
+    size: the content box it fills (like PIL's .size); the drawing sits at `offset` inside it, on the theme
+    background (diagrams_arch narrows the drawing for short frames and centres it)."""
+    svg: str
+    w: float
+    h: float
+    size: tuple
+    offset: tuple = (0, 0)
+
+    @classmethod
+    def from_fig(cls, fig: Figure) -> "SVGContent":
+        svg = _savefig_svg(fig, dpi=72 * SVG_IMAGE_SCALE, facecolor=fig.get_facecolor())
+        w, h = (float(v) * 72 for v in fig.get_size_inches())
+        return cls(svg, w, h, (int(round(w)), int(round(h))))
+
+    def placed(self, W: int, H: int, offset: tuple) -> "SVGContent":
+        return dataclasses.replace(self, size=(int(W), int(H)), offset=tuple(offset))
+
+
+_ROOT_RE = re.compile(r"<svg\b[^>]*>")
+
+
+def _nest(svg: str, prefix: str, x: float, y: float, w: float, h: float) -> str:
+    """A matplotlib SVG document as a nested <svg> viewport at (x, y, w, h). Every id gets `prefix`, so two
+    documents can share one file (their glyph and clip-path ids would otherwise collide)."""
+    s = re.sub(r"<\?xml[^>]*\?>|<!DOCTYPE[^>]*>|<metadata>.*?</metadata>", "", svg, flags=re.S)
+    m = _ROOT_RE.search(s)
+    vb = re.search(r'viewBox="([^"]+)"', m.group(0)).group(1)
+    head = f'<svg x="{x:.6g}" y="{y:.6g}" width="{w:.6g}" height="{h:.6g}" viewBox="{vb}" preserveAspectRatio="none">'
+    body = s[m.end():]
+    body = re.sub(r'\bid="', f'id="{prefix}', body)
+    body = re.sub(r'((?:xlink:)?href=")#', rf"\1#{prefix}", body)
+    body = body.replace("url(#", f"url(#{prefix}")
+    return head + body.strip()
+
+
+def frame_svg(decor: "common.Decor", content: SVGContent) -> str:
+    """The SVG twin of Decor.apply(): the same layout (Decor._layout), with the title, caption, footer and badge
+    drawn as Inter glyph outlines where PIL puts them (PIL anchors text at the ascender, so baseline = top + ascent)
+    and the content nested in its box. Returns the document; width/height in px = the PNG's size."""
+    L = decor._layout(*content.size)
+    c = decor.colors()
+    W, H = L["W"], L["H"]
+    f_title, f_cap, f_foot = L["fonts"]
+    lh_t, lh_c, lh_f = L["lh"]
+    overlay = None
+    with RENDER_LOCK:
+        fig = Figure(figsize=(W / 72, H / 72), dpi=72)
+        FigureCanvasAgg(fig)
+        ax = board(fig, W, H)
+        n = 0
+
+        def line(y_top, s, f, color, weight):
+            nonlocal n
+            text(ax, L["m"], y_top + f.getmetrics()[0], s, f.size, color, weight, parse_math=False)
+            n += 1
+
+        y = L["extra_top"] + L["m"]
+        for s in L["tl"]:
+            line(y, s, f_title, c["fg"], "bold")
+            y += lh_t
+        y = L["cy"] + L["sh"] + int(decor.pad * L["u"]) + int(14 * L["u"])
+        for s in L["cl"]:
+            line(y, s, f_cap, c["fg"], "normal")
+            y += lh_c
+        if L["foot"]:
+            y += int(10 * L["u"]) if L["cl"] else 0
+            line(y, L["foot"], f_foot, c["muted"], "normal")
+        if decor.badge:  # common.draw_badge: a pill in the top right corner of the content box
+            fb = common.font(20 * L["u"], bold=True)
+            col = decor.badge_color if str(decor.badge_color).startswith("#") else c.get(decor.badge_color, c["accent"])
+            r, g, b = common.hex_rgb(col)
+            ph, pw, mg = int(34 * L["u"]), int(fb.getlength(decor.badge) + 26 * L["u"]), int(12 * L["u"])
+            bx, by = L["cx"] + L["sw"] - pw - mg, L["cy"] + mg
+            box(ax, bx, by, pw, ph, col, col, lw=0, r=ph // 2, z=5)
+            dark = 0.2126 * r + 0.7152 * g + 0.0722 * b > 150
+            text(ax, bx + pw / 2, by + ph / 2, decor.badge, fb.size, "#111827" if dark else "#ffffff", "bold",
+                 ha="center", va="center_baseline", zorder=6, parse_math=False)
+            n += 1
+        if n:
+            overlay = _savefig_svg(fig, facecolor="none")
+    cw, ch = content.size
+    sx, sy = L["sw"] / cw, L["sh"] / ch
+    ox, oy = content.offset
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" '
+             f'width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
+             f"<title>{escape(decor.title or 'diagram')}</title>",
+             f'<rect width="{W}" height="{H}" fill="{c["bg"]}"/>',
+             _nest(content.svg, "c-", L["cx"] + ox * sx, L["cy"] + oy * sy, content.w * sx, content.h * sy)]
+    if overlay:
+        parts.append(_nest(overlay, "f-", 0, 0, W, H))
+    parts.append("</svg>\n")
+    return "\n".join(parts)
 
 
 # ── text ──────────────────────────────────────────────────────────────────────

@@ -1,5 +1,8 @@
 // Model & loss: a gallery of explainer graphics (architecture, scale, loss cards, flow-matching toy, training curves).
 // The server renders every preview PNG at the export size (debounced on any change); exports run as background jobs.
+// Zoom: ctrl/⌘+scroll or pinch zooms the preview in place (Studio.ui.zoomPane); a click or ⤢ opens the full-screen
+// viewer, which swaps in the SVG of the same picture (vector: sharp at any zoom). Without the core zoom helpers the
+// expand button opens the SVG in a new tab.
 (function () {
   const { el, ui, api } = Studio;
 
@@ -20,6 +23,7 @@
   .tab-diagrams .dg-imgbox { position: relative; display: flex; justify-content: center; background: #000; border-radius: 8px;
     min-height: 320px; overflow: hidden; }
   .tab-diagrams .dg-imgbox img { max-width: 100%; max-height: 78vh; display: block; object-fit: contain; transition: opacity .15s; }
+  .tab-diagrams .dg-imgbox.zoom-pane { display: block; }
   .tab-diagrams .dg-imgbox.busy img { opacity: .55; }
   .tab-diagrams .dg-busy { position: absolute; top: 10px; right: 12px; font-size: 12px; color: #fff; background: rgba(0,0,0,.6);
     padding: 3px 8px; border-radius: 999px; display: none; }
@@ -34,6 +38,8 @@
   .tab-diagrams .dg-num { display: flex; gap: 10px; flex-wrap: wrap; }
   .tab-diagrams .dg-num input { width: 80px; }
   .tab-diagrams .dg-err { color: var(--bad); font-size: 12px; white-space: pre-wrap; }
+  .tab-diagrams .dg-bar .grow { flex: 1; }
+  .tab-diagrams .dg-res { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   `;
 
   Studio.registerTab({
@@ -57,8 +63,50 @@
       root.append(el("div", { class: "dg" }, listBox, stage, side));
 
       let cat = [], cur = null, decorForm = null, frame = null, timer = null, reqId = 0, lastUrl = null;
+      let shown = null;  // the preview on screen: {q (its query string), url (PNG object URL), title}
+      let onFrame = () => {};  // the export card's frame hint
       const memo = {};  // per visual: {params, decor}
       const job = ui.jobBox();
+
+      // The SVG of exactly the picture on screen (same visual, params, framing and frame).
+      const svgUrl = () => (shown ? `/api/diagrams/preview?${shown.q}&format=svg` : null);
+      const viewerOpts = () => shown && { src: shown.url, hiSrc: svgUrl, kind: "image", title: shown.title, download: svgUrl() };
+      function expand() {
+        const o = viewerOpts();
+        if (!o) return;
+        if (ui.zoom) ui.zoom.open(o);
+        else window.open(o.download, "_blank", "noopener");
+      }
+      let pane = null, clickTimer = null;
+      if (ui.zoom && ui.zoomPane) {
+        // A click at fit opens the viewer; wait out a double-click (the pane's reset) first. Zoomed in, clicks pan.
+        pane = ui.zoomPane(imgBox, img, { maxHeight: "78vh", expand: viewerOpts, onClick: () => {
+          if (pane && !pane.zoomer.atFit) return;
+          clearTimeout(clickTimer); clickTimer = setTimeout(expand, 260);
+        } });
+        imgBox.classList.add("zoomable");
+        imgBox.addEventListener("dblclick", () => clearTimeout(clickTimer));
+        // Zoomed past one PNG pixel per screen pixel, show the SVG of the same picture inline (same size, so the
+        // pane keeps its zoom and pan). Dropped if the preview changed while it loaded.
+        new MutationObserver(sharpen).observe(img, { attributes: true, attributeFilter: ["style"] });
+      }
+      let sharpFor = null;  // shown.q whose SVG is (being) swapped in
+      function sharpen() {
+        if (!pane || !shown || sharpFor === shown.q || !(parseFloat(img.style.width) > img.naturalWidth * 1.05)) return;
+        const q = (sharpFor = shown.q), src = svgUrl(), pre = new Image();
+        pre.onload = () => {
+          if (!shown || shown.q !== q) return;
+          img.src = src;
+          info.textContent = info.textContent.replace(/( · sharp SVG while zoomed)?$/, " · sharp SVG while zoomed");
+        };
+        pre.onerror = () => { if (sharpFor === q) sharpFor = null; };
+        pre.src = src;
+      }
+      const expandBtn = el("button", { class: "ghost small", type: "button", title: ui.zoom
+        ? "full screen: scroll to zoom, drag to pan; loads the SVG, sharp at any zoom" : "open the SVG in a new tab",
+        onclick: expand }, "⤢ expand");
+      info.parentNode.append(el("span", { class: "grow" }),
+        pane ? el("span", { class: "hint" }, "ctrl/⌘ + scroll or pinch to zoom here") : null, expandBtn);
 
       function v() { return cat.find((x) => x.id === cur); }
       function stateOf(id) {
@@ -83,6 +131,7 @@
         st.decor = decorForm.value();
         const q = new URLSearchParams({ vis: cur, params: JSON.stringify(st.params), decor: JSON.stringify(st.decor),
                                         frame: frame === null ? "" : String(frame) });
+        const shownFrame = frame;  // the frame this request renders
         const my = ++reqId;
         imgBox.classList.add("busy");
         err.textContent = "";
@@ -99,10 +148,14 @@
           if (my !== reqId) return;
           const url = URL.createObjectURL(blob);
           img.onload = () => {
+            img.onload = null;  // once: a later swap to the SVG must not run this again
             info.textContent = `${img.naturalWidth} × ${img.naturalHeight} px · ${ui.fmtBytes(blob.size)} PNG · ` +
-              `${Math.round(performance.now() - t0)} ms` + (frame === null ? "" : ` · frame at ${Math.round(frame * 100)}%`);
+              `${Math.round(performance.now() - t0)} ms` + (shownFrame === null ? "" : ` · frame at ${Math.round(shownFrame * 100)}%`);
             if (lastUrl) URL.revokeObjectURL(lastUrl);
             lastUrl = url;
+            shown = { q: q.toString(), url, title: (st.decor.title || vis.title) +
+              (shownFrame === null ? "" : ` · frame at ${Math.round(shownFrame * 100)}%`) };
+            sharpen();  // still zoomed in from before: sharpen the new picture too
           };
           img.src = url;
         } catch (e) {
@@ -129,10 +182,11 @@
         const mode = ui.seg([["still", "final still"], ["frame", "scrub frames"]], frame === null ? "still" : "frame", (m) => {
           frame = m === "still" ? null : +slider.value / 1000;
           slider.disabled = m === "still";
+          onFrame();
           schedule(0);
         });
         if (vis.id === "arch_anim") mode.querySelector('[data-v="still"]').textContent = "PNG frame";
-        slider.addEventListener("input", () => { frame = +slider.value / 1000; schedule(180); });
+        slider.addEventListener("input", () => { frame = +slider.value / 1000; onFrame(); schedule(180); });
         frameRow.append(el("span", { class: "hint" }, "Preview"), mode, slider);
       }
 
@@ -175,8 +229,30 @@
           c.dataset.fmt = k;
           return el("label", { class: "f inline" }, c, label);
         };
-        const fmts = el("div", { class: "dg-fmt" }, box("png", "PNG", true, true),
+        const fmts = el("div", { class: "dg-fmt" }, box("png", "PNG", true, true), box("svg", "SVG", false, true),
           box("gif", "GIF", vis.animated, vis.animated), box("mp4", "MP4", vis.animated, vis.animated));
+        // PNG resolution: a multiple of the framing width (the whole layout scales, so text stays crisp)
+        let pngScale = 1;
+        const resHint = el("span", { class: "hint" });
+        const syncRes = () => {
+          const w = (decorForm && decorForm.value().width) || 1080;
+          resHint.textContent = `${Math.min(4320, Math.round(w * pngScale / 2) * 2)} px wide`;
+        };
+        const res = el("div", { class: "dg-res" }, el("span", { class: "hint" }, "PNG size"),
+          ui.seg([[1, "1×"], [2, "2×"], [3, "3×"]], 1, (x) => { pngScale = x; syncRes(); }), resHint);
+        syncRes();
+        if (decorForm) decorForm.el.addEventListener("input", syncRes);
+        // PNG and SVG are one picture: the still, or for an animation the frame shown in the preview
+        const frameHint = el("div", { class: "hint", style: { margin: "6px 0 10px" } });
+        onFrame = () => {
+          if (!vis.animated) { frameHint.textContent = "SVG: vector, text as outlines; for slides, blogs and print. " +
+            "Most social sites want the PNG."; return; }
+          frameHint.textContent = frame === null
+            ? `PNG / SVG: ${vis.id === "arch_anim" ? "the default frame" : "the final still"}. Scrub frames in the ` +
+              "preview to export another frame."
+            : `PNG / SVG: the frame at ${Math.round(frame * 100)}%, as in the preview.`;
+        };
+        onFrame();
         const fps = el("input", { type: "number", min: 6, max: 30, step: 1, value: vis.fps || 20 });
         const gw = el("input", { type: "number", min: 320, max: 2160, step: 40, value: 720 });
         const mb = el("input", { type: "number", min: 1, max: 30, step: 1, value: 8 });
@@ -192,10 +268,11 @@
           go.disabled = true;
           try {
             await job.run("/api/diagrams/export", { vis: cur, params: st.params, decor: st.decor, formats,
+              frame: vis.animated ? frame : null, png_scale: pngScale,
               fps: +fps.value, gif_width: +gw.value, max_mb: +mb.value });
           } catch (e) { /* jobBox shows it */ } finally { go.disabled = false; }
         } }, "Export");
-        exportCard.append(fmts, nums,
+        exportCard.append(fmts, res, frameHint, nums,
           vis.animated ? el("div", { class: "hint" }, "MP4 renders every frame at full size; the GIF is scaled to its width " +
             "and shrunk further if it is over the MB cap.") : "",
           el("div", { class: "row", style: { marginTop: "10px", alignItems: "center" } }, go,
@@ -206,6 +283,7 @@
       function select(id) {
         if (cur && decorForm) stateOf(cur).decor = decorForm.value();
         cur = id;
+        shown = null;
         const vis = v();
         const st = stateOf(id);
         frame = null;
