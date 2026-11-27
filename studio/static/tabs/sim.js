@@ -104,6 +104,13 @@
 
       // ── preview ────────────────────────────────────────────────────────────
       const big = el("img", { alt: "frame" });
+      // click the frame: full-screen viewer with the full-resolution PNG of this frame (playback shows thumbnails)
+      if (ui.zoom) ui.zoom.attach(big, () => {
+        const r = S.render;
+        if (!r) return null;
+        stop();
+        return { src: big.src, hiSrc: r.frame_urls[S.frame], title: `${r.task || "render"} · frame ${S.frame + 1} of ${r.frames} (full resolution)` };
+      });
       const stage = el("div", { class: "stage" }, el("div", { class: "empty" }, "Pick an episode and render it. Finished renders are cached and listed on the right."));
       const scrub = el("input", { type: "range", min: 0, max: 0, value: 0, oninput: () => { const v = +scrub.value; stop(); show(v, true); } });
       const playBtn = el("button", { class: "ghost small", onclick: () => (S.playing ? stop() : play()) }, "▶ play");
@@ -242,7 +249,8 @@
               ` ${e.success ? "" : (e.termination === "budget" ? "out of time" : e.termination)} at step ${e.steps} (${(e.steps / 20).toFixed(2)} s)`),
             el("b", {}, "policy"), el("span", {}, `${S.run.label} (${S.run.policy})`)),
           e.video ? el("div", { class: "col", style: { gap: "4px" } },
-            el("video", { src: e.video, controls: true, muted: true, loop: true, playsinline: true, preload: "metadata" }),
+            (() => { const w = el("div", {}, el("video", { src: e.video, controls: true, muted: true, loop: true, playsinline: true, preload: "metadata" }));
+                     if (ui.zoom) ui.zoom.button(w, { src: e.video, kind: "video", title: "the eval's own recording" }); return w; })(),
             el("span", { class: "hint" }, "the eval's own recording (256 px tiles)")) : null);
         syncHint();
       }
@@ -285,7 +293,7 @@
           setProgress(false, 1, `stills at steps ${res.steps.join(", ")} (start, first grasp, end) · ${res.timing.ms_per_frame} ms/frame · ${res.verdict}`);
           stillsBox.innerHTML = "";
           res.stills.forEach((u) => stillsBox.appendChild(el("img", { src: `${u}&t=${Date.now()}`,
-            onclick: () => ui.modal("Still", el("img", { src: `${u}&t=${Date.now()}`, style: { width: "100%" } })) })));
+            class: "zoomable", onclick: () => ui.zoom.open({ src: `${u}&t=${Date.now()}`, title: "still (full resolution)" }) })));
         } catch (e) {
           setProgress(false, null, e.message, true); ui.toast(e.message, "bad");
         } finally { renderBtn.disabled = stillBtn.disabled = false; }

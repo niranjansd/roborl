@@ -296,7 +296,7 @@
         draw();
         return el("div", { class: "card" },
           el("div", { class: "row", style: { alignItems: "center", gap: "8px", marginBottom: "8px" } }, info),
-          v, bar,
+          zoomWrap(v, { src: s.url, kind: "video", title: `${s.task} seed ${s.seed} · ${s.run_label} (source video)` }), bar,
           el("div", { class: "ctl" },
             B("⇤ in", () => seek(st.trim[0]), "go to the in point"), B("−1", () => { v.pause(); seek(cur() - 1); }, "previous frame (,)"),
             readout, B("+1", () => { v.pause(); seek(cur() + 1); }, "next frame (.)"), B("out ⇥", () => seek(st.trim[1]), "go to the out point"),
@@ -348,7 +348,7 @@
           if (!raf) raf = requestAnimationFrame(tick);
         };
         player = { cleanup: () => { cancelAnimationFrame(raf); vids.forEach((v) => { v.pause(); v.removeAttribute("src"); v.load(); }); } };
-        const fig = (s, v, k) => el("figure", {}, v, el("figcaption", {}, el("b", {}, `${k}: ${c.labels[k === "A" ? 0 : 1] || s.run_label}`), outcomePill(s),
+        const fig = (s, v, k) => el("figure", {}, zoomWrap(v, { src: s.url, kind: "video", title: `${s.task} seed ${s.seed} · ${s.run_label}` }), el("figcaption", {}, el("b", {}, `${k}: ${c.labels[k === "A" ? 0 : 1] || s.run_label}`), outcomePill(s),
           el("span", { class: "hint" }, `${s.steps} steps${s.termination === "budget" ? ", out of time" : ""}`)));
         const stackSeg = ui.seg([["h", "side by side"], ["v", "stacked"]], c.stack, (v) => { c.stack = v; duo.className = `duo ${v}`; refreshPlan(); });
         const duo = el("div", { class: `duo ${c.stack}` }, fig(A, vids[0], "A"), fig(Bs, vids[1], "B"));
@@ -534,13 +534,21 @@
         finally { previewBtn.disabled = exportBtn.disabled = false; }
       }
 
+      function zoomWrap(media, opts) {
+        const w = el("div", { class: "clip-zoomwrap" }, media);
+        if (ui.zoom) ui.zoom.button(w, opts);
+        return w;
+      }
+
       function previewCard(p) {
         const media = p.kind === "mp4"
           ? el("video", { class: "media", src: p.url, controls: true, loop: true, muted: true, autoplay: true, playsinline: true })
           : el("img", { class: "media checker", src: p.url, alt: "preview" });
+        const zo = { src: p.url, kind: p.kind === "mp4" ? "video" : "image", title: "preview (low-res: export for full size)" };
+        if (p.kind !== "mp4" && ui.zoom) ui.zoom.attach(media, zo);
         const f = p.full, lim = S.out.max_mb;
         const est = p.est_gif_mb != null ? `≈ ${p.est_gif_mb} MB GIF (rough)` + (lim && p.est_gif_mb > lim ? `: over ${lim} MB, the fit will shrink it` : "") : "";
-        return el("div", { class: "preview" }, media,
+        return el("div", { class: "preview" }, zoomWrap(media, zo),
           el("div", { class: "meta" }, pill("PREVIEW"), el("span", {}, `${p.w}×${p.h} · ${p.frames} fr · ${ui.fmtBytes(p.bytes)}`),
             el("span", { class: "hint" }, `full export: ${f.w}×${f.h}, ${f.frames} frames, ${fmtS(f.duration_s)}${est ? " · " + est : ""}`),
             el("span", { class: "grow" }), el("button", { class: "small", onclick: () => go(false) }, "export this")));

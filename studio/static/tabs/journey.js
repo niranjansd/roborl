@@ -7,7 +7,7 @@
   .tab-journey .ms textarea { min-height: 40px; }
   .tab-journey .ms .btns { display: flex; flex-direction: column; gap: 4px; }
   .tab-journey .st { display: grid; grid-template-columns: 70px 90px 1fr auto; gap: 6px; align-items: center; }
-  .tab-journey .preview img { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  .tab-journey .jr-pane { border: 1px solid var(--line); background: var(--bg); }
   `;
   document.head.appendChild(el("style", {}, css));
 
@@ -20,6 +20,7 @@
       const msBox = el("div", { class: "col" }), stBox = el("div", { class: "col" });
       const decor = ui.decorForm({ aspect: "4:5", width: 1080 });
       const img = el("img", { alt: "preview" });
+      const imgPane = el("div", { class: "jr-pane" }, img);
       const status = el("span", { class: "hint" });
       const jobs = ui.jobBox();
       const maxMb = el("input", { type: "number", value: 5, min: 1, max: 15, step: 1, style: { width: "70px" } });
@@ -77,6 +78,16 @@
           img.src = url; status.textContent = "";
         } catch (e) { status.textContent = e.message; }
       }
+      // zoom: ctrl/⌘+scroll or the overlay buttons in place; click or ⤢ opens the full-screen viewer, which swaps in
+      // the export-size render (the live preview is capped at 720 px)
+      const fullRes = async () => {
+        const r = await fetch("/api/journey/preview", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                        body: JSON.stringify(Object.assign(body(), { full: true })) });
+        if (!r.ok) throw new Error("full-size render failed");
+        return URL.createObjectURL(await r.blob());
+      };
+      const viewer = () => ({ src: img.src, hiSrc: fullRes, title: kind === "timeline" ? "Journey: timeline" : "Journey: stat cards" });
+      if (ui.zoomPane) ui.zoomPane(imgPane, img, { maxHeight: "80vh", expand: viewer, onClick: () => ui.zoom.open(viewer()) });
       decor.el.addEventListener("input", schedule);
       decor.el.addEventListener("click", schedule);
 
@@ -95,7 +106,8 @@
         el("div", { class: "split", style: { gridTemplateColumns: "minmax(0, 1fr) minmax(380px, 520px)" } },
           el("div", { class: "col" }, msCard, stCard),
           el("div", { class: "col sticky" },
-            el("div", { class: "card col preview" }, el("div", { class: "row", style: { justifyContent: "space-between" } }, el("h3", {}, "Preview"), status), img),
+            el("div", { class: "card col preview" }, el("div", { class: "row", style: { justifyContent: "space-between" } }, el("h3", {}, "Preview"), status), imgPane,
+              el("div", { class: "hint" }, "Click to expand · ctrl/⌘ + scroll or pinch to zoom here")),
             el("div", { class: "card col" }, el("h3", {}, "Framing"), decor.el),
             el("div", { class: "card col" }, el("h3", {}, "Export"),
               el("div", { class: "row", style: { alignItems: "center" } }, exportBtn("png", "PNG"), exportBtn("gif", "animated GIF"), exportBtn("mp4", "MP4"),

@@ -7,7 +7,7 @@
       let kind = "all";
       const grid = el("div", { class: "grid", style: { gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))" } });
       const info = el("div", { class: "hint" });
-      const seg = ui.seg([["all", "all"], ["gif", "GIF"], ["mp4", "MP4"], ["png", "PNG"]], kind, (v) => { kind = v; load(); });
+      const seg = ui.seg([["all", "all"], ["gif", "GIF"], ["mp4", "MP4"], ["png", "PNG"], ["svg", "SVG"]], kind, (v) => { kind = v; load(); });
       root.append(el("div", { class: "row", style: { alignItems: "center", marginBottom: "14px" } },
         el("h2", { style: { margin: 0 } }, "Library"), seg, el("span", { class: "grow" }), info,
         el("button", { class: "ghost small", onclick: load }, "refresh")), grid);

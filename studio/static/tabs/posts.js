@@ -210,6 +210,8 @@
           const rm = el("button", { class: "danger small x", title: "detach", onclick: () => { S.cur.media = S.cur.media.filter((m) => m !== id); changed(); renderMedia(); } }, "×");
           if (!r) { mediaEl.appendChild(el("div", { class: "mthumb missing", title: id }, `missing export: ${id}`, rm)); return; }
           const m = r.kind === "mp4" ? el("video", { src: r.url + "#t=0.5", muted: true, loop: true, autoplay: true, playsinline: true }) : el("img", { src: r.url, alt: r.id, loading: "lazy" });
+          // click a thumbnail (image or video, both muted previews here) to see it full screen
+          if (ui.zoom) ui.zoom.attach(m, { src: r.url, kind: r.kind === "mp4" ? "video" : "image", title: r.id, download: r.url + "?download=1" });
           mediaEl.appendChild(el("div", { class: "mthumb", title: r.file }, m, el("div", { class: "cap" }, `${r.kind.toUpperCase()} ${r.w}×${r.h} · ${ui.fmtBytes(r.bytes)}`), rm));
         });
       }

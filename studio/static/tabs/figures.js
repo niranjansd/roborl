@@ -113,6 +113,7 @@
       const img = el("img", { alt: "" });
       const box = el("div", { class: "crop-box" });
       const stage = el("div", { class: "crop-stage" }, img, box);
+      if (ui.zoom) ui.zoom.button(stage, () => ({ src: img.src, title: `${S.cur || "figure"} (original, full resolution)` }));
       const cropInfo = el("div", { class: "meta-line" });
       const figInfo = el("div", { class: "meta-line" });
       const resetCrop = el("button", { class: "ghost small", onclick: () => { delete S.crops[S.cur]; persist(); drawBox(); schedPreview(); } }, "reset crop");
@@ -125,6 +126,9 @@
       decor.el.addEventListener("click", (e) => { if (e.target.closest(".seg button")) schedPreview(); });
 
       const prevImg = el("img", { alt: "preview" });
+      const exportWidth = () => Math.max(200, Math.min(2160, +(decor.value().width) || 1080));
+      if (ui.zoom) ui.zoom.attach(prevImg, () => ({ src: prevImg.src, title: `${S.cur} (as it will export)`,
+        hiSrc: async () => (await api.post("/api/figures/preview", { ...body(), mode: "single", width: exportWidth() })).url }));
       const prevWrap = el("div", { class: "preview-wrap" }, el("p", { class: "muted" }, "Pick a figure on the left."));
       const prevInfo = el("div", { class: "hint" });
       const job = ui.jobBox();
@@ -161,6 +165,7 @@
         return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
       };
       stage.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".zoom-ui")) return;  // the ⤢ expand button, not a crop drag
         if (!S.cur || e.button !== 0) return;
         const p = pos(e), c = curCrop();
         const inside = c && p.x > c.x0 && p.x < c.x1 && p.y > c.y0 && p.y < c.y1;
@@ -310,7 +315,15 @@
           const r = await api.post("/api/figures/preview", { ...cbody(), mode: "carousel", width: 340 });
           if (my !== cseq) return;
           strip.innerHTML = "";
-          r.slides.forEach((s) => strip.appendChild(el("img", { src: s.url, alt: "" })));
+          r.slides.forEach((s, i) => {
+            const im = strip.appendChild(el("img", { src: s.url, alt: "" }));
+            if (ui.zoom) ui.zoom.attach(im, () => ({ src: im.src, title: `slide ${i + 1} of ${r.slides.length}`,
+              hiSrc: async () => {
+                const full = await api.post("/api/figures/preview", { ...cbody(), mode: "carousel",
+                  width: Math.max(200, Math.min(2160, +(cdecor.value().width) || 1080)) });
+                return full.slides[i].url;
+              } }));
+          });
           cInfo.textContent = `${r.slides.length} slides, each ${r.out_w}×${r.out_h} px.`;
         } catch (e) { if (my === cseq) cInfo.textContent = e.message; }
       }

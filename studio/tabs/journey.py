@@ -213,9 +213,11 @@ def preview(req: Request):
     kind = req.body.get("kind", "timeline")
     data = req.body.get("data") or load()
     decor = _decor(req, kind, data)
-    decor.width = min(decor.width, 720)
+    full = bool(req.body.get("full"))  # the zoom viewer asks for the export-size image; the live preview stays light
+    if not full:
+        decor.width = min(decor.width, 720)
     img = _frames(kind, data, decor, animate=False)[0][0]
-    out = WORK / "journey" / f"preview_{kind}.png"
+    out = WORK / "journey" / f"preview_{kind}{'_full' if full else ''}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     img.save(out)
     return FileResponse(out, "image/png")

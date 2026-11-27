@@ -101,3 +101,34 @@ button.danger { background: none; color: var(--bad); border: 1px solid var(--lin
 .modal { width: min(560px, 92vw); max-height: 86vh; overflow: auto; }
 .charcount { font-size: 11px; color: var(--muted); }
 .charcount.over { color: var(--bad); font-weight: 700; }
+
+/* zoom: full-screen viewer (ui.zoom.open), expand buttons (ui.zoom.button), inline panes (ui.zoomPane) */
+.zoomable { cursor: zoom-in; }
+.zoom-back { position: fixed; inset: 0; z-index: 100; background: rgba(5,7,10,.95); display: flex; flex-direction: column; }
+.zoom-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: rgba(20,24,33,.92);
+  border-bottom: 1px solid var(--line); }
+.zoom-bar .zoom-title { font-size: 13px; color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 46vw; }
+.zoom-bar a { text-decoration: none; }
+.zoom-pct { font-size: 12px; color: var(--muted); min-width: 46px; text-align: right; }
+.zoom-stage { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.zoom-stage.grabbing { cursor: grabbing; }
+.zoom-stage img, .zoom-stage video { box-shadow: 0 10px 40px rgba(0,0,0,.6); background: #000; }
+.zoom-hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); font-size: 12px; color: var(--muted);
+  background: rgba(20,24,33,.85); padding: 5px 12px; border-radius: 999px; pointer-events: none; }
+.zoom-wrap { position: relative; }
+.zoom-expand { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border-radius: 8px;
+  background: rgba(15,17,21,.72); color: #fff; border: 1px solid rgba(255,255,255,.18); font-size: 17px; line-height: 1;
+  opacity: .75; transition: opacity .15s; z-index: 2; }
+.zoom-wrap:hover .zoom-expand, .zoom-expand:focus { opacity: 1; }
+.export-media { background: #000; }
+.export-media > .media { cursor: zoom-in; }
+.export-media > video.media { cursor: auto; }
+.zoom-pane { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; border-radius: 8px; }
+.zoom-pane.zoomed { cursor: grab; touch-action: none; }
+.zoom-pane.grabbing { cursor: grabbing; }
+.zoom-ctl { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; align-items: center; z-index: 2;
+  background: rgba(15,17,21,.72); border: 1px solid rgba(255,255,255,.14); border-radius: 9px; padding: 3px; }
+.zoom-ctl button { background: none; color: #fff; padding: 3px 9px; font-weight: 600; border-radius: 6px; font-size: 13px; }
+.zoom-ctl button:hover { background: rgba(255,255,255,.12); }
+.zoom-ctl .zoom-pct { min-width: 0; padding: 0 4px; color: #cbd5e1; }

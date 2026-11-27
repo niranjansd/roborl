@@ -115,7 +115,218 @@
     const mb = rec.bytes / (1 << 20);
     if (rec.kind === "gif") return mb > 15 ? "too big for X (15 MB GIF limit)" : mb > 5 ? "over 5 MB: slow on mobile, X app may refuse" : "GIF size OK";
     if (rec.kind === "mp4") return "MP4: best for X, LinkedIn, Bluesky, Threads";
+    if (rec.kind === "svg") return "SVG: vector, sharp at any size (for a blog or slides; social sites want PNG)";
     return "";
+  };
+
+  // ── zoom: a full-screen viewer and inline zoom panes ────────────────────
+  // Zoom changes the element's layout size (width/height), never a CSS transform: the browser then re-rasterises an
+  // SVG at every scale, so vector renders stay sharp however far you zoom. Scale 1 = one pixel of the first source per
+  // CSS pixel ("100%"); a sharper source swapped in later (hiSrc) keeps the same scale and view.
+  const zoom = (ui.zoom = {});
+  const isVideo = (src, kind) => kind ? kind === "video" : /\.(mp4|webm)(\?|#|$)/i.test(String(src || ""));
+  const natSize = (m) => m.tagName === "VIDEO" ? [m.videoWidth, m.videoHeight] : [m.naturalWidth, m.naturalHeight];
+
+  // The zoom/pan engine shared by the viewer and the inline panes. box: the clipping container; media: img/video.
+  function zoomer(box, media, o) {
+    o = Object.assign({ wheel: "always", maxScale: 16, onClick: null, onChange: null, fitMax: Infinity }, o || {});
+    const st = { s: 1, x: 0, y: 0, w: 0, h: 0, fit: 1, atFit: true };
+    media.style.position = "absolute"; media.style.maxWidth = "none"; media.style.maxHeight = "none";
+    media.draggable = false;
+    const bw = () => box.clientWidth, bh = () => box.clientHeight;
+    function clamp() {
+      const mw = st.w * st.s, mh = st.h * st.s;
+      st.x = mw <= bw() ? (bw() - mw) / 2 : Math.min(0, Math.max(bw() - mw, st.x));
+      st.y = mh <= bh() ? (bh() - mh) / 2 : Math.min(0, Math.max(bh() - mh, st.y));
+    }
+    function apply() {
+      clamp();
+      Object.assign(media.style, { width: `${st.w * st.s}px`, height: `${st.h * st.s}px`, left: `${st.x}px`, top: `${st.y}px` });
+      // past 3x a raster image is mostly interpolation: show its pixels honestly (SVGs are unaffected)
+      media.style.imageRendering = st.s > 3 ? "pixelated" : "auto";
+      o.onChange && o.onChange(api);
+    }
+    function computeFit() { st.fit = st.w && st.h ? Math.min(bw() / st.w, bh() / st.h, o.fitMax) : 1; }
+    const api = {
+      get scale() { return st.s; }, get fitScale() { return st.fit; }, get atFit() { return st.atFit; },
+      ready() { const [w, h] = natSize(media); if (w && h && !st.w) { st.w = w; st.h = h; api.fit(); } return !!st.w; },
+      setBase(w, h) { st.w = w; st.h = h; api.fit(); },
+      fit() { computeFit(); st.s = st.fit; st.atFit = true; apply(); },
+      actual(cx, cy) { api.zoomTo(1, cx, cy); },
+      zoomTo(ns, cx, cy) {
+        if (!st.w) return;
+        ns = Math.max(Math.min(st.fit, 1) * 0.5, Math.min(o.maxScale, ns));
+        cx = cx ?? bw() / 2; cy = cy ?? bh() / 2;
+        st.x = cx - (cx - st.x) * (ns / st.s); st.y = cy - (cy - st.y) * (ns / st.s);
+        st.s = ns; st.atFit = Math.abs(ns - st.fit) < 1e-3; apply();
+      },
+      zoomBy(f, cx, cy) { api.zoomTo(st.s * f, cx, cy); },
+      panBy(dx, dy) { st.x += dx; st.y += dy; apply(); },
+      relayout() { computeFit(); if (st.atFit) st.s = st.fit; apply(); },
+      // swap in another source (a sharper render) without moving the view
+      swap(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { media.src = src; res(); }; im.onerror = rej; im.src = src; }); },
+      destroy() { ro.disconnect(); box.removeEventListener("wheel", onWheel); },
+    };
+    const rel = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    function onWheel(e) {
+      const zoomGesture = o.wheel === "always" || e.ctrlKey || e.metaKey;  // trackpad pinch arrives as ctrl+wheel
+      // normalise: line-mode wheels (Firefox) report ~3 per notch, pixel-mode ~100; a trackpad pinch arrives as
+      // ctrl+wheel with small pixel deltas. Aim for ~1.25x per mouse notch and a smooth pinch.
+      const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+      const dy = Math.max(-150, Math.min(150, e.deltaY * k)), dx = e.deltaX * k;
+      if (zoomGesture) {
+        e.preventDefault();
+        const [cx, cy] = rel(e);
+        const pinch = e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaY) < 25;
+        api.zoomBy(Math.exp(-dy * (pinch ? 0.012 : 0.0022)), cx, cy);
+      } else if (!st.atFit) {  // inline pane, zoomed in: plain wheel pans; at fit the page scrolls as usual
+        e.preventDefault(); api.panBy(-dx, -dy);
+      }
+    }
+    box.addEventListener("wheel", onWheel, { passive: false });
+    const ptrs = new Map(); let moved = 0, pinch = null;
+    box.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest(".zoom-ui")) return;
+      box.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: st.s }; }
+      box.classList.add("grabbing");
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!ptrs.has(e.pointerId)) return;
+      const [px, py] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (ptrs.size === 2 && pinch) {
+        const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const r = box.getBoundingClientRect();
+        api.zoomTo(pinch.s * d / pinch.d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); moved += 10; return;
+      }
+      moved += Math.abs(e.clientX - px) + Math.abs(e.clientY - py);
+      if (!st.atFit || o.wheel === "always") api.panBy(e.clientX - px, e.clientY - py);
+    });
+    const up = (e) => {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+      if (!ptrs.size) box.classList.remove("grabbing");
+      if (!ptrs.size && moved < 5 && o.onClick && !e.target.closest(".zoom-ui")) o.onClick(e);
+    };
+    box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
+    box.addEventListener("dblclick", (e) => {
+      if (e.target.closest(".zoom-ui")) return;
+      const [cx, cy] = rel(e);
+      if (o.wheel === "always") (st.atFit && st.fit < 0.999 ? api.actual(cx, cy) : (st.atFit ? api.zoomTo(2, cx, cy) : api.fit()));
+      else api.fit();
+    });
+    const ro = new ResizeObserver(() => st.w && api.relayout()); ro.observe(box);
+    const onReady = () => api.ready();
+    media.addEventListener(media.tagName === "VIDEO" ? "loadedmetadata" : "load", onReady);
+    api.ready();
+    return api;
+  }
+
+  // Full-screen viewer. opts: {src, hiSrc (url | () => url | Promise), kind, title, download}
+  zoom.open = (opts) => {
+    opts = typeof opts === "string" ? { src: opts } : Object.assign({}, opts);
+    const video = isVideo(opts.src, opts.kind);
+    const media = video
+      ? el("video", { src: opts.src, autoplay: true, loop: true, muted: true, playsinline: true })
+      : el("img", { src: opts.src, alt: opts.title || "" });
+    const stage = el("div", { class: "zoom-stage" }, media);
+    const pct = el("span", { class: "zoom-pct mono" }, "");
+    const sharp = el("span", { class: "pill", style: { display: "none" } }, "");
+    const btn = (label, title, fn) => el("button", { class: "ghost small", title, onclick: fn }, label);
+    let z = null;
+    const bar = el("div", { class: "zoom-bar zoom-ui" },
+      el("b", { class: "zoom-title" }, opts.title || ""), sharp, el("span", { class: "grow" }), pct,
+      btn("−", "zoom out (-)", () => z.zoomBy(1 / 1.25)), btn("+", "zoom in (+)", () => z.zoomBy(1.25)),
+      btn("fit", "fit to screen (0)", () => z.fit()), btn("100%", "one image pixel per screen pixel (1)", () => z.actual()),
+      video ? btn("⏯", "play / pause (space)", () => (media.paused ? media.play() : media.pause())) : null,
+      el("a", { href: opts.download || opts.src, target: "_blank", rel: "noopener" }, btn("open ↗", "open the file in a new tab", () => {})),
+      btn("✕", "close (Esc)", () => close()));
+    const hint = el("div", { class: "zoom-hint zoom-ui" }, "scroll or pinch to zoom · drag to pan · double-click: 100% / fit · Esc to close");
+    const back = el("div", { class: "zoom-back" }, bar, stage, hint);
+    document.body.appendChild(back);
+    document.body.style.overflow = "hidden";
+    z = zoomer(stage, media, { wheel: "always", maxScale: 32, onChange: (a) => (pct.textContent = `${Math.round(a.scale * 100)}%`) });
+    const key = (e) => {
+      if (e.key === "Escape") close();
+      else if (e.key === "+" || e.key === "=") z.zoomBy(1.25);
+      else if (e.key === "-" || e.key === "_") z.zoomBy(1 / 1.25);
+      else if (e.key === "0") z.fit();
+      else if (e.key === "1") z.actual();
+      else if (e.key.startsWith("Arrow")) z.panBy(e.key === "ArrowLeft" ? 80 : e.key === "ArrowRight" ? -80 : 0, e.key === "ArrowUp" ? 80 : e.key === "ArrowDown" ? -80 : 0);
+      else if (e.key === " " && video) { e.preventDefault(); media.paused ? media.play() : media.pause(); }
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener("keydown", key);
+    function close() { document.removeEventListener("keydown", key); z.destroy(); back.remove(); document.body.style.overflow = ""; }
+    if (opts.hiSrc && !video) {
+      Promise.resolve(typeof opts.hiSrc === "function" ? opts.hiSrc() : opts.hiSrc).then((hi) => {
+        if (!hi || !document.body.contains(back)) return;
+        sharp.style.display = ""; sharp.textContent = "loading sharp version…";
+        return z.swap(hi).then(() => { sharp.textContent = /svg/i.test(hi) ? "vector: sharp at any zoom" : "full resolution"; sharp.className = "pill ok"; });
+      }).catch(() => { sharp.textContent = "sharp version failed; showing the preview"; sharp.className = "pill bad"; });
+    }
+    return { close, zoomer: z };
+  };
+
+  // Make an element open the viewer on click. opts: object or () => object (evaluated at click time).
+  zoom.attach = (target, opts) => {
+    target.classList.add("zoomable");
+    target.addEventListener("click", (e) => {
+      if (e.defaultPrevented) return;
+      const o = typeof opts === "function" ? opts(e) : Object.assign({ src: target.currentSrc || target.src }, opts || {});
+      if (o) zoom.open(o);
+    });
+    return target;
+  };
+
+  // A small "expand" button over a wrapper (position: relative), for media whose own clicks do something else.
+  zoom.button = (wrapper, opts) => {
+    wrapper.classList.add("zoom-wrap");
+    const b = el("button", { class: "zoom-expand zoom-ui", title: "expand: zoom and pan full screen", type: "button",
+      onclick: (e) => { e.stopPropagation(); zoom.open(typeof opts === "function" ? opts() : opts); } }, "⤢");
+    wrapper.appendChild(b);
+    return b;
+  };
+
+  // Inline zoom inside a container: ctrl/⌘+scroll or pinch zooms, drag pans once zoomed, plain scroll pans when
+  // zoomed (and scrolls the page at fit), double-click resets. Overlay buttons: − + fit, and ⤢ (opens the viewer).
+  // opts: {maxHeight (px or "70vh"), expand: viewer opts or () => opts, onClick}
+  ui.zoomPane = (container, media, opts) => {
+    opts = opts || {};
+    container.classList.add("zoom-pane");
+    if (media.parentNode !== container) container.appendChild(media);
+    // The media is absolutely positioned, so the pane sizes itself: the media's aspect at the pane's width, capped at
+    // maxHeight (px, or a CSS length like "78vh"; default 78vh).
+    const maxPx = () => {
+      const m = opts.maxHeight ?? "78vh";
+      if (typeof m === "number") return m;
+      const v = parseFloat(m);
+      return /vh$/.test(m) ? window.innerHeight * v / 100 : v;
+    };
+    let ar = 0;
+    const size = () => { if (ar) container.style.height = `${Math.round(Math.min(container.clientWidth / ar, maxPx()))}px`; };
+    const label = el("span", { class: "zoom-pct mono" }, "");
+    const z = zoomer(container, media, { wheel: "modifier", fitMax: 1e9, maxScale: 16, onClick: opts.onClick || null,
+      onChange: (a) => { label.textContent = a.atFit ? "" : `${Math.round(a.scale * 100)}%`; container.classList.toggle("zoomed", !a.atFit); } });
+    const ctl = el("div", { class: "zoom-ctl zoom-ui" }, label,
+      el("button", { type: "button", title: "zoom out", onclick: () => z.zoomBy(1 / 1.3) }, "−"),
+      el("button", { type: "button", title: "zoom in (or ctrl/⌘ + scroll, or pinch)", onclick: () => z.zoomBy(1.3) }, "+"),
+      el("button", { type: "button", title: "fit", onclick: () => z.fit() }, "fit"),
+      opts.expand ? el("button", { type: "button", title: "expand full screen", onclick: () => zoom.open(typeof opts.expand === "function" ? opts.expand() : opts.expand) }, "⤢") : null);
+    container.appendChild(ctl);
+    // a new image (e.g. a re-rendered preview): keep the user's zoom and pan if its shape is unchanged, else refit
+    function refresh() {
+      const [w, h] = natSize(media);
+      if (!w || !h) return;
+      if (!ar || Math.abs(w / h - ar) > 1e-3) { ar = w / h; size(); z.setBase(w, h); }
+    }
+    media.addEventListener(media.tagName === "VIDEO" ? "loadedmetadata" : "load", refresh);
+    const onResize = () => { size(); };
+    window.addEventListener("resize", onResize);
+    refresh();
+    return { reset: () => z.fit(), refresh, zoomer: z,
+             destroy: () => { z.destroy(); ctl.remove(); window.removeEventListener("resize", onResize); } };
   };
 
   ui.exportCard = (rec) => {
@@ -123,10 +334,14 @@
       ? el("video", { class: "media", src: rec.url, controls: true, loop: true, muted: true, autoplay: true, playsinline: true })
       : el("img", { class: "media checker", src: rec.url, alt: rec.id, loading: "lazy" });
     const caption = rec.meta && (rec.meta.post || rec.meta.caption);
-    return el("div", { class: "export" }, media,
+    const wrap = el("div", { class: "export-media" }, media);
+    const full = { src: rec.url, kind: rec.kind === "mp4" ? "video" : "image", title: rec.id, download: rec.url + "?download=1" };
+    zoom.button(wrap, full);
+    if (rec.kind !== "mp4") zoom.attach(media, full);  // a video's own clicks are its controls: use the ⤢ button
+    return el("div", { class: "export" }, wrap,
       el("div", { class: "meta" },
         el("span", { class: "pill" }, rec.kind.toUpperCase()),
-        el("span", {}, `${rec.w}×${rec.h}`),
+        rec.w ? el("span", {}, `${rec.w}×${rec.h}`) : null,
         rec.frames > 1 ? el("span", {}, `${rec.frames} fr · ${rec.duration_s}s @ ${Math.round(rec.fps)} fps`) : null,
         el("b", {}, ui.fmtBytes(rec.bytes)),
         el("span", { class: "hint" }, ui.sizeHint(rec)),

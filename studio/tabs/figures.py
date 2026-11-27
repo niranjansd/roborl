@@ -68,7 +68,7 @@ def preview(req: Request):
     final_w = int((p.get("decor") or {}).get("width") or 1080)
     if mode == "carousel":
         figs = _figs(b.get("ids"))
-        width = max(200, min(720, int(b.get("width") or 340)))
+        width = max(200, min(2160, int(b.get("width") or 340)))  # up to export size: the zoom viewer asks for it
         key = dict(kind="carousel", ids=[f["id"] for f in figs], p=p, width=width, s=common.settings(),
                    v=[f["thumb"] for f in figs])
         base = fr.preview_path(key)
@@ -84,7 +84,7 @@ def preview(req: Request):
         s = slides[0]
         return dict(slides=slides, out_w=final_w, out_h=_out_h(p, s["w"], s["h"], final_w))
     fig = _fig(b.get("id"))
-    width = max(200, min(960, int(b.get("width") or 560)))
+    width = max(200, min(2160, int(b.get("width") or 560)))  # up to export size: the zoom viewer asks for it
     key = dict(kind="single", id=fig["id"], p=p, width=width, s=common.settings(), v=fig["thumb"])
     path = fr.preview_path(key)
     if not path.is_file():
