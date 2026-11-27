@@ -14,7 +14,8 @@ import torch
 import torch.nn.functional as F
 
 VLM_ID = "HuggingFaceTB/SmolVLM2-256M-Video-Instruct"
-VLM_REVISION = "main"  # pinned to a commit in checkpoints' config.json at training time
+VLM_REVISION = "9cda5c165b28c68a52e9bb542d2b89f0f6963709"  # the Hub's main on 2026-11-27 (last modified 2026-11-13,
+# before the feature cache of 2026-11-26), so every run so far used these weights although they asked for "main"
 CAMERAS = ("head", "left_wrist", "right_wrist")  # RoboEval camera names; one overview + both wrists (ALOHA layout)
 IMG = 512           # SmolVLM's vision encoder resolution; the 256 px sim frames are upsampled (as SmolVLA does)
 TOKENS_PER_CAM = 64  # 32 x 32 patches, pixel-shuffled 4 x 4 -> 8 x 8 tokens

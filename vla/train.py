@@ -36,6 +36,11 @@ from vla.model import VLA  # noqa: E402
 
 ON_CLOUD = os.environ.get("ROBORL_ON_ANYSCALE") == "1"
 SMALL = ("state", "actions", "pad", "episode", "frame", "task", "instr")
+# evaluate() seeds torch's global RNG (fixed noise and flow times for comparable held-out losses). Up to aded47a that
+# also reset the TRAINING noise/time stream after every evaluation, so the same sequence of draws repeats every
+# --eval-every samples (paired with different frames). Kept as the default so lever-study arms stay comparable with
+# their reference runs; --independent-eval-rng restores the training RNG after each evaluation.
+INDEPENDENT_EVAL_RNG = False
 
 
 def log(*a):
@@ -205,6 +210,7 @@ def evaluate(model: VLA, demos: Demos, val: np.ndarray, batch: int) -> dict:
     from vla import action_repr as ar
 
     model.expert.eval()
+    rng_state = torch.get_rng_state(), torch.cuda.get_rng_state()  # restored below when --independent-eval-rng
     g = torch.Generator(device="cuda").manual_seed(0)
     losses, pos8, pos30, rot8, grip8 = [], [], [], [], []
     for s in range(0, len(val), batch):
@@ -220,6 +226,9 @@ def evaluate(model: VLA, demos: Demos, val: np.ndarray, batch: int) -> dict:
             rot8.append(((pred[:, 7, r0:r1] - tgt[:, 7, r0:r1]).norm(dim=-1))[ok[:, 7]])
         grip8.append(((pred[:, 7, ar.GRIP] > 0.5) == (tgt[:, 7, ar.GRIP] > 0.5)).float()[ok[:, 7]].flatten())
     model.expert.train()
+    if INDEPENDENT_EVAL_RNG:
+        torch.set_rng_state(rng_state[0])
+        torch.cuda.set_rng_state(rng_state[1])
     cat = lambda xs: torch.cat(xs).float()  # noqa: E731
     return dict(val_loss=float(np.mean(losses)), pos_err_mm_step8=1000 * float(cat(pos8).mean()),
                 pos_err_mm_step30=1000 * float(cat(pos30).mean()), rot_err_deg_step8=math.degrees(float(cat(rot8).mean())),
@@ -244,6 +253,8 @@ def main():
                    help="LAYOUT=W multiplies the sampling weight of a layout, e.g. PositionAndOrientation=2 (repeatable)")
     p.add_argument("--task-balance", type=float, default=0.0, help="family weight ∝ frames**-x (1st place: 0.5)")
     p.add_argument("--trim-after-success", action="store_true", help="never sample rows after a demo's first success")
+    p.add_argument("--independent-eval-rng", action="store_true",
+                   help="restore the training RNG after each held-out evaluation (default off: see INDEPENDENT_EVAL_RNG)")
     p.add_argument("--sampler", choices=("uniform", "winner"), default="uniform",
                    help="winner = the 1st-place weighting: PositionAndOrientation=2, --task-balance 0.5, trimmed")
     p.add_argument("--smoke", action="store_true")
@@ -275,6 +286,8 @@ def main():
     demos = Demos(cache, val_every=2 if a.smoke else 20)
     log(f"{len(demos.dirs)} variations, {demos.n_episodes} episodes ({demos.n_val_episodes} held out), "
         f"{len(demos.train_idx)} training frames, {len(demos.val_idx)} validation frames")
+    global INDEPENDENT_EVAL_RNG
+    INDEPENDENT_EVAL_RNG = a.independent_eval_rng
     if a.sampler == "winner":
         a.layout_weight = a.layout_weight or ["PositionAndOrientation=2"]
         a.task_balance = a.task_balance or 0.5
