@@ -32,6 +32,15 @@ Protocol (openpi_client msgpack_numpy frames, one request -> one response, in or
             action_repr.to_env), "values": {}, "infer_ms": float (wall time of the batch), "batch": int}
   An error is answered with {"error": "..."}; rollout.py then counts that episode as an error (a failure).
 
+  Optional request fields (vla/play.py uses them; rollout.py never sends them, and a request without them is served
+  exactly as before, batched with the others):
+    "n_samples": int K (1..64) -> K chunks from different starting noise sharing one VLM pass. The reply adds
+                 "samples_model" f32[K,horizon,14] and "samples_env" f32[K,horizon,14]; actions_model / actions_env
+                 are sample 0 (the one to execute).
+    "noise_seed": int -> the flow's starting noise comes from torch.Generator().manual_seed(noise_seed), so the same
+                 request gives the same chunk(s). The reply echoes "noise_seed".
+  A request carrying either field runs as its own batch of one ("batch": 1, "infer_ms" = its own wall time).
+
 What the rollout client does with the reply (scripts/rollout.py, Slot.on_response / step):
   * executes actions_env[:replan], resampled to round(replan / exec_speed) env steps (exec_speed 1.0 = exact), with
     the gripper columns binarised at --gripper-threshold (env grippers are absolute: 0 = open, 1 = close);
@@ -67,6 +76,7 @@ from vla.action_repr import ACTION_DIM, TASK_FAMILIES, to_env  # noqa: E402
 
 log = logging.getLogger("vla.serve")
 PROPRIO_DIM, GRIPPER_DIM, IMAGE_HW = 36, 2, 256
+MAX_SAMPLES = 64  # "n_samples" cap per request
 
 
 def import_msgpack_numpy(repo: str | None):
@@ -98,8 +108,10 @@ class StubPolicy:
         return {"name": "stub", "kind": "zero motion, grippers open", "cameras": list(self.cameras),
                 "horizon": self.horizon}
 
-    def predict(self, images, proprio, grippers, task_id) -> np.ndarray:
-        return np.zeros((len(proprio), self.horizon, ACTION_DIM), np.float32)
+    def predict(self, images, proprio, grippers, task_id, generator=None, n: int = 1) -> np.ndarray:
+        """VLAPolicy.predict's shapes: [B, H, 14], or [B, n, H, 14] when n > 1 (all zeros; `generator` unused)."""
+        shape = (len(proprio), self.horizon, ACTION_DIM) if n == 1 else (len(proprio), n, self.horizon, ACTION_DIM)
+        return np.zeros(shape, np.float32)
 
 
 def as_hwc(img, cam: str) -> np.ndarray:
@@ -175,7 +187,64 @@ class Batcher:
             raise ValueError("predict returned non-finite actions")
         return out
 
+    @staticmethod
+    def _extended(req: dict) -> bool:
+        """A request with the optional "n_samples" / "noise_seed" fields (vla/play.py); anything else is plain."""
+        return req.get("n_samples") is not None or req.get("noise_seed") is not None
+
     def run(self, items: list) -> None:
+        plain = [it for it in items if not self._extended(it[0])]
+        if plain:
+            self._run_plain(plain)
+        for req, fut in items:
+            if self._extended(req):
+                self._run_extended(req, fut)
+
+    def _run_extended(self, req: dict, fut: Future) -> None:
+        """One request with "n_samples" and/or "noise_seed", alone: K chunks from one VLM pass, seeded noise."""
+        t0 = time.monotonic()
+        try:
+            images, proprio, grippers, task_id = self._inputs(req)
+            n = 1 if req.get("n_samples") is None else int(req["n_samples"])
+            if not 1 <= n <= MAX_SAMPLES:
+                raise ValueError(f"n_samples {n} out of range 1..{MAX_SAMPLES}")
+            seed = req.get("noise_seed")
+            gen = None
+            if seed is not None and self.torch is not None:
+                gen = self.torch.Generator(device=getattr(self.policy, "device", "cpu")).manual_seed(int(seed))
+            kw = {"generator": gen, "n": n}
+            args = ({c: images[c][None] for c in self.cameras}, proprio[None], grippers[None],
+                    np.asarray([task_id], np.int64))
+            if self.torch is None:
+                out = self.policy.predict(*args, **kw)
+            else:
+                with self.torch.inference_mode():
+                    out = self.policy.predict(*args, **kw)
+            out = np.asarray(out, np.float32)
+            want = (1, self.H, ACTION_DIM) if n == 1 else (1, n, self.H, ACTION_DIM)
+            if out.shape != want:
+                raise ValueError(f"predict(n={n}) returned {out.shape}, need {want}")
+            if not np.isfinite(out).all():
+                raise ValueError("predict returned non-finite actions")
+            out = out.reshape(n, self.H, ACTION_DIM)
+            env = np.stack([to_env(a) for a in out]).astype(np.float32)
+        except Exception as e:  # noqa: BLE001 - fail this request alone
+            log.warning("extended request failed: %r", e)
+            self.stats["errors"] += 1
+            fut.set_exception(e)
+            return
+        dt = time.monotonic() - t0
+        self.stats["requests"] += 1
+        self.stats["batches"] += 1
+        self.stats["busy_s"] += dt
+        resp = {"actions_model": out[0], "actions_env": env[0], "values": {}, "infer_ms": dt * 1000.0, "batch": 1}
+        if req.get("n_samples") is not None:
+            resp["samples_model"], resp["samples_env"] = out, env
+        if seed is not None:
+            resp["noise_seed"] = int(seed)
+        fut.set_result(resp)
+
+    def _run_plain(self, items: list) -> None:
         t0 = time.monotonic()
         ok = []
         for req, fut in items:
