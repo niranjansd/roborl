@@ -99,6 +99,55 @@ class Demos:
         self.val_idx = np.flatnonzero(val_ep[inv] & usable)
         self.train_idx = np.flatnonzero(~val_ep[inv] & usable)
         self.n_episodes, self.n_val_episodes = len(uniq), int(val_ep.sum())
+        # optional per-row demo reward (reward.npy, added to the cache later; > 0 from the first success row on)
+        rew = [np.load(d / "reward.npy") if (d / "reward.npy").exists() else None for d in self.dirs]
+        self.reward = None if any(r is None for r in rew) else np.concatenate(rew)
+        self.p_train = None  # None = uniform over train_idx (the pilot's sampler)
+
+    def set_weights(self, layout_weights: dict, task_balance: float, trim_after_success: bool) -> dict:
+        """The 1st-place solution's frame weighting (RoboEvalSolution src/roboeval_solution/data/dataset.py
+        SamplingConfig), each part switchable so a lever-study arm can isolate it:
+          layout_weights      multiplier per object layout, e.g. {"PositionAndOrientation": 2.0} (the eval's layout)
+          task_balance        family weight ∝ (training frames of the family) ** -task_balance (0 = by frames,
+                              1 = every task equal; the solution uses 0.5)
+          trim_after_success  drop rows after a demo's first success, keeping the last decision that leads to it
+                              (the solution's rule: reward at row r is the reward after a_{r-1}, so the success state is
+                              row r-1 and the last useful anchor is r-2)
+        Returns the resulting share of training draws per layout and per family (logged and saved in run_info)."""
+        from vla import action_repr as ar
+
+        fam_lay = [(f, l or "base") for f, l in (ar.split_variation_name(d.name) for d in self.dirs)]
+        fam_of = np.array([ar.TASK_TO_ID[f] for f, _ in fam_lay])[self.var]
+        lay_names = sorted({l for _, l in fam_lay})
+        lay_of = np.array([lay_names.index(l) for _, l in fam_lay])[self.var]
+        w = np.zeros(len(self.var))
+        w[self.train_idx] = 1.0
+        if trim_after_success:
+            if self.reward is None:
+                raise SystemExit("trim_after_success needs reward.npy in every cache variation")
+            keep = np.ones(len(self.var), bool)
+            key = self.var.astype(np.int64) * 100_000 + self.episode
+            starts = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
+            ends = np.r_[starts[1:], len(key)]
+            for st, en in zip(starts, ends):
+                hit = np.flatnonzero(self.reward[st:en] > 0)
+                if len(hit):
+                    keep[st + max(hit[0] - 1, 0):en] = False  # rows after the last anchor r-2
+            w *= keep
+        if task_balance:
+            frames = np.bincount(fam_of[self.train_idx], minlength=fam_of.max() + 1).astype(float)
+            w *= (np.maximum(frames, 1.0) ** -task_balance)[fam_of]
+        for lay, m in layout_weights.items():
+            if lay not in lay_names:
+                log(f"layout weight {lay}={m} ignored: no such layout in the cache ({lay_names})")
+                continue
+            w *= np.where(lay_of == lay_names.index(lay), m, 1.0)
+        p = w[self.train_idx]
+        self.p_train = p / p.sum()
+        share = lambda ids, names: {n: round(float(self.p_train[ids[self.train_idx] == i].sum()), 4)  # noqa: E731
+                                    for i, n in enumerate(names)}
+        return dict(layout=share(lay_of, lay_names), family=share(fam_of, list(ar.TASK_FAMILIES)),
+                    frames_with_weight=int((p > 0).sum()))
 
     def stats(self):
         """Normalisation from the training frames: state mean/std per dim, action mean/std per (step, dim)."""
@@ -131,8 +180,13 @@ def loader(demos: Demos, batch: int, seed: int, depth: int = 8, workers: int = 3
 
     def work(k):
         rng = np.random.default_rng(seed + k)
+        cdf = None if demos.p_train is None else np.cumsum(demos.p_train)
         while True:
-            b = demos.batch(rng.choice(demos.train_idx, batch))
+            if cdf is None:  # uniform with replacement (the pilot's sampler)
+                idx = rng.choice(demos.train_idx, batch)
+            else:  # weighted with replacement
+                idx = demos.train_idx[np.minimum(np.searchsorted(cdf, rng.random(batch) * cdf[-1]), len(cdf) - 1)]
+            b = demos.batch(idx)
             q.put({key: v.pin_memory() for key, v in b.items()})
 
     for k in range(workers):
@@ -186,6 +240,12 @@ def main():
     p.add_argument("--eval-every", type=float, default=2.5e5, help="samples between held-out evaluations")
     p.add_argument("--val-frames", type=int, default=2048)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--layout-weight", action="append", default=[],
+                   help="LAYOUT=W multiplies the sampling weight of a layout, e.g. PositionAndOrientation=2 (repeatable)")
+    p.add_argument("--task-balance", type=float, default=0.0, help="family weight ∝ frames**-x (1st place: 0.5)")
+    p.add_argument("--trim-after-success", action="store_true", help="never sample rows after a demo's first success")
+    p.add_argument("--sampler", choices=("uniform", "winner"), default="uniform",
+                   help="winner = the 1st-place weighting: PositionAndOrientation=2, --task-balance 0.5, trimmed")
     p.add_argument("--smoke", action="store_true")
     a = p.parse_args()
     if not (ON_CLOUD or a.smoke):
@@ -215,6 +275,15 @@ def main():
     demos = Demos(cache, val_every=2 if a.smoke else 20)
     log(f"{len(demos.dirs)} variations, {demos.n_episodes} episodes ({demos.n_val_episodes} held out), "
         f"{len(demos.train_idx)} training frames, {len(demos.val_idx)} validation frames")
+    if a.sampler == "winner":
+        a.layout_weight = a.layout_weight or ["PositionAndOrientation=2"]
+        a.task_balance = a.task_balance or 0.5
+        a.trim_after_success = True
+    sampling = None
+    if a.layout_weight or a.task_balance or a.trim_after_success:
+        lw = {k: float(v) for k, v in (x.split("=", 1) for x in a.layout_weight)}
+        sampling = demos.set_weights(lw, a.task_balance, a.trim_after_success)
+        log(f"weighted sampler: {sampling}")
     rng = np.random.default_rng(1)
     val = np.sort(rng.choice(demos.val_idx, min(a.val_frames, len(demos.val_idx)), replace=False))
 
@@ -241,7 +310,7 @@ def main():
     run_info = dict(name=a.name, args=vars(a), vlm=VLM_ID, vlm_revision=common.VLM_REVISION, cameras=list(CAMERAS),
                     instructions=common.INSTRUCTIONS, horizon=HORIZON, expert=model.config(), trainable=n_params,
                     variations=[d.name for d in demos.dirs], train_frames=int(len(demos.train_idx)),
-                    val_frames=int(len(demos.val_idx)), commit=os.environ.get("GIT_COMMIT", ""))
+                    val_frames=int(len(demos.val_idx)), sampling=sampling, commit=os.environ.get("GIT_COMMIT", ""))
     log(f"training {n_params / 1e6:.1f}M expert params for {steps} steps x {a.batch} = {steps * a.batch / 1e6:.2f}M samples")
 
     metrics_f = (out / "metrics.jsonl").open("a")
