@@ -96,7 +96,8 @@ class Demos:
         self.row = np.concatenate([np.arange(len(p)) for p in parts["state"]])
         for k, v in parts.items():
             setattr(self, k, np.concatenate(v))
-        # held-out episodes: every `val_every`-th episode of each variation (by its index), never trained on
+        # held-out episodes: every `val_every`-th episode in the GLOBAL order of (variation, episode) keys, i.e. index
+        # % val_every == val_every // 2 over all 3,060 episodes, never trained on (2-9 per variation, 153 in total)
         ep_key = self.var.astype(np.int64) * 100_000 + self.episode
         uniq, inv = np.unique(ep_key, return_inverse=True)
         val_ep = (np.arange(len(uniq)) % val_every) == (val_every // 2)
