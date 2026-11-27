@@ -455,9 +455,11 @@ def save_gif_fit(frames: list, fps: float, slug: str, meta: dict | None = None, 
     ladder = [(1.0, 1, colors, dither)]
     for c in (min(colors, 128), 96, 64):
         ladder.append((1.0, 1, c, dither))
+    # Motion reads worse at half the frame rate than at 70% of the size: shrink first, drop frames last.
+    for scale in (0.85, 0.72, 0.6):
+        ladder.append((scale, 1, 96, dither))
     for scale in (0.85, 0.72, 0.6, 0.5, 0.42):
-        for step in (1, 2):
-            ladder.append((scale, step, 96, dither))
+        ladder.append((scale, 2, 96, dither))
     ladder.append((0.42, 3, 64, False))
     seen, rec = set(), None
     for i, (scale, step, c, dth) in enumerate(ladder):

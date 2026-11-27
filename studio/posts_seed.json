@@ -102,8 +102,8 @@
     "~/data/learnrl/reports/rlprimer/tabs/p5_improve.md",
     "~/data/learnrl/reports/roboeval/tabs/t0_overview.md",
     "~/data/learnrl/reports/roboeval/tabs/t2_model.md",
-    "/home/lebeast/code/learnrl/RoboEvalSolution/src/roboeval_solution/models/pi_modified.py",
-    "/home/lebeast/data/learnrl/reports/smallvla/params.csv"
+    "~/code/learnrl/RoboEvalSolution/src/roboeval_solution/models/pi_modified.py",
+    "~/data/learnrl/reports/smallvla/params.csv"
    ],
    "media": [],
    "status": "draft",
@@ -209,8 +209,8 @@
     "~/data/learnrl/reports/roboeval/tabs/t0_overview.md",
     "~/data/learnrl/reports/roboeval/tabs/t7_results.md",
     "~/code/learnrl/roborl/README.md",
-    "/home/lebeast/code/learnrl/RoboEvalSolution/src/roboeval_solution/models/pi_modified.py",
-    "/home/lebeast/data/learnrl/reports/smallvla/params.csv"
+    "~/code/learnrl/RoboEvalSolution/src/roboeval_solution/models/pi_modified.py",
+    "~/data/learnrl/reports/smallvla/params.csv"
    ],
    "media": [],
    "status": "draft",
@@ -234,6 +234,39 @@
    "posted_on": null,
    "created": "2026-11-26T12:00:00",
    "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-27T00:27:42",
+   "updated": "2026-11-27T00:27:42",
+   "id": "seed-whats-inside",
+   "title": "What's inside my robot policy",
+   "kind": "single",
+   "text": "People talk about vision-language-action models like a new species. Inside mine it's a frozen 256M VLM that reads three cameras once, and a 99M head, the only part I trained, that turns noise into 1.5 s of arm motion. A probe on a frozen backbone, with a flow sampler bolted on.",
+   "suggested_visual": "Model & loss: Nano VLA in motion (animated architecture), MP4",
+   "source": [
+    "~/code/learnrl/roborl/vla/model.py",
+    "~/data/learnrl/vla_ckpt/nano_bc1/ckpt_003000k/config.json",
+    "~/code/learnrl/roborl/vla/play.py"
+   ],
+   "media": []
+  },
+  {
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-27T00:27:42",
+   "updated": "2026-11-27T00:27:42",
+   "id": "seed-why-flow",
+   "title": "The whole case for generative robot policies",
+   "kind": "single",
+   "text": "Give a regression model two demos, one going left of an obstacle and one going right, and it learns the average, straight through the obstacle. That's the whole case for generative robot policies. Flow matching learns the distribution, so each sample picks a side and commits.",
+   "suggested_visual": "Model & loss: Flow-matching toy, MP4",
+   "source": [
+    "~/code/learnrl/roborl/studio/diagrams_flow.py",
+    "~/code/learnrl/roborl/vla/train.py"
+   ],
+   "media": []
   }
  ]
 }

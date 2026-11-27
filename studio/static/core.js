@@ -55,8 +55,12 @@
     post: (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
                                       body: JSON.stringify(body || {}) }).then(handle),
     async job(url, body, onProgress) {
-      const { job } = await Studio.api.post(url, body);
-      if (!job) throw new Error("the server did not start a job");
+      const r = await Studio.api.post(url, body);
+      const job = r && r.job;
+      if (!job) {  // an immediate result (e.g. a cached render): no job to poll
+        if (r && (r.result !== undefined)) { Studio.emit("exports-changed", r.result); return r.result; }
+        throw new Error("the server did not start a job");
+      }
       refreshJobs();
       for (let delay = 300; ; delay = Math.min(1500, delay * 1.3)) {
         await sleep(delay);
@@ -144,7 +148,8 @@
         try {
           const res = await Studio.api.job(url, body, (j) => { bar.style.width = `${Math.max(2, j.progress * 100)}%`; msg.textContent = j.message || j.state; });
           bar.style.width = "100%";
-          const recs = res && res.exports ? res.exports : res && res.id ? [res] : [];
+          const isExport = (x) => x && x.kind && x.file && x.url;  // an export record (studio/common.py save_export)
+          const recs = res && Array.isArray(res.exports) ? res.exports.filter(isExport) : isExport(res) ? [res] : [];
           msg.textContent = recs.length ? `done: ${recs.length} export${recs.length > 1 ? "s" : ""}` : "done";
           recs.slice().reverse().forEach((r) => out.prepend(ui.exportCard(r)));
           setTimeout(() => (prog.style.display = "none"), 800);

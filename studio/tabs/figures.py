@@ -156,8 +156,9 @@ def _export_carousel(progress, figs: list[dict], p: dict, show: dict) -> dict:
         if want_gif:
             progress(0.8, "encoding GIF slideshow")
             frames, fps = fr.slideshow_frames(slides, secs, fade)
-            rec = common.save_export(frames, "gif", f"{base}-slideshow", meta, fps=fps, colors=256, dither=False)
-            recs.append(fr.gif_local_palettes(rec, frames, fps))
+            # unrelated figures: one palette per frame, or a shared palette crushes thin coloured chart lines
+            recs.append(common.save_export(frames, "gif", f"{base}-slideshow", meta, fps=fps, colors=256, dither=False,
+                                           palette="frame"))
     return {"exports": recs}
 
 

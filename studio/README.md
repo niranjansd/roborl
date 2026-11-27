@@ -13,7 +13,15 @@ Set your handle once under **settings**. It goes in the footer of every export, 
 
 ## Tabs
 
-<!-- TABS -->
+| Tab | What it makes | Sources |
+|---|---|---|
+| **Journey** | A milestone timeline and big-number stat cards, still or animated (milestones appear one by one, numbers count up). Edit the milestones in the tab. | `journey_seed.json`, numbers from the notebook |
+| **Clips** | GIF/MP4 from recorded simulator episodes. Single clip with frame-accurate trim, or two runs on the same scene side by side (flipped seeds listed first), or a grid of up to 9 episodes. Camera layouts: row, column, 2×2, big + insets. Header strip removable; outcome badges and labels. | `~/data/learnrl/vla_eval/<run>/videos`, `vla_play/` sessions |
+| **Sim renders** | A recorded eval episode re-rendered on the CPU, bit-exact, from a cinematic camera (orbit, front three-quarter, side, top-down, close-up, or the scene's cameras), with the planned action paths in the arm colours. Then exported like a clip. | eval stores, replayed through `vla/play.py`'s replay machinery in the simulator venv |
+| **Model & loss** | Nano VLA architecture (still and animated: one policy call, then the next), π0.5 vs nano to scale, five loss-function cards (flow matching as coded, reward, GAE, advantage-conditioned objective, policy gradient vs AWR/CFG), an animated flow-matching toy (MSE averages two modes into the obstacle; flow keeps both), animated training curves. | `vla/model.py`, `train.py`, the checkpoint config, `metrics_nano_bc1.jsonl`, report tabs |
+| **Figures** | Any report figure reframed for a phone: drag to crop, card mode (the white figure on a rounded card), 1:1, 4:5 or 16:9, caption prefilled from the report's alt text. Carousels as numbered PNG sets, or a slideshow GIF/MP4. | `~/data/learnrl/reports/*/fig_*.png`, eval contact sheets |
+| **Posts** | Draft posts with live counters (X 280, Bluesky 300, Threads 500, LinkedIn 3000), thread splitting, media attached from the Library, and a "posted" flag. Seeded with 14 drafts in the owner's voice; every number traces to a notebook file listed in the post. | `posts_seed.json` |
+| **Library** | Every export so far, newest first: download, copy path, copy text, delete. | `~/data/learnrl/studio/exports/` |
 
 ## Where things go
 

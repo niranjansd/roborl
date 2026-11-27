@@ -197,7 +197,7 @@
         } }, "Export");
         exportCard.append(fmts, nums,
           vis.animated ? el("div", { class: "hint" }, "MP4 renders every frame at full size; the GIF is scaled to its width " +
-            "and shrunk further if it is over the MB cap.") : null,
+            "and shrunk further if it is over the MB cap.") : "",
           el("div", { class: "row", style: { marginTop: "10px", alignItems: "center" } }, go,
             el("span", { class: "hint" }, "Exports go to the Library tab.")),
           job.el);
