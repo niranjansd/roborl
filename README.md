@@ -15,7 +15,7 @@ cloud, the S3 bucket) live only in `.env`, which is not committed.
 | `reports/<topic>/` | Scripts that regenerate each report's figures and benchmarks. They read and write `$ROBORL_DATA/reports/<topic>/` (default `~/data/learnrl`), so figures and data stay out of git |
 | `anyscale/submit.py` | Submits a one-node Anyscale job with cost guards (below) |
 | `anyscale/jobs/` | Job entrypoints; `smoke.sh` checks the node, MuJoCo rendering and S3 access |
-| `vla/` | The nano VLA: model, feature cache, BC trainer, policy server, eval video export, episode viewer, live/replay playground |
+| `vla/` | The nano VLA: model, feature cache, BC trainer, policy server, eval video export, episode viewer, live/replay playground, DSRL (RL over the flow's starting noise: `dsrl.py` learner server + `dsrl_client.py` env workers) |
 | `studio/` | Learn-in-public app: postable GIFs/MP4s of sim episodes, architecture and loss graphics, reframed figures, draft posts (`studio/studio.sh`, see `studio/README.md`) |
 
 The first project, Ilia Larchenko's RoboEval solution, is not vendored: it is cloned next to this repo at
