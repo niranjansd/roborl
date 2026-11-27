@@ -94,6 +94,9 @@ def pipeline():
     print("wrote", OUT / "fig_pilot_pipeline.png")
 
 
+STILL_MM = (55.0, 119.1)  # "predict no motion" on held-out demos, step 8 / 30 (reports/vlapilot/baselines.py, 8 tasks)
+
+
 def curves(metrics=OUT / "metrics.jsonl"):
     rows = [json.loads(l) for l in open(metrics)]
     tr = [r for r in rows if "train_loss" in r and r.get("train_loss") is not None]
@@ -109,6 +112,8 @@ def curves(metrics=OUT / "metrics.jsonl"):
                label="after 8 steps (0.4 s, what one call executes)")
     ax[1].plot([r["samples"] / 1e6 for r in ev], [r["pos_err_mm_step30"] for r in ev], "s--", color=GREY, lw=2, ms=5,
                label="after 30 steps (1.5 s, end of chunk)")
+    for y, ls, lab in ((STILL_MM[0], ":", "predict no motion, 8 steps"), (STILL_MM[1], "-.", "predict no motion, 30 steps")):
+        ax[1].axhline(y, color=INK, lw=1.6, ls=ls, label=lab)
     ax[1].set(xlabel="training samples (millions)", ylabel="hand position error (mm)",
               title="Sampled actions vs the demonstrator, held-out")
     ax[1].set_ylim(bottom=0)
@@ -188,6 +193,6 @@ if __name__ == "__main__":
     if what in ("pipeline", "all"):
         pipeline()
     if what in ("curves", "all"):
-        curves()
+        curves(*sys.argv[2:3])
     if what == "tasks":  # make_pilot_figs.py tasks "<label>=<episodes.jsonl>" [...]
         tasks([tuple(a.split("=", 1)) for a in sys.argv[2:]])
