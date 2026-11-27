@@ -64,6 +64,29 @@ class VLAPolicy:
         actions = actions.float().cpu().numpy()
         return actions.reshape(B, n, *actions.shape[1:]) if n > 1 else actions
 
+    # predict() in two halves, for DSRL (vla/dsrl.py): an RL actor picks the flow's starting noise from what the policy
+    # sees, so the image features come first, then the noise is chosen, then the chunk is decoded from that noise.
+    # encode + decode(noise=torch.randn(B, 30, 14, generator=g)) == predict(generator=g)  (vla/dsrl.py --selftest).
+    @torch.no_grad()
+    def encode(self, images: dict, proprio: np.ndarray, grippers: np.ndarray, task_id: np.ndarray) -> dict:
+        """-> {"feats": [B, 3*64, 576] image tokens (SigLIP + connector), "state": [B, 30] raw model state
+        (action_repr.make_state), "task": [B]}, on the policy's device."""
+        frames = torch.from_numpy(np.stack([np.asarray(images[c]) for c in CAMERAS], 1))  # [B, 3, H, W, 3]
+        B = frames.shape[0]
+        frames = frames.to(self.device).flatten(0, 1)
+        state = torch.from_numpy(ar.make_state(proprio, grippers)).float().to(self.device)
+        task = torch.as_tensor(np.asarray(task_id), dtype=torch.long, device=self.device)
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=str(self.device).startswith("cuda")):
+            feats = image_features(self.model.vlm, preprocess(frames)).reshape(B, -1, VLM_WIDTH)
+        return {"feats": feats, "state": state, "task": task}
+
+    @torch.no_grad()
+    def decode(self, enc: dict, noise: torch.Tensor) -> np.ndarray:
+        """encode()'s output + the flow's starting noise [B, 30, 14] (normalised action space) -> chunk [B, 30, 14]."""
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=str(self.device).startswith("cuda")):
+            actions = self.model.sample(enc["feats"], enc["task"], enc["state"], steps=self.steps, noise=noise)
+        return actions.float().cpu().numpy()
+
 
 if __name__ == "__main__":  # smoke: python -m vla.policy <ckpt dir>  (home PC: <1/4 of the GPU)
     import sys

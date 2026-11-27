@@ -173,18 +173,24 @@ class VLA(nn.Module):
         return (err * keep).sum() / keep.sum().clamp(min=1)
 
     @torch.no_grad()
-    def sample(self, feats, task, state, steps=10, generator=None, n=1):
+    def sample(self, feats, task, state, steps=10, generator=None, n=1, noise=None):
         """Integrate the flow from noise (t = 1) to actions (t = 0) with `steps` Euler steps -> raw actions [B*n, H, 14].
         n > 1 draws n chunks per input from different starting noise (rows b*n ... b*n+n-1 belong to input b); the
         prefix (images + words through the frozen VLM) is computed once and shared, so extra samples cost only the
-        expert. Their spread is the model's uncertainty about what to do next."""
+        expert. Their spread is the model's uncertainty about what to do next.
+        `noise` [B*n, H, 14] (normalised action space) replaces the N(0, I) draw: the starting point that the flow
+        carries to an action chunk. DSRL (vla/dsrl.py) chooses it; `generator` is then unused."""
         e = self.expert
         kvs, pmask, lengths = self.prefix(feats, task)
         if n > 1:
             kvs = [(k.repeat_interleave(n, 0), v.repeat_interleave(n, 0)) for k, v in kvs]
             pmask, lengths, state = (x.repeat_interleave(n, 0) for x in (pmask, lengths, state))
         s = (state - e.state_mean) / e.state_std
-        x = torch.randn(state.shape[0], HORIZON, ACTION_DIM, device=state.device, generator=generator)
+        if noise is None:
+            x = torch.randn(state.shape[0], HORIZON, ACTION_DIM, device=state.device, generator=generator)
+        else:
+            assert tuple(noise.shape) == (state.shape[0], HORIZON, ACTION_DIM), (tuple(noise.shape), state.shape[0])
+            x = noise.to(device=state.device, dtype=torch.float32)
         for i in range(steps):
             t = torch.full((x.shape[0],), 1 - i / steps, device=x.device)
             x = x - e.velocity(x, t, s, kvs, pmask, lengths).float() / steps
