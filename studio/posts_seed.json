@@ -1,0 +1,239 @@
+{
+ "version": 1,
+ "about": "Seed drafts for the Posts tab, loaded into ~/data/learnrl/studio/posts.json on first run. Every number traces to the files in each post's source list.",
+ "posts": [
+  {
+   "id": "seed-loss-vs-success",
+   "kind": "single",
+   "title": "The loss got worse, the robot got better",
+   "text": "My robot policy's held-out loss was worse at the end of training than a third of the way in. Success in the simulator more than doubled over the same stretch.\n\nRising val cross-entropy with improving val accuracy, in a new costume. Don't early-stop a flow policy on its flow loss.",
+   "suggested_visual": "Figures: fig_pilot_curves.png, crop the left (loss) panel, card mode, 1:1",
+   "source": [
+    "~/data/learnrl/reports/vlapilot/explainer.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-threshold",
+   "kind": "single",
+   "title": "Small offline gain, big success gain",
+   "text": "Offline, my robot policy's hand error improved 11%. In the simulator, success went up 2.3x.\n\nA grasp is a threshold - the fingers close on the handle or they don't. With misses just above tolerance, a small shift flips many. Offline metrics compress what success rates amplify.",
+   "suggested_visual": "Figures: fig_pilot_paired.png, card mode, 4:5",
+   "source": [
+    "~/data/learnrl/reports/vlapilot/explainer.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-centring",
+   "kind": "single",
+   "title": "Better grasps came from centring, not distance",
+   "text": "I measured the finger-to-object gap at every grasp attempt of my small robot policy. Training 3x longer nearly doubled the share of grasps that held, but the typical miss got only 4 mm closer.\n\nWhat changed was centring - the object ending up between the fingers.",
+   "suggested_visual": "Figures: fig_pilot_miss.png, card mode, 4:5",
+   "source": [
+    "~/data/learnrl/reports/vlapilot/explainer.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-bit-exact",
+   "kind": "single",
+   "title": "Same simulator, different CPU, different physics",
+   "text": "To replay my robot's cloud episodes locally I needed the simulator to be bit-exact. It was not - replays drifted up to 5 cm, because the inverse kinematics uses a linear algebra library whose kernels vary by CPU.\n\nPin the cloud node's kernels and 320 of 320 replays match to 0 mm.",
+   "suggested_visual": "Clips: LiftPot, nano_bc1_1M episode 0, the replay where the pot is pushed off the table",
+   "source": [
+    "~/data/learnrl/reports/vlapilot/explainer.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-vision-compute",
+   "kind": "single",
+   "title": "Count the tokens per component",
+   "text": "In a full fine-tune of my small VLA, the 86M-parameter vision encoder costs 91% of the compute and the language model 8%. Not because it is big - it reads 3,072 patch tokens per sample, the LM reads 240.\n\n6·N·D still holds. You just have to count D per component.",
+   "suggested_visual": "Figures: fig_smallvla_flops.png, card mode, 16:9",
+   "source": [
+    "~/data/learnrl/reports/smallvla/explainer.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-flop-ranker",
+   "kind": "single",
+   "title": "FLOP counts rank well and estimate badly",
+   "text": "Before renting a GPU I predicted my VLA's training speed from the FLOP count. It ranked the setups correctly. The speeds were 2-3x too optimistic - the cheap inference card turned only 11-15% of its spec into training work.\n\nPen and paper is a fine ranker and a poor estimator.",
+   "suggested_visual": "Figures: fig_smallvla_speed.png, card mode, 4:5",
+   "source": [
+    "~/data/learnrl/reports/smallvla/explainer.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-no-policy-gradient",
+   "kind": "single",
+   "title": "RL without a policy gradient",
+   "text": "The RoboEval winner improves a 2.8B robot policy without a policy gradient. Frames that went better than expected get a 'good' token, and at test time classifier-free guidance asks for 'good'.\n\nIf you have trained a text-to-image model, you know more RL than you think.",
+   "suggested_visual": "Figures: fig_cfg.png, card mode, 4:5",
+   "source": [
+    "~/data/learnrl/reports/rlprimer/tabs/p5_improve.md",
+    "~/data/learnrl/reports/roboeval/tabs/t0_overview.md",
+    "~/data/learnrl/reports/roboeval/tabs/t2_model.md",
+    "/home/lebeast/code/learnrl/RoboEvalSolution/src/roboeval_solution/models/pi_modified.py",
+    "/home/lebeast/data/learnrl/reports/smallvla/params.csv"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-thompson",
+   "kind": "single",
+   "title": "Every training episode is also an experiment",
+   "text": "My favourite trick in the 1st-place RoboEval solution - every training episode is also an experiment. Each rollout draws its own inference settings, and a Thompson sampler learns 19 of them per task from the scores.\n\nHyperparameter tuning at zero extra cost.",
+   "suggested_visual": "Figures: fig_settings.png, card mode, 4:5",
+   "source": [
+    "~/data/learnrl/reports/roboeval/tabs/t5_inference.md",
+    "~/data/learnrl/reports/rlprimer/tabs/p8_search.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-leaderboard-noise",
+   "kind": "single",
+   "title": "0.001 is less than one failed episode",
+   "text": "On the official 50 seeds, the top three RoboEval entries were within 0.001 of each other, less than one failed episode. Only the organisers' re-run, 1,000 hidden seeds per task, separated them.\n\nBefore I trust a robotics leaderboard now, I ask how many episodes sit behind it.",
+   "suggested_visual": "Figures: fig_leaderboard.png, card mode, 16:9",
+   "source": [
+    "~/data/learnrl/reports/roboeval/tabs/t7_results.md",
+    "~/data/learnrl/reports/roboeval/tabs/t1_challenge.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-thread-pilot",
+   "kind": "thread",
+   "title": "Thread: my first robot VLA, and what the gap to 100% is made of",
+   "text": "I trained my first robot policy, a small VLA built from public parts, on 3,060 human demos of 8 two-armed tasks. About $9 of rented GPU, all-in. It succeeds 39% of the time. The released π0.5 solution does 100% of the same scenes. Here is what the gap is made of.\n---\nThe setup - SmolVLM2's vision encoder and language model, frozen, with the image features cached once, plus a new 99M-parameter action expert trained by flow matching. In supervised terms, a deep probe on a frozen backbone that outputs 1.5 s of motion instead of a label.\n---\nTraining 3x longer took success from 17% to 39% on the same 160 scenes. 49 scenes only the longer run solved, 14 only the shorter one. I had bet the frozen image features were the bottleneck. Wrong, at 1M samples a big part of the limit was the expert.\n---\nMeanwhile the held-out flow loss bottomed halfway through training and then rose, while the sampled actions kept improving. The loss charges for confident mistakes at every noise level. The robot only feels where the final sample lands.\n---\nIt always heads for the right object. It fails on precise grasps and on the second hand - on StackTwoBlocks, 12 of 16 failures hold one block and never get the other, opening and closing about 11 times an episode.\n---\nNext, the cheapest lever first - a 1M run with a learning rate that actually anneals, and a 6M run. Then RL on the flow's starting noise for one task, about $7. Predictions written down before the runs, as before.",
+   "suggested_visual": "Clips: LiftPot, nano_bc1_1M vs nano_bc1_3M, same seed, side by side",
+   "source": [
+    "~/data/learnrl/reports/vlapilot/explainer.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-thread-rl-from-sl",
+   "kind": "thread",
+   "title": "Thread: RL, built up from supervised learning",
+   "text": "I am a supervised and representation learning person, learning RL by taking apart the 1st-place solution of the RoboEval bimanual challenge. Most of it turns out to be supervised learning I already knew. Three ideas are genuinely new.\n---\nOne - your outputs become your next inputs. Errors stop being independent and start compounding. In the worst case, a policy that is 99.5% right per step and never learned to recover is on track for only 13% of a 20-second episode.\n---\nTwo - credit assignment. One score for hundreds of decisions. A value function is just a regressor for expected return, the advantage is a control variate, and a bootstrapped target is a pseudo-label from your own model, bias included.\n---\nThree - you generate your own training data. What you collect decides what you can learn, so exploration, recovery data and test-time search matter as much as the loss.\n---\nEven the improvement step is supervised. Weight frames by exp(advantage), tag the good ones with a token, ask for 'good' with classifier-free guidance at test time. Every clause is supervised learning except one word, advantage.\n---\nSo RL is less alien than I expected. It is a sequence model whose dataset depends on the model. The maths is familiar, the data is the hard part.",
+   "suggested_visual": "Figures: carousel of fig_compound.png, fig_gae_toy.png, fig_cfg.png, card mode, 4:5, numbered",
+   "source": [
+    "~/data/learnrl/reports/rlprimer/tabs/p0_start.md",
+    "~/data/learnrl/reports/rlprimer/tabs/p2_imitation.md",
+    "~/data/learnrl/reports/rlprimer/tabs/p4_values.md",
+    "~/data/learnrl/reports/rlprimer/tabs/p5_improve.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-thread-cost",
+   "kind": "thread",
+   "title": "Thread: what a winning robot recipe costs to reproduce",
+   "text": "What does a winning robot-learning recipe cost to reproduce? I priced the 1st-place RoboEval solution, a fine-tuned π0.5 with off-policy RL that its single author trained in about 9 days and ~600 trainer GPU-hours.\n---\nFirst, what won. Not a clever new RL algorithm. One network is both policy and critic, the reward is the exact leaderboard score, and scripted data that reads the simulator's object poses moved it from ~0.85 to ~0.97-0.98. Online inference tuning added the last ~0.01.\n---\nThe bill. A 2-day RL loop on rented H200s comes to ~$2,600-3,200. The full recipe, $13k-20k on one rented box. Most of the 2-day bill is idle GPUs - the on-demand H200s I priced come eight to a box, and that phase uses one.\n---\nA single H200 elsewhere runs the same 2-day loop for ~$180-260, a tenth of the price or less. In robot learning, where you rent is a research decision.\n---\nMy budget for the whole project is $200. So I am not reproducing it. I am rebuilding its ideas on a model about 10x smaller, where a training run costs single dollars, with the released checkpoint as the bar.",
+   "suggested_visual": "Figures: fig_cost_h200.png, card mode, 4:5",
+   "source": [
+    "~/data/learnrl/reports/roboeval/tabs/t0_overview.md",
+    "~/data/learnrl/reports/roboeval/tabs/t9_cost_h200.md",
+    "~/data/learnrl/reports/roboeval/tabs/t8_reproduce.md",
+    "~/code/learnrl/roborl/README.md",
+    "~/data/learnrl/reports/smallvla/explainer.md",
+    "~/data/learnrl/reports/vlapilot/explainer.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-long-learning-in-public",
+   "kind": "long",
+   "title": "LinkedIn: learning RL in public, from the supervised side",
+   "text": "I have spent my career in supervised and representation learning. Now I am learning RL and robotics properly, and in public. My method is to take apart the solution that won the RoboEval bimanual challenge at CoRL 2026, rebuild each idea from things I already know, and train my own small robot policy on a rented cloud GPU.\n\nThree things have surprised me so far -\n\n1. Most of the winning recipe is supervised learning. A 2.8B flow-matching model of action chunks, trained on its own growing pile of rollouts, with frames weighted by their advantage and a \"this was good\" token that classifier-free guidance asks for at test time. The only genuinely RL word in that sentence is advantage.\n\n2. Losses lie in new ways. My own small VLA's held-out flow loss ended training higher than it was a third of the way in, while success in the simulator went from 17% to 39% over the same stretch. A grasp is a threshold, so small offline gains turn into large success gains.\n\n3. Measurement is the expensive part. On the official 50 seeds, the top three challenge entries were within 0.001 of each other, less than one failed episode. With 20 episodes per task, my own per-task numbers carry intervals about 20 points wide either way.\n\nMy bet, as an outsider, is that robot learning today is limited less by architectures than by how many episodes you can afford to run and watch. Which is why everything I build is small on purpose - a ~$9 pilot, a $25 cap per cloud job, $200 for the whole project.\n\nSmall models, honest error bars.",
+   "suggested_visual": "Figures: carousel of fig_pilot_tasks.png, fig_pilot_curves.png, fig_leaderboard.png, card mode, 4:5",
+   "source": [
+    "~/data/learnrl/reports/rlprimer/tabs/p0_start.md",
+    "~/data/learnrl/reports/rlprimer/tabs/p5_improve.md",
+    "~/data/learnrl/reports/vlapilot/explainer.md",
+    "~/data/learnrl/reports/roboeval/tabs/t0_overview.md",
+    "~/data/learnrl/reports/roboeval/tabs/t7_results.md",
+    "~/code/learnrl/roborl/README.md",
+    "/home/lebeast/code/learnrl/RoboEvalSolution/src/roboeval_solution/models/pi_modified.py",
+    "/home/lebeast/data/learnrl/reports/smallvla/params.csv"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  },
+  {
+   "id": "seed-long-budget",
+   "kind": "long",
+   "title": "LinkedIn: doing robot learning on $200",
+   "text": "I am learning robot learning on a total budget of $200. Not per run, total. Here is the discipline that makes that work, in case it helps anyone else doing research on their own dime -\n\n1. Every cloud job is a dry run by default. The submit script prints the plan and a worst-case price (hourly rate times the hard timeout, plus a margin) and does nothing until I add a flag.\n\n2. Caps live in code, not in my head. A job whose worst case is over $25, or one that would push the ledger past $200, is refused unless I record an explicit OK. One node, no retries, a hard timeout, and every submission goes in a ledger.\n\n3. Time one epoch before paying for a hundred. Before training my first VLA I spent about $0.20 on a speed test of 18 model-and-setup combinations on one L4. It said no setup could train 20M samples under $25, and that caching the frozen vision features was the biggest single lever, up to 6x.\n\n4. Freeze, cache, train the small part. My pilot cached the frozen encoder's features once and trained only a 99M-parameter action expert, at 193 samples/s instead of 26. The whole pilot - caching, training and two evaluations - came to about $9.\n\n5. The home GPU is for smoke tests only. Mine also drives the display, and a benchmark that filled it to ~30 of its 32 GB took Windows down with it.\n\nWhat $9 bought is a robot policy that succeeds 39% of the time on 8 two-armed tasks. The released π0.5 solution does 100% of the same scenes. Mine is far behind, but it is measured, and it says exactly where the next few dollars should go.",
+   "suggested_visual": "Figures: fig_smallvla_speed.png, card mode, 4:5",
+   "source": [
+    "~/code/learnrl/roborl/README.md",
+    "~/data/learnrl/reports/smallvla/explainer.md",
+    "~/data/learnrl/reports/vlapilot/explainer.md"
+   ],
+   "media": [],
+   "status": "draft",
+   "posted_on": null,
+   "created": "2026-11-26T12:00:00",
+   "updated": "2026-11-26T12:00:00"
+  }
+ ]
+}

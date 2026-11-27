@@ -1,0 +1,72 @@
+{
+ "title": "Learning RL in public: the story so far",
+ "milestones": [
+  {
+   "date": "Nov 24",
+   "title": "Took the winner apart",
+   "detail": "13 study notes on the 1st-place RoboEval solution: a π0.5 VLA + off-policy RL",
+   "key": false
+  },
+  {
+   "date": "Nov 24",
+   "title": "Rebuilt RL from supervised learning",
+   "detail": "A 10-part primer, one computed toy per idea: reward, GAE, values, exploration",
+   "key": false
+  },
+  {
+   "date": "Nov 25",
+   "title": "Ran the winner's policy",
+   "detail": "The released π0.5 checkpoint solved 150 of 150 simulated scenes",
+   "key": false
+  },
+  {
+   "date": "Nov 25",
+   "title": "Priced a small VLA",
+   "detail": "Benchmarked 356M–802M SmolVLA-style models on a rented L4 GPU",
+   "key": false
+  },
+  {
+   "date": "Nov 26",
+   "title": "Built a nano VLA",
+   "detail": "Frozen SmolVLM2-256M + a 99M-param flow-matching action expert",
+   "key": true
+  },
+  {
+   "date": "Nov 26",
+   "title": "Trained it for about $9",
+   "detail": "Cached 411k demo frames, then 3M samples of behaviour cloning on one L4",
+   "key": false
+  },
+  {
+   "date": "Nov 26",
+   "title": "17% → 39% success",
+   "detail": "Same 160 simulated scenes, 1M vs 3M training samples",
+   "key": true
+  },
+  {
+   "date": "Nov 26",
+   "title": "Measured why it misses",
+   "detail": "Bit-exact replays: grasps close about a centimetre off, or before the hand arrives",
+   "key": false
+  }
+ ],
+ "stats": [
+  {
+   "value": "39%",
+   "from": "17%",
+   "label": "success on 160 sim scenes, 1M → 3M training samples"
+  },
+  {
+   "value": "$9",
+   "label": "total cloud cost of the pilot (cache, train, 2 evals)"
+  },
+  {
+   "value": "99M",
+   "label": "trainable parameters (vision-language backbone frozen)"
+  },
+  {
+   "value": "8",
+   "label": "bimanual tasks: lift a pot, hand over a rod, shelve a book…"
+  }
+ ]
+}
