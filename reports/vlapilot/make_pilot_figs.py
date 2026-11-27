@@ -105,9 +105,17 @@ def curves(metrics=OUT / "metrics.jsonl"):
     ax[0].plot([r["samples"] / 1e6 for r in tr], [r["train_loss"] for r in tr], color=BLUE, lw=2, label="training (smoothed)")
     ax[0].plot([r["samples"] / 1e6 for r in ev], [r["val_loss"] for r in ev], "o-", color=ORANGE, lw=2.2, ms=6,
                label="held-out episodes")
-    ax[0].set(xlabel="training samples (millions)", ylabel="flow-matching loss", title="Loss")
-    ax[0].set_yscale("log")
-    ax[0].legend(frameon=False)
+    ax[0].set(xlabel="training samples (millions)", ylabel="flow-matching loss", title="Loss (both start at 2.3, off scale)")
+    ax[0].set_ylim(0.15, 0.45)
+    best = min(ev, key=lambda r: r["val_loss"])
+    ax[0].annotate(f"held-out minimum {best['val_loss']:.3f}", (best["samples"] / 1e6, best["val_loss"]),
+                   (best["samples"] / 1e6 - 0.4, 0.40), arrowprops=dict(arrowstyle="->", color=INK, lw=1.2), color=INK)
+    ax[0].legend(frameon=False, loc="lower left")
+    for a in ax:  # the checkpoints that were run in the simulator
+        for x in (1.0, 3.0):
+            a.axvline(x, color=INK, lw=1, alpha=0.25)
+    ax[1].text(1.0, 2, " simulated", color=INK, alpha=0.7, fontsize=11)
+    ax[1].text(3.0, 2, "simulated ", color=INK, alpha=0.7, fontsize=11, ha="right")
     ax[1].plot([r["samples"] / 1e6 for r in ev], [r["pos_err_mm_step8"] for r in ev], "o-", color=GREEN, lw=2.2, ms=6,
                label="after 8 steps (0.4 s, what one call executes)")
     ax[1].plot([r["samples"] / 1e6 for r in ev], [r["pos_err_mm_step30"] for r in ev], "s--", color=GREY, lw=2, ms=5,
