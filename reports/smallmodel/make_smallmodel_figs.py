@@ -82,14 +82,14 @@ ax.text(0.17, 7.45, "on this PC: electricity only", color=ORANGE, fontsize=12.5,
 ax.text(0.17, 2.45, "rented H200s (tab 9)", color=BLUE, fontsize=12.5, fontweight="bold", va="bottom")
 ax.grid(axis="x", color=GRID, lw=1)
 ax.set_axisbelow(True)
-ax.set_title("A 100M-parameter policy costs dollars on this PC; the 2.7B π0.5 recipe costs hundreds to thousands",
+ax.set_title("A 100M-parameter policy costs dollars on this PC; the 2.83B π0.5 recipe costs hundreds to thousands",
              loc="left", fontsize=14.5, pad=14)
 fig.savefig(HERE / "fig_cost_ladder.png", dpi=130, bbox_inches="tight")
 plt.close(fig)
 
 # ---- Fig 2: training throughput -----------------------------------------------------------------------------
 fig, ax = plt.subplots(figsize=(13, 4.6))
-bars = [("π0.5 2.7B · 5 cams 256 px · 1× H200 (derived)", PI05_SPS, BLUE),
+bars = [("π0.5 2.83B · 5 cams 256 px · 1× H200 (derived)", PI05_SPS, BLUE),
         ("mini 98M · 5 cams 256 px · RTX 5090 (measured)", (thr[(5, 256)],) * 2, ORANGE),
         ("mini 97M · 3 cams 128 px · RTX 5090 (measured)", (thr[(3, 128)],) * 2, ORANGE)]
 for y, (lab, (lo, hi), c) in zip([2, 1, 0], bars):
@@ -139,10 +139,10 @@ for (x0, y0, x1, y1) in [(2.6, 4.55, 3.1, 4.55), (5.7, 4.55, 6.2, 4.55), (8.1, 4
                          (5.7, 2.9, 8.6, 2.8), (2.6, 1.15, 3.1, 1.15), (5.7, 1.15, 8.6, 1.7), (10.6, 3.4, 11.0, 3.5),
                          (10.6, 2.0, 11.0, 1.9)]:
     arrow(x0, y0, x1, y1)
-ax.text(0.2, 5.35, "Mini policy, 97M parameters: the author's token layout (task, advantage, state, action chunk, value query) at 1/28 the size",
+ax.text(0.2, 5.35, "Mini policy, 97M parameters: the author's token layout (task, advantage, state, action chunk, value query) at ~1/29 the size",
         fontsize=14.5, color=INK)
 ax.text(6.2, 0.12, "π0.5 in the same slots: SigLIP 400M → 1,280 image tokens · Gemma 2B · 300M action expert "
-        "· ≈ 2.7B total", fontsize=12, color=INK2, ha="center")
+        "· ≈ 2.83B trained", fontsize=12, color=INK2, ha="center")
 fig.savefig(HERE / "fig_mini_arch.png", dpi=130, bbox_inches="tight")
 plt.close(fig)
 
