@@ -31,7 +31,9 @@ def sync():
     D.mkdir(parents=True, exist_ok=True)
     if s3:
         for f in ("config.json", "episodes.jsonl", "evals.jsonl", "learner.jsonl", "status.json"):
-            subprocess.run(["aws", "s3", "cp", "--quiet", f"{s3}/vla/dsrl/{RUN}/{f}", str(D / f)], capture_output=True)
+            prof = os.environ.get("ROBORL_AWS_PROFILE")  # from roborl/.env, as in ledger.py
+            subprocess.run(["aws", "s3", "cp", "--quiet", f"{s3}/vla/dsrl/{RUN}/{f}", str(D / f)]
+                           + (["--profile", prof] if prof else []), capture_output=True)
 
 
 def main():

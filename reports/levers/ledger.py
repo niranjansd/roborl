@@ -101,7 +101,7 @@ NAME = {"E(a) 1M, full schedule": "E(a), the baseline: 1M samples, schedule ends
         "Peak lr 3e-4": "E(a) recipe with peak learning rate 3e-4 instead of 1e-4",
         "E(c) again, new seed": "the E(c) recipe again with a new seed"}
 SHORTNAME = {"E(a) 1M, full schedule": "E(a) baseline, 1M", "1M, schedule not finished": "pilot at 1M\n(lr still 78% of peak)",
-             "3M, 3x the passes": "pilot at 3M", "E(b) 6M, 6x the passes": "E(b) 6M",
+             "3M, 3x the passes": "pilot at 3M samples", "E(b) 6M, 6x the passes": "E(b), 6M samples",
              "E(c) 1st-place sampler": "E(c) 1M, 1st-place data mix", "2.4M, cooldown from E(b)": "2.4M (cooldown)",
              "4.8M, cooldown from E(b)": "4.8M (cooldown)", "E(a) again, new seed": "E(a) new seed",
              "E(a) again, same seed": "E(a) same seed", "EMA of weights": "EMA of weights",
@@ -236,8 +236,11 @@ def main():
     if len(recipe) > 1:
         rerun = any(r["arm"].startswith("E(a) again") for r in recipe)
         runs = [r["success"] for r in recipe if r["arm"] == BASE["arm"] or r["arm"].startswith("E(a) again")]
-        fig_headline(recipe, "fig_recipe.png", RECIPE_ORDER, "Changes to the 1M recipe: task success against the "
-                     "baseline" + (", and the same recipe run again" if rerun else ""),
+        moved = [r["arm"] for r in recipe if r["arm"] != BASE["arm"] and (r["d_lo"] > 0 or r["d_hi"] < 0)]
+        title = (f"At 1M training samples, only {MOVED_NAME.get(moved[0], moved[0])} moves success beyond scoring noise"
+                 if len(moved) == 1 else "Changes to the 1M recipe: task success against the baseline"
+                 + (", and the same recipe run again" if rerun else ""))
+        fig_headline(recipe, "fig_recipe.png", RECIPE_ORDER, title,
                      band=(min(runs), max(runs)) if len(runs) > 1 else None)
     fig_schedules(length)
     fig_by_task(base, length, ORDER, "fig_levers_by_task.png")
@@ -283,21 +286,22 @@ def lr_curve(run, offset=0):
 BIG = {"font.size": 15, "axes.titlesize": 17, "axes.labelsize": 15, "xtick.labelsize": 14, "ytick.labelsize": 14}
 # each headline names a checkpoint by what it is and how it differs from the baseline, in plain words
 BAR_LABEL = {
-    "1M, schedule not finished": "Pilot run, 1M\nlearning rate\nNOT yet decayed",
-    "E(a) 1M, full schedule": "E(a): BASELINE\n1M, learning rate\ndecayed to its end",
+    "1M, schedule not finished": "Pilot run, 1M samples,\nlearning rate\nNOT yet decayed",
+    "E(a) 1M, full schedule": "E(a): BASELINE\n1M samples, learning\nrate decayed to its end",
     "2.4M, cooldown from E(b)": "2.4M samples\nE(b) at 2M\n+ cooldown",
-    "3M, 3x the passes": "Pilot run, 3M\nlearning rate\ndecayed to its end",
+    "3M, 3x the passes": "Pilot run, 3M samples,\nlearning rate\ndecayed to its end",
     "4.8M, cooldown from E(b)": "4.8M samples\nE(b) at 4M\n+ cooldown",
-    "E(b) 6M, 6x the passes": "E(b), 6M\nlearning rate\ndecayed to its end",
+    "E(b) 6M, 6x the passes": "E(b), 6M samples,\nlearning rate\ndecayed to its end",
     "E(a) again, new seed": "E(a) recipe\nagain,\nnew seed",
     "E(a) again, same seed": "E(a) recipe\nagain,\nsame seed",
     "EMA of weights": "same-seed run,\nscored with its\naverage weights",
     "Peak lr 3e-5": "E(a) recipe,\npeak learning\nrate 3e-5",
     "Weight decay 0.5": "E(a) recipe,\nweight\ndecay 0.5",
-    "E(c) 1st-place sampler": "E(a) recipe,\n1st-place\ndata mix",
+    "E(c) 1st-place sampler": "E(c): E(a) recipe,\n1st-place\ndata mix",
     "Peak lr 3e-4": "E(a) recipe,\npeak learning\nrate 3e-4",
-    "E(c) again, new seed": "1st-place\ndata mix again,\nnew seed",
+    "E(c) again, new seed": "E(c) again,\nnew seed",
 }
+MOVED_NAME = {"Peak lr 3e-5": "the lower peak learning rate (3e-5)"}  # names in a figure title
 ORDER = ["1M, schedule not finished", "E(a) 1M, full schedule", "2.4M, cooldown from E(b)", "3M, 3x the passes",
          "4.8M, cooldown from E(b)", "E(b) 6M, 6x the passes"]
 RECIPE_ORDER = ["E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, same seed", "EMA of weights",
@@ -326,6 +330,8 @@ def fig_headline(rows, fname, order, title, band=None):
         else:
             top = f"{r['d_success'] * 100:+.1f} vs\nbaseline\n[{r['d_lo'] * 100:+.1f}, {r['d_hi'] * 100:+.1f}]"
             top += "\nwithin\nnoise" if r["d_lo"] < 0 < r["d_hi"] else "\nbeyond\nnoise"
+            if arm == "EMA of weights" and "E(a) again, same seed" in by:
+                top += f"\n({100 * (r['success'] - by['E(a) again, same seed']['success']):+.1f} vs its own\nlast weights)"
             if r["n_common"] < ea["episodes"]:
                 top += f"\non its {r['n_common']} scenes\n(baseline {r['ref_success']:.1%} there)"
         y_txt = max(r["success_hi"] * 100, ea["success"] * 100 + 1.0) + 1.2  # never on top of the baseline line
@@ -340,7 +346,8 @@ def fig_headline(rows, fname, order, title, band=None):
     ax.text(0, 1.015, "Same 320 simulated test scenes for every checkpoint (8 two-arm tasks × 40 random layouts). Thin "
             "line: 95% interval.\nDashed line: the baseline. Above each column: its change against the baseline, "
             "scene by scene, with its 95% interval." + (f"\nGrey band: the range of the three runs of the "
-            f"baseline recipe ({band[0]:.1%} to {band[1]:.1%}; first three columns)." if band else ""),
+            f"baseline recipe ({band[0]:.1%} to {band[1]:.1%}; first three columns). Black: the baseline; grey: "
+            f"its recipe again; teal: one change each." if band else ""),
             transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
     fig.savefig(OUT / fname, bbox_inches="tight", facecolor="white")
     plt.close(fig)
@@ -466,7 +473,7 @@ def fig_by_task(base, rows, order, fname):
 
 
 CLUSTER = {"E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, same seed", "EMA of weights",
-           "Weight decay 0.5"}
+           "Weight decay 0.5", "Peak lr 3e-4", "E(c) 1st-place sampler", "E(c) again, new seed"}
 CLUSTER_TXT = {"val_loss": (0.448, 26.3), "pos_err_mm_step8": (48.3, 50.5)}  # empty corners of each panel
 # labels that would cross another checkpoint's interval: to its left, or out to an empty corner with a leader line
 LABEL_LEFT = {("val_loss", "E(c) 1st-place sampler"), ("val_loss", "3M, 3x the passes"),
@@ -486,7 +493,10 @@ def fig_selection(rows):
     def agree(key):  # pairs of checkpoints that the held-out number orders the same way as success (lower = better)
         pairs = [(r, q) for i, r in enumerate(rows) for q in rows[i + 1:] if r["success"] != q["success"]]
         same = sum((r[key] < q[key]) == (r["success"] > q["success"]) for r, q in pairs)
-        return f"orders {same} of {len(pairs)} pairs of checkpoints\nthe same way as task success"
+        far = [(r, q) for r, q in pairs if abs(r["success"] - q["success"]) > 0.07]
+        same_far = sum((r[key] < q[key]) == (r["success"] > q["success"]) for r, q in far)
+        return (f"orders {same} of {len(pairs)} pairs as task success does\n({same_far} of the {len(far)} pairs "
+                f"more than 7 points apart)")
     panels = ((axes[0], "val_loss", "held-out flow-matching loss\n(the training objective,\non held-out frames)",
                "Flow-matching loss " + agree("val_loss")),
               (axes[1], "pos_err_mm_step8", "held-out hand-position error\nof a generated chunk at its 8th\naction, "
@@ -496,7 +506,9 @@ def fig_selection(rows):
         if len(cluster) > 2:
             cx = np.mean([r[key] for r in cluster])
             cy = np.mean([r["success"] for r in cluster]) * 100
-            ax.annotate("E(a) baseline, its recipe again\n(new seed; same seed, also scored\nwith its average weights), and\nweight decay 0.5: all 1M samples",
+            lo, hi = min(r["success"] for r in cluster) * 100, max(r["success"] for r in cluster) * 100
+            ax.annotate(f"1M samples, schedule finished:\nE(a) baseline (black), 2 reruns,\nEMA, weight decay, peak lr 3e-4,\n"
+                        f"E(c) twice: {lo:.1f}–{hi:.1f}% success",
                         (cx, cy), xytext=CLUSTER_TXT[key], textcoords="data", fontsize=12, color=INK, va="top",
                         ha="left", arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2, shrinkA=0, shrinkB=12))
         for r in rows:
@@ -521,8 +533,8 @@ def fig_selection(rows):
         ax.invert_xaxis()  # better to the right in both panels
         ax.margins(x=0.3)
     axes[0].set_ylabel("task success (%), bar = 95% interval")
-    fig.suptitle("Can a number measured on held-out demos during training pick the best checkpoint, without running "
-                 "the robot?\nEach dot is one trained checkpoint; both numbers use the same 19,655 frames from 153 "
+    fig.suptitle("Held-out position error tracks task success; the held-out training loss runs the other way"
+                 "\nEach dot is one trained checkpoint; both numbers use the same 19,655 frames from 153 "
                  "demos the model never trained on.\nPurple: trained longer than 1M samples. Teal: a change to "
                  "the 1M recipe. Grey: the 1M recipe again. Black: the baseline. Blue: the pilot at 1M.",
                  x=0.01, ha="left", fontsize=13)

@@ -86,7 +86,8 @@ def fig(rows):
                                    lw=0, zorder=0))
         ax.plot([100 * r["d_lo"], 100 * r["d_hi"]], [y, y], color=c, lw=2.4, zorder=2)
         ax.plot(100 * r["d_success"], y, "o", ms=11, color=c, mec="white", mew=2, zorder=3)
-        verdict = "beyond noise" if r["d_lo"] > 0 or r["d_hi"] < 0 else "within noise"
+        verdict = (f"interval excludes 0, p = {r['mcnemar_p']:.3f}" if r["d_lo"] > 0 or r["d_hi"] < 0
+                   else "within noise")
         ax.text(1.01, y, f"{100 * r['success']:.1f}%  ({100 * r['d_success']:+.1f}, {verdict})",
                 transform=ax.get_yaxis_transform(), va="center", fontsize=14, color=INK)
     ax.axvline(0, color=INK, lw=1.6, ls=(0, (5, 4)), zorder=1)
@@ -103,9 +104,9 @@ def fig(rows):
     fig_.suptitle(TITLE(arms), x=0.01, ha="left", fontsize=17, fontweight="bold", y=1.0)
     fig_.text(0.01, 0.955, f"E(b) (trained on 6M samples) scored again with one run-time setting changed, on the same "
               f"{n} test scenes. Dot and line: change\nand its 95% interval. Shaded box: the range predicted before "
-              f"the runs. Right: success with the setting. Beyond noise = the interval\nexcludes 0; with seven "
-              f"settings tried, one such gain is ~16% likely by luck alone, so a gain counts only once it repeats on "
-              f"new scenes.", fontsize=14, color=INK, va="top")
+              f"the runs. Right: success with the setting. Colour: setting family.\nWith seven settings tried, one "
+              f"interval excluding 0 by luck alone is ~16% likely (1 − 0.975⁷), so a gain counts only once it "
+              f"repeats on new scenes.", fontsize=14, color=INK, va="top")
     fig_.subplots_adjust(left=0.27, right=0.74, top=0.82, bottom=0.12)
     fig_.savefig(OUT / "fig_testtime.png", bbox_inches="tight")
     plt.close(fig_)
@@ -122,8 +123,8 @@ def TITLE(arms):  # noqa: N802
     if up == 1 and not down:
         r = next(r for r in arms if r["d_lo"] > 0)
         name = r["label"].split("\n")[0]
-        return (f"Of {words[len(arms)]} run-time settings, only {name[0].lower() + name[1:]} lifts E(b)'s success "
-                f"beyond scoring noise")
+        return (f"Of {words[len(arms)]} run-time settings, only {name[0].lower() + name[1:]} may lift E(b)'s success "
+                f"(+{100 * r['d_success']:.1f}, unconfirmed)")
     return (f"Of {words[len(arms)]} run-time settings on E(b), {words[up]} raise{'s' if up == 1 else ''} success and "
             f"{words[down]} lower{'s' if down == 1 else ''} it beyond scoring noise")
 

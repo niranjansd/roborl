@@ -1,6 +1,7 @@
 # Proposed jobs, ready to submit on approval (2026-11-28)
 
-None of these has been submitted. Each command runs from the roborl root. Without `--submit`, `anyscale/submit.py` is a
+Jobs 1–5 were approved ("go") and submitted on 2026-11-28 (ids in ~/data/learnrl/reports/levers/jobs_go.tsv); the 12M run
+went in at 15:33 UTC at peak 1e-4, because 3e-4 did not clear its bar. Job 6 is proposed, NOT approved. Each command runs from the roborl root. Without `--submit`, `anyscale/submit.py` is a
 dry run that prints the job and its cost ceiling; add `--submit` once the user has approved that job. A cost ceiling is
 the hours × the g6.xlarge rate (~$1.015/h), i.e. the most the job can bill.
 
@@ -58,3 +59,18 @@ temperature 0 two noise seeds give identical chunks, and 5 steps give a differen
         --env ROLLOUT_MAX_MIN=95 -- bash anyscale/jobs/train_eval.sh nano_ec_1M_winner_s1 1e6 40 --sampler winner --seed 1
 
 All five together: ~$50 counting ceilings (~$39 expected), on top of ~$74 of ceilings already used of the $200 budget.
+
+## 6. Re-score noise temperature 0.3 on new scenes (PROPOSED, not approved; 2 jobs, ~$0.7 expected and ≤$2.1 ceiling each)
+
+Noise temperature 0.3 gave E(b) +7.5 [+0.6, +14.7] on the usual 320 scenes, the only one of seven settings past the
+interval. Both scorings below use the next 40 seeds per task (SEED_START=100040), which no checkpoint has played, so
+they pair with each other and not with the earlier scorings (no DSRL run used them either: its tests use the first 40
+LiftTray seeds, its training seeds start at 2,000,000). Rule (written 2026-11-28 ~16:30 UTC, before the runs): adopt 0.3
+if, on the new scenes alone, the change is positive with a one-sided 90% bootstrap interval above zero (about +4.5 points
+or more); a smaller positive change is reported as unresolved, with both scene sets pooled as the best estimate. Pooling
+alone is not a test, because it reuses the scenes on which 0.3 was picked.
+
+    .venv/bin/python anyscale/submit.py vla-eval-eb-temp03-new --instance g6.xlarge --hours 2 --pip $PIP \
+        --env NOISE_TEMP=0.3 --env SEED_START=100040 -- bash anyscale/jobs/eval_vla.sh "$CK" nano_eb_6M_temp03_new40 40
+    .venv/bin/python anyscale/submit.py vla-eval-eb-default-new --instance g6.xlarge --hours 2 --pip $PIP \
+        --env SEED_START=100040 -- bash anyscale/jobs/eval_vla.sh "$CK" nano_eb_6M_default_new40 40

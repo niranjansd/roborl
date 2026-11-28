@@ -70,8 +70,9 @@ def fig(data):
     base = [100 * e["progress"] for d in data.values() for e in d["base"]]
     base_s = [100 * e["success"] for d in data.values() for e in d["base"]]
     ax.axhspan(min(base), max(base), color=BASE, alpha=0.14, lw=0, zorder=0)
-    ax.text(1650, (min(base) + max(base)) / 2, f"imitation policy alone, 4 tests: {min(base):.0f}-{max(base):.0f}% of "
-            f"stages ({min(base_s):.0f}-{max(base_s):.0f}% success)", ha="center", va="center", fontsize=14, color=INK)
+    rnd = lambda v: int(v + 0.5)  # half up, as the page rounds (82.5 -> 83)
+    ax.text(1650, (min(base) + max(base)) / 2, f"imitation policy alone, 4 tests: {rnd(min(base))}–{rnd(max(base))}% "
+            f"of stages ({rnd(min(base_s))}–{rnd(max(base_s))}% success)", ha="center", va="center", fontsize=14, color=INK)
     for run, label, c in RUNS:
         d = data[run]
         x = [e["train_done"] for e in d["actor"]]
@@ -87,15 +88,15 @@ def fig(data):
     ax.set_xlim(-60, 3000)
     ax.set_ylim(0, 100)
     ax.set_xticks([0, 500, 1000, 1500, 2000, 2500, 3000])
-    ax.set_xlabel("training attempts (one attempt = one LiftTray episode)")
+    ax.set_xlabel("training attempts on LiftTray")
     ax.set_ylabel("share of LiftTray's stages completed (%)")
     ax.grid(axis="y", color=GREY, alpha=0.25)
-    f.suptitle("DSRL v2: repeating one noise over the chunk broke LiftTray before RL began", x=0.01, ha="left",
+    f.suptitle("DSRL v2: repeating one 14-number noise over the chunk broke the frozen policy before RL began", x=0.01, ha="left",
                fontsize=17, fontweight="bold", y=1.0)
     f.text(0.01, 0.95, "An RL actor chooses the frozen imitation policy's starting noise. Dots: the actor tested on the "
            "same 40 LiftTray scenes every 500\nattempts (mean share of the task's stages done; success = every stage). "
            "Hollow squares: the first 100 attempts, random noise in the\nactor's format, before any learning. "
-           "Band: the imitation policy alone (pilot at 3M) with its usual random noise.",
+           "Band: the imitation policy alone (pilot at 3M training samples) with its usual random noise.",
            fontsize=13.5, color=INK, va="top")
     f.subplots_adjust(left=0.08, right=0.66, top=0.80, bottom=0.12)
     f.savefig(OUT / "fig_dsrl_v1v2.png", bbox_inches="tight")
