@@ -5,6 +5,7 @@
 fig_lr_ours.png    held-out hand-position error vs training samples for the three cosine runs (1M, 3M, 6M schedules):
                    at equal samples, the run whose learning rate has decayed further has the lower error
 fig_lr_shapes.png  the schedule shapes the literature compares, drawn for a 1M-sample run
+fig_lr_ema.png     one run's last weights against their running average (EMA 0.999) during a 1M cosine
 """
 import json
 from pathlib import Path
@@ -152,7 +153,45 @@ def fig_peaks():
     print("wrote", OUT / "fig_lr_peaks.png")
 
 
+def fig_ema():
+    """One run's last weights against its running average, on held-out frames, through a 1M-sample cosine."""
+    f = EVAL / "nano_ema_1M_metrics.jsonl"
+    if not f.exists():
+        return
+    v, t = rows(f)
+    v = [r for r in v if "ema_pos_err_mm_step8" in r]
+    x = np.array([r["samples"] for r in v]) / 1e6
+    raw = np.array([r["pos_err_mm_step8"] for r in v])
+    ema = np.array([r["ema_pos_err_mm_step8"] for r in v])
+    lr = np.interp(x * 1e6, [r["samples"] for r in t], [r["lr"] for r in t]) / 1e-4
+    plt = plt_()
+    fig, ax = plt.subplots(figsize=(13, 6), dpi=130)
+    ax.plot(x, raw, "o-", color=INK, lw=2.4, ms=11, mec="white", mew=2)
+    ax.plot(x, ema, "o-", color="#0f8a7e", lw=2.4, ms=11, mec="white", mew=2)
+    ax.text(x[0] + 0.03, raw[0], f"last weights: {raw[0]:.1f} mm", ha="left", va="center", fontsize=15, color=INK)
+    ax.text(x[0] - 0.01, ema[0] - 0.35, f"average of weights\n(EMA 0.999): {ema[0]:.1f} mm", ha="center", va="top",
+            fontsize=15, color=INK)
+    ax.text(x[-1] + 0.02, (raw[-1] + ema[-1]) / 2, f"{raw[-1]:.1f} and {ema[-1]:.1f} mm:\nthe same within noise",
+            ha="left", va="center", fontsize=15, color=INK)
+    ax.set_xticks(x, [f"{s:.2f}M\nrate {l:.0%}\nof peak" if l >= 0.1 else f"{s:.2f}M\nrate {l:.1%}\nof peak"
+                      for s, l in zip(x, lr)], fontsize=13.5)
+    ax.set_xlim(0.08, 1.4)
+    ax.set_ylabel("held-out hand-position error\nat the 8th action (mm, lower = better)")
+    ax.set_xlabel("training samples seen, and the learning rate at that point (cosine set for 1M samples)")
+    ax.grid(axis="y", color="#e6e8eb", lw=1)
+    ax.set_axisbelow(True)
+    ax.set_title("Weight averaging helps while the learning rate is high, and adds nothing once it has decayed",
+                 loc="left", pad=40)
+    ax.text(0, 1.02, "One training run (E(a)'s recipe, same seed), scored two ways on 19,655 frames from held-out "
+            "demos. One run's consecutive\nmeasurements move by up to 1.4 mm, so gaps under ~1 mm are not resolved.",
+            transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
+    fig.savefig(OUT / "fig_lr_ema.png", bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("wrote", OUT / "fig_lr_ema.png")
+
+
 if __name__ == "__main__":
     fig_ours()
     fig_shapes()
     fig_peaks()
+    fig_ema()

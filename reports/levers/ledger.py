@@ -227,8 +227,10 @@ def main():
                  "each checkpoint")
     if len(recipe) > 1:
         rerun = any(r["arm"].startswith("E(a) again") for r in recipe)
+        runs = [r["success"] for r in recipe if r["arm"] == BASE["arm"] or r["arm"].startswith("E(a) again")]
         fig_headline(recipe, "fig_recipe.png", RECIPE_ORDER, "Changes to the 1M recipe: task success against the "
-                     "baseline" + (", and the same recipe run again" if rerun else ""))
+                     "baseline" + (", and the same recipe run again" if rerun else ""),
+                     band=(min(runs), max(runs)) if len(runs) > 1 else None)
     fig_schedules(length)
     fig_by_task(base, length, ORDER, "fig_levers_by_task.png")
     if len(recipe) > 1:
@@ -292,14 +294,16 @@ RECIPE_ORDER = ["E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, s
                 "Peak lr 3e-5", "Weight decay 0.5", "E(c) 1st-place sampler"]
 
 
-def fig_headline(rows, fname, order, title):
+def fig_headline(rows, fname, order, title, band=None):
     """One column per checkpoint: success with its interval, and the change against E(a), same sign everywhere."""
     plt = _plt()
     plt.rcParams.update(BIG)
     by = {r["arm"]: r for r in rows}
     arms = [a for a in order if a in by]
     ea = by[BASE["arm"]]
-    fig, ax = plt.subplots(figsize=(13, 7.2), dpi=130)
+    fig, ax = plt.subplots(figsize=(max(13, 2.45 * len(arms)), 7.2), dpi=130)
+    if band:  # the spread of the baseline recipe over its reruns, so the reader sees what "within noise" means
+        ax.axhspan(band[0] * 100, band[1] * 100, color=GREY, alpha=0.18, lw=0, zorder=0)
     for i, arm in enumerate(arms):
         r, c = by[arm], CKPT_COLOUR[arm]
         ax.bar(i, r["success"] * 100, width=0.64, color=c, alpha=0.95 if arm == BASE["arm"] else 0.8)
@@ -322,10 +326,12 @@ def fig_headline(rows, fname, order, title):
     ax.set_xlim(-0.5, len(arms) - 0.5)
     ax.set_ylim(0, max(60, max(r["success_hi"] for r in rows) * 100 + 22))
     ax.set_ylabel("task success (%)")
-    ax.set_title(title, loc="left", pad=52, fontsize=16.5)
+    ax.set_title(title, loc="left", pad=74 if band else 52, fontsize=16.5)
     ax.text(0, 1.015, "Same 320 simulated test scenes for every checkpoint (8 two-arm tasks × 40 random layouts). Thin "
             "line: 95% interval.\nDashed line: the baseline. Above each column: its change against the baseline, "
-            "scene by scene, with its 95% interval.", transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
+            "scene by scene, with its 95% interval." + (f"\nGrey band: the range of the three runs of the "
+            f"baseline recipe ({band[0]:.1%} to {band[1]:.1%}; first three columns)." if band else ""),
+            transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
     fig.savefig(OUT / fname, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / fname)
@@ -448,6 +454,11 @@ def fig_by_task(base, rows, order, fname):
     print("wrote", OUT / fname)
 
 
+CLUSTER = {"E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, same seed", "EMA of weights",
+           "Weight decay 0.5"}
+CLUSTER_TXT = {"val_loss": (0.448, 25.3), "pos_err_mm_step8": (48.3, 47.5)}  # empty corners of each panel
+
+
 def fig_selection(rows):
     """Closed-loop success against two held-out numbers logged during training, one point per evaluated checkpoint."""
     if len(rows) < 3:
@@ -463,12 +474,21 @@ def fig_selection(rows):
                "Flow-matching loss " + agree("val_loss")),
               (axes[1], "pos_err_mm_step8", "held-out hand-position error\nof a generated chunk at its 8th\naction, "
                "mm (mean of both hands)", "Position error " + agree("pos_err_mm_step8")))
+    cluster = [r for r in rows if r["arm"] in CLUSTER]
     for ax, key, label, title in panels:
+        if len(cluster) > 2:
+            cx = np.mean([r[key] for r in cluster])
+            cy = np.mean([r["success"] for r in cluster]) * 100
+            ax.annotate("E(a) baseline and four more\n1M runs of its recipe: new seed,\nsame seed, EMA, weight decay 0.5",
+                        (cx, cy), xytext=CLUSTER_TXT[key], textcoords="data", fontsize=12, color=INK, va="top",
+                        ha="left", arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2, shrinkA=0, shrinkB=12))
         for r in rows:
             c = CKPT_COLOUR.get(r["arm"], INK)
             x = r[key]
             ax.plot([x, x], [r["success_lo"] * 100, r["success_hi"] * 100], color=c, lw=2.2, alpha=0.5)
             ax.plot(x, r["success"] * 100, "o", color=c, ms=11, mec="white", mew=2)
+            if len(cluster) > 2 and r["arm"] in CLUSTER:
+                continue
             # labels sit clear of the neighbouring checkpoint's interval: E(c) and E(a) are close on both axes
             left = (key, r["arm"]) in {("val_loss", "E(c) 1st-place sampler"), ("pos_err_mm_step8", BASE["arm"])}
             ax.annotate(SHORTNAME[r["arm"]], (x, r["success"] * 100), xytext=(-10 if left else 10, 0),
