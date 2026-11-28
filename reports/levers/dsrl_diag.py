@@ -116,8 +116,9 @@ def fig_success(succ, w_x, w_y, warm, evals):
     ax.set_ylabel("LiftTray success (%)")
     ax.set_xlabel("training attempts (one attempt = one LiftTray episode)")
     ax.set_title("RL on top of the imitation policy made LiftTray worse", loc="left", pad=52)
-    ax.text(0, 1.015, "DSRL: an RL actor picks the frozen imitation policy's input noise. Dots and lines: tests on "
-            "the same 40 LiftTray scenes\n(DSRL's own, not the 320 of the lever study); vertical bars: 95% interval.",
+    ax.text(0, 1.015, "DSRL: an RL actor picks the frozen imitation policy's input noise. Dots: tests on the same 40 "
+            "LiftTray scenes\n(DSRL's own, not the 320 of the lever study); vertical bars: 95% interval; thin line: "
+            "training attempts.",
             transform=ax.transAxes, fontsize=13, color=INK, ha="left", va="bottom")
     out = OUT / f"fig_dsrl_{RUN}_success.png"
     fig.savefig(out, bbox_inches="tight", facecolor="white")

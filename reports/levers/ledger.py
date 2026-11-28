@@ -226,8 +226,9 @@ def main():
     fig_headline(length, "fig_headline.png", ORDER, "Training length and the learning-rate schedule: task success of "
                  "each checkpoint")
     if len(recipe) > 1:
+        rerun = any(r["arm"].startswith("E(a) again") for r in recipe)
         fig_headline(recipe, "fig_recipe.png", RECIPE_ORDER, "Changes to the 1M recipe: task success against the "
-                     "baseline, and the same recipe run again")
+                     "baseline" + (", and the same recipe run again" if rerun else ""))
     fig_schedules(length)
     fig_by_task(base, length, ORDER, "fig_levers_by_task.png")
     if len(recipe) > 1:
@@ -437,10 +438,11 @@ def fig_by_task(base, rows, order, fname):
     ax.set_title("Success on each task (%), per checkpoint", loc="left", pad=16, fontsize=17)
     others = [M[bi, j] for j in range(len(cols)) if j != bj]
     partial = " (20 for a 160-scene checkpoint)" if N[-1].min() < N[-1].max() else ""
+    rng = (f"the other checkpoint solves {others[0]:g}%" if len(others) == 1 else
+           f"the other checkpoints solve {min(others):g}–{max(others):g}%")
     ax.text(0, -0.03, f"40 test scenes per task{partial}: two cells must differ by ~20 points\nbefore it means "
-            f"anything. Black box: the baseline solves {M[bi, bj] * 0.4:.0f} of 40 CubeHandover scenes;\nthe other "
-            f"checkpoints solve {min(others):g}-{max(others):g}%.", transform=ax.transAxes, fontsize=14, color=INK,
-            va="top")
+            f"anything. Black box: the baseline solves {M[bi, bj] * 0.4:.0f} of 40 CubeHandover scenes;\n{rng}.",
+            transform=ax.transAxes, fontsize=14, color=INK, va="top")
     fig.savefig(OUT / fname, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / fname)

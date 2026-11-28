@@ -71,10 +71,12 @@ def fig_ours():
     ax.grid(axis="y", color="#e6e8eb", lw=1)
     ax.set_axisbelow(True)
     ax.set_ylabel("held-out hand-position error\nat the 8th action (mm, lower = better)")
-    ax.set_title("Our runs: at equal training, the decayed learning rate gives the lower error", loc="left", pad=40)
+    ax.set_title("Our runs: held-out error at equal training, by how far the learning rate had decayed", loc="left",
+                 pad=58)
     ax.text(0, 1.02, "One recipe, three cosine schedules: E(a) set for 1M samples, the pilot run for 3M, E(b) for 6M. "
-            "Error measured\non 19,655 frames from held-out demos.", transform=ax.transAxes, fontsize=13, color=INK,
-            va="bottom")
+            "Error measured\non 19,655 frames from held-out demos. One run per dot; one run's consecutive measurements"
+            "\nmove by up to 1.4 mm, so gaps under ~1 mm are not resolved.", transform=ax.transAxes, fontsize=13,
+            color=INK, va="bottom")
     fig.savefig(OUT / "fig_lr_ours.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / "fig_lr_ours.png")
@@ -89,8 +91,8 @@ def fig_shapes():
     shapes = [
         ("cosine to 2.5% (ours now)", INK, "-", lin_warm * (0.025 + 0.975 * 0.5 * (1 + np.cos(np.pi * f)))),
         ("linear to zero", "#2a6fdb", "-", lin_warm * (1 - f)),
-        ("warmup-stable-decay: constant, then a 20% cooldown to zero", "#c2410c", "-",
-         lin_warm * np.where(x < 0.8 * n, 1.0, 1 - (x - 0.8 * n) / (0.2 * n))),
+        ("warmup-stable-decay: constant, then a 20% cooldown to zero", "#c2410c", "-",  # 1 - sqrt cooldown, as ours
+         lin_warm * np.where(x < 0.8 * n, 1.0, 1 - np.sqrt(np.clip((x - 0.8 * n) / (0.2 * n), 0, 1)))),
     ]
     fig, ax = plt.subplots(figsize=(13, 5.5), dpi=130)
     for label, c, ls, y in shapes:
@@ -98,8 +100,8 @@ def fig_shapes():
     ax.annotate("cosine to 2.5% (ours now)", (0.30, 85.4), xytext=(0.12, 30), fontsize=14, color=INK,
                 arrowprops=dict(arrowstyle="-", color=INK, lw=1.2))
     ax.text(0.46, 47, "linear to zero", fontsize=14, color="#2a6fdb", ha="left", rotation=-28)
-    ax.text(0.52, 103.5, "warmup-stable-decay: constant, then a 20% cooldown to zero", fontsize=14, color="#c2410c",
-            ha="center")
+    ax.text(0.52, 103.5, "warmup-stable-decay: constant, then a 20% cooldown to zero (rate × (1 − √fraction done))",
+            fontsize=14, color="#c2410c", ha="center")
     ax.set_xlim(0, 1.02)
     ax.set_ylim(0, 112)
     ax.set_yticks([0, 25, 50, 75, 100])
@@ -113,6 +115,7 @@ def fig_shapes():
 
 # peak lr and batch size as each source states them (see tab "Learning-rate schedules" for the references)
 PEAKS = [("1st-place RoboEval solution (π0.5), base rate", 1.36e-4, 2816, "#c2410c"),
+         ("1st-place solution, its action expert (2× base)", 2.72e-4, 2816, "#c2410c"),
          ("openpi π0 / π0.5 fine-tune default", 2.5e-5, 32, "#c2410c"),
          ("openpi π0.5 LIBERO fine-tune", 5e-5, 256, "#c2410c"),
          ("ACT (ALOHA)", 1e-5, 8, GREY),
