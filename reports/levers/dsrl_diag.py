@@ -6,7 +6,9 @@ Reads episodes.jsonl (every episode with its per-decision rewards), learner.json
 steps: q = the critics' mean Q(s, w) on replayed batches) and evals.jsonl (evaluation rounds). The check: a critic's
 Q on replayed transitions should match the discounted return-to-go those transitions actually earned, averaged over
 the buffer. Both are computed here on the same footing (gamma from the run's config, the buffer = every training
-transition so far). Writes ~/data/learnrl/reports/levers/fig_dsrl_<run>.png and prints the numbers.
+transition so far). Writes ~/data/learnrl/reports/levers/fig_dsrl_<run>_success.png (test success of the
+imitation policy alone vs with the RL actor) and fig_dsrl_<run>_critic.png (Q vs real return), and prints the
+numbers.
 """
 import json
 import os
@@ -60,83 +62,92 @@ def main():
         print(f"  round {ev['round']} {ev['arm']:<6} after {ev['train_done']:>5} episodes: {ev['success']:.0%} "
               f"of {ev['n']}")
 
+    fig_success(succ, w_x, w_y, warm, evals)
+    fig_critic(learner, cum, bonus, warm)
+
+
+def _plt():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    plt.rcParams.update({"font.size": 13, "axes.spines.top": False, "axes.spines.right": False,
-                         "axes.edgecolor": GREY, "axes.titlesize": 14})
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(14, 12.5), dpi=130, sharex=True,
-                                 gridspec_kw=dict(height_ratios=[1.15, 1], hspace=0.66))
-    fig.suptitle("RL on top of the imitation policy (DSRL), one task (LiftTray): an RL actor chooses the policy's "
-                 "input noise;\nthe imitation policy itself is frozen. Success fell as soon as the actor took over.",
-                 x=0.06, y=0.995, ha="left", fontsize=15, color=INK)
-    n_ep = len(succ)
-    a1.axvspan(0, warm, color="#eef0f2", lw=0)
-    a1.annotate(f"first {warm} episodes: random noise, as the\nimitation policy normally runs; "
-                f"{succ[:warm].mean():.0%} success.\nFills the RL replay buffer.",
-                xy=(warm, 62), xytext=(warm + 60, 88), fontsize=11.5, color=INK, va="top",
-                arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2))
-    a1.plot(w_x, w_y, color=ACTOR, lw=2.2,
-            label="training episodes, RL actor choosing the noise (with exploration), rolling mean of 50")
-    base_evals = [ev for ev in evals if ev["arm"] == "base"]
-    zero_ev = next((ev for ev in evals if ev["arm"] == "zero"), None)
-    for ev in evals:
-        lo, hi = ev["success_ci95"]
-        c = ACTOR if ev["arm"] == "actor" else BASE
-        mk = {"actor": "o", "base": "s", "zero": "^"}[ev["arm"]]
-        x = ev["train_done"] + {"actor": 0, "base": 0, "zero": 45}[ev["arm"]]
-        if ev["arm"] == "base" and ev["train_done"] > 0:
-            x += 45
-        a1.plot([x, x], [lo * 100, hi * 100], color=c, lw=2, alpha=0.45)
-        a1.plot(x, ev["success"] * 100, mk, color=c, ms=10, mec="white", mew=2, zorder=5)
-        if ev["arm"] == "actor":
-            a1.text(x + 40, ev["success"] * 100 + 3, f"{ev['success'] * 100:g}%", fontsize=12, color=INK,
-                    ha="left", va="bottom", fontweight="bold", zorder=6,
-                    bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.9))
-    b0 = base_evals[0]["success"]
-    a1.text(-50, b0 * 100, f"{b0:.1%}", ha="right", va="center", fontsize=12, color=INK, fontweight="bold")
-    if len(base_evals) > 1:
-        bl = base_evals[-1]
-        a1.text(bl["train_done"] + 85, bl["success"] * 100, f"{bl['success'] * 100:g}%\n(re-run)", ha="left",
-                va="center", fontsize=11.5, color=INK, fontweight="bold")
-    base_txt = " and ".join(f"{ev['success']:.1%}".replace(".0%", "%") for ev in base_evals)
-    a1.plot([], [], "s", color=BASE, ms=9,
-            label=f"test, 40 fixed scenes: imitation policy alone, random noise ({base_txt}; at the start and the end)")
-    if zero_ev:
-        a1.plot([], [], "^", color=BASE, ms=9,
-                label=f"test, 40 fixed scenes: imitation policy alone, noise set to zero ({zero_ev['success'] * 100:g}%; "
-                      "measured at 0, drawn just right)")
-    a1.plot([], [], "o", color=ACTOR, ms=9,
-            label="test, 40 fixed scenes: imitation policy with the actor's chosen noise (no exploration)")
-    a1.plot([], [], color=GREY, lw=2, alpha=0.6, label="vertical bars: 95% interval (Wilson, 40 scenes)")
-    a1.set_xlim(-160, n_ep + 230)
-    a1.set_ylim(0, 100)
-    a1.set_ylabel("LiftTray success (%)")
-    a1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.07), ncol=1, frameon=False, fontsize=11.5)
-    a1.set_title("Success: training attempts and test evaluations", loc="left")
-    a1.tick_params(labelbottom=True)
+    plt.rcParams.update({"font.size": 15, "axes.spines.top": False, "axes.spines.right": False,
+                         "axes.edgecolor": GREY, "axes.titlesize": 17, "xtick.color": INK, "ytick.color": INK})
+    return plt
 
-    lx = [x["train_done"] for x in learner]
-    a2.plot(lx, [x["q"] for x in learner], color=CRITIC, lw=2.2,
-            label="critic's prediction Q(state, chosen noise), mean over replayed transitions")
-    a2.plot(np.arange(1, len(cum) + 1), cum, color=INK, lw=2.2,
-            label="return those transitions actually earned (discounted), mean over the replay buffer")
-    a2.axhline(1 + bonus, color=GREY, lw=1.5, ls="--")
-    a2.text(warm + 20, (1 + bonus) * 1.15,
-            f"most any episode can earn: {1 + bonus:.2f} (progress 1 + success bonus {bonus:.2f})",
-            ha="left", va="bottom", fontsize=11.5, color=INK)
-    q_last, r_last = learner[-1]["q"], cum[-1]
-    a2.annotate(f"critic {q_last:.0f} vs real {r_last:.2f}:\n~{q_last / r_last:.0f}\u00d7 too high",
-                xy=(lx[-1], q_last), xytext=(lx[-1] - 700, q_last * 0.18), fontsize=12, color=INK,
-                ha="left", fontweight="bold", arrowprops=dict(arrowstyle="->", color=GREY, lw=1.3))
-    a2.set_yscale("log")
-    a2.set_ylabel("expected discounted return\n(log scale)")
-    a2.set_xlabel("training episodes (each = one LiftTray attempt)")
-    a2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1, frameon=False, fontsize=11.5)
-    a2.set_title("Why: the critic's predictions ran away from the real returns, and the actor chased them",
-                 loc="left")
-    out = OUT / f"fig_dsrl_{RUN}.png"
+
+def fig_success(succ, w_x, w_y, warm, evals):
+    """Test success of the imitation policy alone vs with the RL actor, over training attempts."""
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(13, 6.2), dpi=130)
+    n_ep = len(succ)
+    ax.axvspan(0, warm, color="#e9ecef", lw=0, zorder=0)
+    ax.text(warm + 25, 97, f"first {warm} attempts: random noise,\nfills the replay buffer", fontsize=13,
+            color=INK, va="top", ha="left")
+    # training attempts: thin and light, context only
+    ax.plot(w_x, w_y, color=ACTOR, lw=1.6, alpha=0.35, zorder=1)
+    ax.text(2050, 27, "training attempts, rolling mean of 50", fontsize=13, color=ACTOR, alpha=0.9, ha="left")
+    # imitation policy alone: a band between its two test scores
+    base = [ev for ev in evals if ev["arm"] == "base"]
+    b_lo, b_hi = min(ev["success"] for ev in base) * 100, max(ev["success"] for ev in base) * 100
+    ax.axhspan(b_lo, b_hi, color=BASE, alpha=0.10, lw=0, zorder=0)
+    for ev in base:
+        ax.axhline(ev["success"] * 100, color=BASE, lw=2.5, alpha=0.8, xmax=1, zorder=2)
+    b0, b1 = (ev["success"] * 100 for ev in (base[0], base[-1]))
+    ax.text(n_ep / 2, b_hi + 2.5, f"imitation policy alone (random noise): {b0:g}% at the start, {b1:g}% at the end",
+            fontsize=15, color=INK, ha="center", va="bottom", fontweight="bold")
+    # the actor's test rounds
+    act = [ev for ev in evals if ev["arm"] == "actor"]
+    for ev in act:
+        x, y = ev["train_done"], ev["success"] * 100
+        lo, hi = ev["success_ci95"]
+        ax.plot([x, x], [lo * 100, hi * 100], color=ACTOR, lw=2.5, alpha=0.5, zorder=3)
+        ax.plot(x, y, "o", color=ACTOR, ms=12, mec="white", mew=2, zorder=4)
+        ax.text(x + 45, y + 1.2, f"{y:g}%", fontsize=15, color=INK, ha="left", va="bottom", fontweight="bold",
+                zorder=5, bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.85))
+    ax.text(act[1]["train_done"] + 60, 44,
+            "imitation policy + RL actor choosing its noise", fontsize=15, color=ACTOR, ha="left", va="bottom",
+            fontweight="bold")
+    ax.set_xlim(-60, n_ep + 120)
+    ax.set_ylim(0, 100)
+    ax.set_ylabel("LiftTray success (%)")
+    ax.set_xlabel("training attempts  (dots and bands: tests on the same 40 scenes; bars: 95% interval)")
+    ax.set_title("RL on top of the imitation policy made LiftTray worse", loc="left", pad=34)
+    ax.text(0, 1.035, "DSRL: an RL actor picks the frozen imitation policy's input noise", transform=ax.transAxes,
+            fontsize=14, color=INK, ha="left", va="bottom")
+    out = OUT / f"fig_dsrl_{RUN}_success.png"
     fig.savefig(out, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("wrote", out)
+
+
+def fig_critic(learner, cum, bonus, warm):
+    """The critic's mean Q on replayed transitions against the discounted return those transitions earned."""
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(13, 5.5), dpi=130)
+    lx = np.array([x["train_done"] for x in learner])
+    q = np.array([x["q"] for x in learner])
+    rx = np.arange(1, len(cum) + 1)
+    ax.plot(lx, q, color=CRITIC, lw=2.5)
+    ax.plot(rx, cum, color=INK, lw=2.5)
+    ax.axhline(1 + bonus, color=GREY, lw=2, ls="--")
+    end = max(lx[-1], rx[-1])
+    ax.text(end + 40, q[-1], f"critic's prediction: {q[-1]:.1f}", fontsize=15, color=CRITIC, fontweight="bold",
+            va="center", ha="left")
+    ax.text(end + 40, cum[-1], f"actually earned: {cum[-1]:.2f}", fontsize=15, color=INK, fontweight="bold",
+            va="center", ha="left")
+    ax.text(end + 40, 1 + bonus, f"most any attempt\ncan earn: {1 + bonus:.2f}", fontsize=14, color=INK,
+            va="center", ha="left")
+    ax.set_yscale("log")
+    ax.set_yticks([0.3, 1, 3, 10, 30], ["0.3", "1", "3", "10", "30"])
+    ax.minorticks_off()
+    ax.set_xlim(0, end)
+    ax.set_ylabel("expected discounted return\n(log scale)")
+    ax.set_xlabel("training attempts")
+    ax.set_title(f"Why: the critic's predictions ran away from the real returns (~{q[-1] / cum[-1]:.0f}× too high "
+                 "at the end)", loc="left")
+    out = OUT / f"fig_dsrl_{RUN}_critic.png"
+    fig.savefig(out, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
     print("wrote", out)
 
 
