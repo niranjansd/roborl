@@ -1,7 +1,6 @@
 """Figures for tab "Learning-rate schedules" (CPU, system python3 -I).
 
-    python3 -I make_lr_figs.py      # needs ~/data/learnrl/vla_eval/<run>_metrics.jsonl (ledger.py syncs them) and a
-                                    # fresh copy of E(b)'s log at ~/data/learnrl/reports/lrsched/eb_metrics.jsonl
+    python3 -I make_lr_figs.py      # needs ~/data/learnrl/vla_eval/<run>_metrics.jsonl (ledger.py syncs them)
 
 fig_lr_ours.png    held-out hand-position error vs training samples for the three cosine runs (1M, 3M, 6M schedules):
                    at equal samples, the run whose learning rate has decayed further has the lower error
@@ -17,7 +16,7 @@ OUT = Path.home() / "data/learnrl/reports/lrsched"
 INK, GREY = "#1f2328", "#8a919c"
 RUNS = [("pilot run: schedule set for 3M", EVAL / "nano_bc1_metrics.jsonl", GREY, 3.0),
         ("E(a): schedule set for 1M", EVAL / "nano_ea_1M_cos_metrics.jsonl", INK, 1.0),
-        ("E(b): schedule set for 6M (log so far)", OUT / "eb_metrics.jsonl", "#c2410c", 6.0)]
+        ("E(b): schedule set for 6M", EVAL / "nano_eb_6M_cos_metrics.jsonl", "#c2410c", 6.0)]
 
 
 def plt_():
