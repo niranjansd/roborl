@@ -94,13 +94,20 @@ def fig_shapes():
         ("linear to zero", "#2a6fdb", "-", lin_warm * (1 - f)),
         ("warmup-stable-decay: constant, then a 20% cooldown to zero", "#c2410c", "-",  # 1 - sqrt cooldown, as ours
          lin_warm * np.where(x < 0.8 * n, 1.0, 1 - np.sqrt(np.clip((x - 0.8 * n) / (0.2 * n), 0, 1)))),
+        ("cosine to a 10% floor", GREY, "--", lin_warm * (0.10 + 0.90 * 0.5 * (1 + np.cos(np.pi * f)))),
     ]
     fig, ax = plt.subplots(figsize=(13, 5.5), dpi=130)
     for label, c, ls, y in shapes:
         ax.plot(x, y * 100, color=c, ls=ls, lw=3)
     ax.annotate("cosine to 2.5% (ours now)", (0.30, 85.4), xytext=(0.12, 30), fontsize=14, color=INK,
                 arrowprops=dict(arrowstyle="-", color=INK, lw=1.2))
-    ax.text(0.46, 47, "linear to zero", fontsize=14, color="#2a6fdb", ha="left", rotation=-28)
+    fl = lambda xx: 100 * (1 - (xx - warm) / (n - warm))  # noqa: E731  the linear schedule, for its label
+    fc = lambda xx: 100 * (0.10 + 0.45 * (1 + np.cos(np.pi * (xx - warm) / (n - warm))))  # noqa: E731
+    ax.annotate("linear to zero", (0.40, fl(0.40)), xytext=(0.50, 80), fontsize=14, color="#2a6fdb",
+                arrowprops=dict(arrowstyle="-", color="#2a6fdb", lw=1.2))
+    ax.annotate("cosine to a 10% floor: the schedule\nthe literature's 0.8–3% loss gaps are against",
+                (0.90, fc(0.90)), xytext=(0.50, 58), fontsize=14, color=INK,
+                arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2))
     ax.text(0.52, 103.5, "warmup-stable-decay: constant, then a 20% cooldown to zero (rate × (1 − √fraction done))",
             fontsize=14, color="#c2410c", ha="center")
     ax.set_xlim(0, 1.02)
@@ -108,7 +115,7 @@ def fig_shapes():
     ax.set_yticks([0, 25, 50, 75, 100])
     ax.set_xlabel("fraction of the run")
     ax.set_ylabel("learning rate (% of peak)")
-    ax.set_title("The three main schedule shapes the literature compares, for one run", loc="left")
+    ax.set_title("The schedule shapes the literature compares, for one run", loc="left")
     fig.savefig(OUT / "fig_lr_shapes.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / "fig_lr_shapes.png")
@@ -169,18 +176,18 @@ def fig_ema():
     ax.plot(x, raw, "o-", color=INK, lw=2.4, ms=11, mec="white", mew=2)
     ax.plot(x, ema, "o-", color="#0f8a7e", lw=2.4, ms=11, mec="white", mew=2)
     ax.text(x[0] + 0.03, raw[0], f"last weights: {raw[0]:.1f} mm", ha="left", va="center", fontsize=15, color=INK)
-    ax.text(x[0] - 0.01, ema[0] - 0.35, f"average of weights\n(EMA 0.999): {ema[0]:.1f} mm", ha="center", va="top",
+    ax.text(x[0] - 0.03, ema[0], f"average of weights\n(EMA 0.999): {ema[0]:.1f} mm", ha="right", va="center",
             fontsize=15, color=INK)
-    ax.text(x[-1] + 0.02, (raw[-1] + ema[-1]) / 2, f"{raw[-1]:.1f} and {ema[-1]:.1f} mm:\nthe same within noise",
+    ax.text(x[-1] + 0.02, (raw[-1] + ema[-1]) / 2, f"last {raw[-1]:.1f}, average {ema[-1]:.1f} mm:\nthe same within noise",
             ha="left", va="center", fontsize=15, color=INK)
     ax.set_xticks(x, [f"{s:.2f}M\nrate {l:.0%}\nof peak" if l >= 0.1 else f"{s:.2f}M\nrate {l:.1%}\nof peak"
                       for s, l in zip(x, lr)], fontsize=13.5)
-    ax.set_xlim(0.08, 1.4)
+    ax.set_xlim(-0.2, 1.48)
     ax.set_ylabel("held-out hand-position error\nat the 8th action (mm, lower = better)")
     ax.set_xlabel("training samples seen, and the learning rate at that point (cosine set for 1M samples)")
     ax.grid(axis="y", color="#e6e8eb", lw=1)
     ax.set_axisbelow(True)
-    ax.set_title("Weight averaging helps while the learning rate is high, and adds nothing once it has decayed",
+    ax.set_title("Weight averaging helps while the learning rate is high, and adds nothing measurable once it has decayed",
                  loc="left", pad=40)
     ax.text(0, 1.02, "One training run (E(a)'s recipe, same seed), scored two ways on 19,655 frames from held-out "
             "demos. One run's consecutive\nmeasurements move by up to 1.4 mm, so gaps under ~1 mm are not resolved.",

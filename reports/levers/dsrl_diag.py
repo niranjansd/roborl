@@ -87,7 +87,7 @@ def fig_success(succ, w_x, w_y, warm, evals):
             color=INK, va="top", ha="left")
     # training attempts: thin and light, context only
     ax.plot(w_x, w_y, color=ACTOR, lw=1.6, alpha=0.35, zorder=1)
-    ax.text(1780, 27, "training attempts, rolling mean of 50\n(lower than the tests: training adds exploration noise)",
+    ax.text(1780, 27, "training attempts, rolling mean of 50\n(the actor's choice plus exploration noise)",
             fontsize=13, color=ACTOR, alpha=0.9, ha="left")
     # imitation policy alone: a band between its two test scores
     base = [ev for ev in evals if ev["arm"] == "base"]

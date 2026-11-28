@@ -94,7 +94,7 @@ NAME = {"E(a) 1M, full schedule": "E(a), the baseline: 1M samples, schedule ends
         "EMA of weights": "E(a) recipe, evaluated with an average of its weights (EMA)",
         "Peak lr 3e-5": "E(a) recipe with peak learning rate 3e-5 instead of 1e-4",
         "Weight decay 0.5": "E(a) recipe with weight decay 0.5 instead of 0"}
-SHORTNAME = {"E(a) 1M, full schedule": "E(a) baseline, 1M", "1M, schedule not finished": "pilot at 1M (lr still 78% of peak)",
+SHORTNAME = {"E(a) 1M, full schedule": "E(a) baseline, 1M", "1M, schedule not finished": "pilot at 1M\n(lr still 78% of peak)",
              "3M, 3x the passes": "pilot at 3M", "E(b) 6M, 6x the passes": "E(b) 6M",
              "E(c) 1st-place sampler": "E(c) 1M, 1st-place data mix", "2.4M, cooldown from E(b)": "2.4M (cooldown)",
              "4.8M, cooldown from E(b)": "4.8M (cooldown)", "E(a) again, new seed": "E(a) new seed",
@@ -283,7 +283,7 @@ BAR_LABEL = {
     "E(b) 6M, 6x the passes": "E(b), 6M\nlearning rate\ndecayed to its end",
     "E(a) again, new seed": "E(a) recipe\nagain,\nnew seed",
     "E(a) again, same seed": "E(a) recipe\nagain,\nsame seed",
-    "EMA of weights": "E(a) recipe,\naverage of\nweights (EMA)",
+    "EMA of weights": "same-seed run,\nscored with its\naverage weights",
     "Peak lr 3e-5": "E(a) recipe,\npeak learning\nrate 3e-5",
     "Weight decay 0.5": "E(a) recipe,\nweight\ndecay 0.5",
     "E(c) 1st-place sampler": "E(a) recipe,\n1st-place\ndata mix",
@@ -314,8 +314,7 @@ def fig_headline(rows, fname, order, title, band=None):
             top = "baseline"
         else:
             top = f"{r['d_success'] * 100:+.1f} vs\nbaseline\n[{r['d_lo'] * 100:+.1f}, {r['d_hi'] * 100:+.1f}]"
-            if r["d_lo"] < 0 < r["d_hi"]:
-                top += "\nwithin\nnoise"
+            top += "\nwithin\nnoise" if r["d_lo"] < 0 < r["d_hi"] else "\nbeyond\nnoise"
             if r["n_common"] < ea["episodes"]:
                 top += f"\non its {r['n_common']} scenes\n(baseline {r['ref_success']:.1%} there)"
         y_txt = max(r["success_hi"] * 100, ea["success"] * 100 + 1.0) + 1.2  # never on top of the baseline line
@@ -456,7 +455,13 @@ def fig_by_task(base, rows, order, fname):
 
 CLUSTER = {"E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, same seed", "EMA of weights",
            "Weight decay 0.5"}
-CLUSTER_TXT = {"val_loss": (0.448, 25.3), "pos_err_mm_step8": (48.3, 47.5)}  # empty corners of each panel
+CLUSTER_TXT = {"val_loss": (0.448, 26.3), "pos_err_mm_step8": (48.3, 50.5)}  # empty corners of each panel
+# labels that would cross another checkpoint's interval: to its left, or out to an empty corner with a leader line
+LABEL_LEFT = {("val_loss", "E(c) 1st-place sampler"), ("val_loss", "3M, 3x the passes"),
+              ("pos_err_mm_step8", "2.4M, cooldown from E(b)")}
+LABEL_AT = {("val_loss", "1M, schedule not finished"): (0.448, 14.6), ("val_loss", "Peak lr 3e-5"): (0.448, 10.5),
+            ("pos_err_mm_step8", "1M, schedule not finished"): (48.3, 26.0),
+            ("pos_err_mm_step8", "Peak lr 3e-5"): (48.3, 12.0)}
 
 
 def fig_selection(rows):
@@ -479,7 +484,7 @@ def fig_selection(rows):
         if len(cluster) > 2:
             cx = np.mean([r[key] for r in cluster])
             cy = np.mean([r["success"] for r in cluster]) * 100
-            ax.annotate("E(a) baseline and four more\n1M runs of its recipe: new seed,\nsame seed, EMA, weight decay 0.5",
+            ax.annotate("E(a) baseline, its recipe again\n(new seed; same seed, also scored\nwith its average weights), and\nweight decay 0.5: all 1M samples",
                         (cx, cy), xytext=CLUSTER_TXT[key], textcoords="data", fontsize=12, color=INK, va="top",
                         ha="left", arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2, shrinkA=0, shrinkB=12))
         for r in rows:
@@ -490,7 +495,12 @@ def fig_selection(rows):
             if len(cluster) > 2 and r["arm"] in CLUSTER:
                 continue
             # labels sit clear of the neighbouring checkpoint's interval: E(c) and E(a) are close on both axes
-            left = (key, r["arm"]) in {("val_loss", "E(c) 1st-place sampler"), ("pos_err_mm_step8", BASE["arm"])}
+            if (key, r["arm"]) in LABEL_AT:  # placed in an empty corner, with a leader line
+                ax.annotate(SHORTNAME[r["arm"]], (x, r["success"] * 100), xytext=LABEL_AT[key, r["arm"]],
+                            textcoords="data", fontsize=12, color=INK, va="center", ha="left",
+                            arrowprops=dict(arrowstyle="-", color=GREY, lw=1.0, shrinkA=2, shrinkB=7))
+                continue
+            left = (key, r["arm"]) in LABEL_LEFT
             ax.annotate(SHORTNAME[r["arm"]], (x, r["success"] * 100), xytext=(-10 if left else 10, 0),
                         textcoords="offset points", fontsize=12, color=INK, va="center",
                         ha="right" if left else "left")
@@ -501,7 +511,9 @@ def fig_selection(rows):
     axes[0].set_ylabel("task success (%), bar = 95% interval")
     fig.suptitle("Can a number measured on held-out demos during training pick the best checkpoint, without running "
                  "the robot?\nEach dot is one trained checkpoint; both numbers use the same 19,655 frames from 153 "
-                 "demos the model never trained on.", x=0.01, ha="left", fontsize=13)
+                 "demos the model never trained on.\nPurple: trained longer than 1M samples. Teal: a change to "
+                 "the 1M recipe. Grey: the 1M recipe again. Black: the baseline. Blue: the pilot at 1M.",
+                 x=0.01, ha="left", fontsize=13)
     fig.tight_layout()
     fig.savefig(OUT / "fig_selection.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
