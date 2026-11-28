@@ -36,16 +36,36 @@ EVAL = Path.home() / "data/learnrl/vla_eval"
 OUT = Path.home() / "data/learnrl/reports/levers"
 BASE = dict(arm="E(a) 1M, full schedule", lever="baseline", run="nano_ea_1M_cos_eval40",
             train=("nano_ea_1M_cos", 1_000_000), desc="1M samples (2.6 passes), learning rate annealed to its floor at 1M")
-# (arm, lever family, eval run, (training run, samples at the evaluated checkpoint), what differs from E(a))
+# Every arm differs from E(a) in one choice. group: "length" = how long it trained and whether the schedule finished
+# (the headline), "recipe" = a change to the 1M recipe. runs: eval runs, the first one found wins. train: (training run,
+# samples at the evaluated checkpoint, prefix of its held-out metrics: "ema_" for EMA weights). offset: samples the
+# run started from (a cooldown branch of E(b)), so the checkpoint has seen offset + samples in total.
+A = lambda arm, lever, runs, train, desc, group, offset=0: dict(  # noqa: E731
+    arm=arm, lever=lever, runs=runs if isinstance(runs, tuple) else (runs,), train=train, desc=desc, group=group,
+    offset=offset)
 ARMS = [
-    ("1M, schedule not finished", "schedule", ("nano_bc1_1M_eval40", "nano_bc1_1M"), ("nano_bc1", 1_000_000),
-     "pilot's 1M checkpoint: same samples, but the schedule was set for 3M, so lr is still 78% of peak"),
-    ("3M, 3x the passes", "passes", "nano_bc1_3M_eval40", ("nano_bc1", 3_000_000),
-     "3M samples (7.7 passes), schedule ends at 3M (the re-run on 320 scenes)"),
-    ("E(b) 6M, 6x the passes", "passes", "nano_eb_6M_cos_eval40", ("nano_eb_6M_cos", 6_000_000),
-     "6M samples (15.4 passes), schedule ends at 6M"),
-    ("E(c) 1st-place sampler", "data mix", "nano_ec_1M_winner_eval40", ("nano_ec_1M_winner", 1_000_000),
-     "eval layout x2, task balance frames^-0.5, post-success frames dropped"),
+    A("1M, schedule not finished", "schedule", ("nano_bc1_1M_eval40", "nano_bc1_1M"), ("nano_bc1", 1_000_000),
+      "pilot's 1M checkpoint: same samples, but the schedule was set for 3M, so lr is still 78% of peak", "length"),
+    A("2.4M, cooldown from E(b)", "passes", "nano_eb_cool2M_eval40", ("nano_eb_cool2M", 400_000),
+      "E(b)'s 2M checkpoint (lr 77% of peak) + 0.4M samples of 1-sqrt cooldown to the floor", "length", 2_000_000),
+    A("3M, 3x the passes", "passes", "nano_bc1_3M_eval40", ("nano_bc1", 3_000_000),
+      "3M samples (7.7 passes), schedule ends at 3M (the re-run on 320 scenes)", "length"),
+    A("4.8M, cooldown from E(b)", "passes", "nano_eb_cool4M_eval40", ("nano_eb_cool4M", 800_000),
+      "E(b)'s 4M checkpoint (lr 27% of peak) + 0.8M samples of 1-sqrt cooldown to the floor", "length", 4_000_000),
+    A("E(b) 6M, 6x the passes", "passes", "nano_eb_6M_cos_eval40", ("nano_eb_6M_cos", 6_000_000),
+      "6M samples (15.4 passes), schedule ends at 6M", "length"),
+    A("E(a) again, new seed", "training noise", "nano_ea_1M_cos_s1_eval40", ("nano_ea_1M_cos_s1", 1_000_000),
+      "the E(a) recipe with seed 1: new initialisation and data order", "recipe"),
+    A("E(a) again, same seed", "training noise", "nano_ema_1M_eval40", ("nano_ema_1M", 1_000_000),
+      "the raw weights of the EMA run: E(a)'s recipe and seed, so it differs only by GPU nondeterminism", "recipe"),
+    A("EMA of weights", "averaging", "nano_ema_1M_ema_eval40", ("nano_ema_1M", 1_000_000, "ema_"),
+      "the same run's exponential moving average of the weights, decay 0.999 (~1k steps)", "recipe"),
+    A("Peak lr 3e-5", "learning rate", "nano_lr3e5_1M_eval40", ("nano_lr3e5_1M", 1_000_000),
+      "peak learning rate 3e-5 instead of 1e-4 (floor 7.5e-7, the same 2.5% of peak)", "recipe"),
+    A("Weight decay 0.5", "regularisation", "nano_wd05_1M_eval40", ("nano_wd05_1M", 1_000_000),
+      "AdamW weight decay 0.5 instead of 0 (averaging timescale 1/(lr x wd) = 20k steps at peak)", "recipe"),
+    A("E(c) 1st-place sampler", "data mix", "nano_ec_1M_winner_eval40", ("nano_ec_1M_winner", 1_000_000),
+      "eval layout x2, task balance frames^-0.5, post-success frames dropped", "recipe"),
 ]
 # the same checkpoint evaluated twice on the same scenes: how far two evaluations of one policy disagree
 NOISE = [dict(arm="noise floor: 3M twice", run_a="nano_bc1_3M", run_b="nano_bc1_3M_eval40"),
@@ -66,13 +86,28 @@ NAME = {"E(a) 1M, full schedule": "E(a), the baseline: 1M samples, schedule ends
         "1M, schedule not finished": "pilot run at 1M samples (learning rate still 78% of peak)",
         "3M, 3x the passes": "pilot run at 3M samples (end of its schedule)",
         "E(b) 6M, 6x the passes": "E(b): 6M samples, schedule ends at 6M",
-        "E(c) 1st-place sampler": "E(c): as E(a), with the 1st-place solution's data sampling"}
+        "E(c) 1st-place sampler": "E(c): as E(a), with the 1st-place solution's data sampling",
+        "2.4M, cooldown from E(b)": "E(b) at 2M + a cooldown: 2.4M samples, learning rate decayed to its end",
+        "4.8M, cooldown from E(b)": "E(b) at 4M + a cooldown: 4.8M samples, learning rate decayed to its end",
+        "E(a) again, new seed": "the E(a) recipe again with a new seed",
+        "E(a) again, same seed": "the E(a) recipe again with the same seed",
+        "EMA of weights": "E(a) recipe, evaluated with an average of its weights (EMA)",
+        "Peak lr 3e-5": "E(a) recipe with peak learning rate 3e-5 instead of 1e-4",
+        "Weight decay 0.5": "E(a) recipe with weight decay 0.5 instead of 0"}
 SHORTNAME = {"E(a) 1M, full schedule": "E(a) baseline, 1M", "1M, schedule not finished": "pilot at 1M (lr still 78% of peak)",
              "3M, 3x the passes": "pilot at 3M", "E(b) 6M, 6x the passes": "E(b) 6M",
-             "E(c) 1st-place sampler": "E(c) 1M, 1st-place data mix"}
+             "E(c) 1st-place sampler": "E(c) 1M, 1st-place data mix", "2.4M, cooldown from E(b)": "2.4M (cooldown)",
+             "4.8M, cooldown from E(b)": "4.8M (cooldown)", "E(a) again, new seed": "E(a) new seed",
+             "E(a) again, same seed": "E(a) same seed", "EMA of weights": "EMA of weights",
+             "Peak lr 3e-5": "peak lr 3e-5", "Weight decay 0.5": "weight decay 0.5"}
 # one colour per checkpoint, the same in every figure (validated with the dataviz skill's validate_palette.js)
-CKPT_COLOUR = {"E(a) 1M, full schedule": INK, "1M, schedule not finished": "#2a6fdb", "3M, 3x the passes": "#7b4fd6",
-               "E(b) 6M, 6x the passes": "#c2410c", "E(c) 1st-place sampler": "#0a9384"}
+# colours mean a kind of checkpoint, not a run: ink = the baseline; blue = schedule not finished; purple = schedule
+# finished after longer training; teal = a change to the 1M recipe; grey = the same recipe again (training noise)
+PURPLE, TEAL, BLUE = "#7b4fd6", "#0a9384", "#2a6fdb"
+CKPT_COLOUR = {"E(a) 1M, full schedule": INK, "1M, schedule not finished": BLUE, "3M, 3x the passes": PURPLE,
+               "E(b) 6M, 6x the passes": PURPLE, "2.4M, cooldown from E(b)": PURPLE, "4.8M, cooldown from E(b)": PURPLE,
+               "E(c) 1st-place sampler": TEAL, "Peak lr 3e-5": TEAL, "Weight decay 0.5": TEAL, "EMA of weights": TEAL,
+               "E(a) again, new seed": GREY, "E(a) again, same seed": GREY}
 
 
 def s3_get(key: str, dest: Path) -> bool:
@@ -95,15 +130,19 @@ def load(run):
     return {(e["family"], e["seed"]): e for e in map(json.loads, open(f))}
 
 
-def train_metrics(run, samples):
-    """The held-out row logged at `samples` (train.py's evaluate(): flow loss, and the error of sampled chunks)."""
+def train_metrics(run, samples, prefix=""):
+    """The held-out row logged at `samples` (train.py's evaluate(): flow loss, and the error of sampled chunks); with
+    prefix "ema_", the row's EMA-weight metrics under the plain names."""
     f = EVAL / f"{run}_metrics.jsonl"
     if not s3_get(f"vla/runs/{run}/metrics.jsonl", f):
         return None
     # the checkpoint row: train.py logs an evaluation at every 250k samples rounded down to whole batches (999,936)
     # and again at the very end (1,000,000), so take the last row within 0.1% of the target
-    rows = [r for r in map(json.loads, open(f)) if "val_loss" in r and abs(r["samples"] - samples) <= 1e-3 * samples]
-    return rows[-1] if rows else None
+    rows = [r for r in map(json.loads, open(f)) if prefix + "val_loss" in r and abs(r["samples"] - samples) <= 1e-3 * samples]
+    if not rows:
+        return None
+    r = rows[-1]
+    return {k[len(prefix):]: v for k, v in r.items() if k.startswith(prefix)} | {"samples": r["samples"]} if prefix else r
 
 
 def wilson(k, n, z=1.96):
@@ -145,17 +184,19 @@ def main():
     if base is None:
         sys.exit(f"baseline {BASE['run']} not found")
     rows, by_task = [], []
-    rows.append(dict(arm=BASE["arm"], lever="baseline", run=BASE["run"], description=BASE["desc"], **absolute(base),
-                     **(train_metrics(*BASE["train"]) or {})))
+    rows.append(dict(arm=BASE["arm"], lever="baseline", group="both", run=BASE["run"], description=BASE["desc"],
+                     **absolute(base), **(train_metrics(*BASE["train"]) or {})))
     print(f"{BASE['arm']:<30} {rows[0]['success']:.1%} of {rows[0]['episodes']}  (baseline)")
-    for arm, lever, run, train, desc in ARMS:
-        runs = run if isinstance(run, tuple) else (run,)  # first one found wins
-        E, run = next(((x, r) for r in runs if (x := load(r)) is not None), (None, runs[-1]))
+    for spec in ARMS:
+        arm, lever, desc = spec["arm"], spec["lever"], spec["desc"]
+        E, run = next(((x, r) for r in spec["runs"] if (x := load(r)) is not None), (None, spec["runs"][-1]))
         if E is None:
             print(f"{arm:<30} pending ({run})")
             continue
-        row = dict(arm=arm, lever=lever, run=run, description=desc, **absolute(E), **compare(base, E),
-                   **(train_metrics(*train) or {}))
+        tm = train_metrics(*spec["train"]) or {}
+        tm.pop("samples", None)
+        row = dict(arm=arm, lever=lever, group=spec["group"], run=run, description=desc, **absolute(E),
+                   **compare(base, E), samples=spec["offset"] + spec["train"][1], **tm)
         rows.append(row)
         for f in FAMILIES:
             c = compare({k: v for k, v in base.items() if k[0] == f}, {k: v for k, v in E.items() if k[0] == f}, (f,))
@@ -178,9 +219,17 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     write_csv(OUT / "ledger.csv", rows)
     write_csv(OUT / "ledger_by_task.csv", by_task)
-    fig_headline([r for r in rows if r["lever"] != "noise"])
-    fig_schedules([r for r in rows if r["lever"] != "noise"])
-    fig_by_task(by_task, base, rows)
+    length = [r for r in rows if r.get("group") in ("both", "length")]
+    recipe = [r for r in rows if r.get("group") in ("both", "recipe")]
+    fig_headline(length, "fig_headline.png", ORDER, "Training length and the learning-rate schedule: task success of "
+                 "each checkpoint")
+    if len(recipe) > 1:
+        fig_headline(recipe, "fig_recipe.png", RECIPE_ORDER, "Changes to the 1M recipe: task success against the "
+                     "baseline, and the same recipe run again")
+    fig_schedules(length)
+    fig_by_task(base, length, ORDER, "fig_levers_by_task.png")
+    if len(recipe) > 1:
+        fig_by_task(base, recipe, RECIPE_ORDER, "fig_recipe_by_task.png")
     fig_selection([r for r in rows if "val_loss" in r])
 
 
@@ -205,75 +254,78 @@ def _plt():
     return plt
 
 
-TRAIN = {BASE["arm"]: BASE["train"], **{a[0]: a[3] for a in ARMS}}
-RUN_LINE = {  # the learning-rate schedule of each training run, as the headline's top panel names it
-    "nano_bc1": ("pilot run: schedule set for 3M samples", GREY, "-"),
-    "nano_ea_1M_cos": ("E(a): schedule set for 1M samples", INK, "-"),
-    "nano_ec_1M_winner": ("E(c): the same schedule as E(a)", "#0a9384", (0, (4, 3))),
-    "nano_eb_6M_cos": ("E(b): schedule set for 6M samples", "#c2410c", "-"),
-}
-X_NUDGE = {"1M, schedule not finished": -0.09, "E(c) 1st-place sampler": +0.09}  # three checkpoints share x = 1M
-SETUP = ("Policy: a 99M-parameter action head on a frozen 256M vision-language model, trained by imitation on 3,060 "
-         "human demos (388,443 frames) of 8 two-arm tasks.\nTest: the same 320 simulated scenes for every checkpoint "
-         "(8 tasks × 40 random object layouts); success = the task's official success flag.")
+# (training run, samples at the checkpoint, samples the run started from) per arm, for the schedule figure
+TRAIN = {BASE["arm"]: (BASE["train"][0], BASE["train"][1], 0),
+         **{a["arm"]: (a["train"][0], a["train"][1], a["offset"]) for a in ARMS}}
 
 
-def lr_curve(run):
+def lr_curve(run, offset=0):
     f = EVAL / f"{run}_metrics.jsonl"
     rows = [r for r in map(json.loads, open(f)) if "lr" in r] if f.exists() else []
-    return np.array([0] + [r["samples"] for r in rows]) / 1e6, np.array([0] + [r["lr"] for r in rows]) / 1e-4 * 100
+    x = np.array([0] + [r["samples"] for r in rows], float) + offset
+    y = np.array([0 if not offset else rows[0]["lr"] if rows else 0] + [r["lr"] for r in rows]) / 1e-4 * 100
+    return x / 1e6, y
 
 
 BIG = {"font.size": 15, "axes.titlesize": 17, "axes.labelsize": 15, "xtick.labelsize": 14, "ytick.labelsize": 14}
-# the headline names each checkpoint by what it is and how it differs from the baseline, in plain words
+# each headline names a checkpoint by what it is and how it differs from the baseline, in plain words
 BAR_LABEL = {
-    "1M, schedule not finished": "Pilot run, 1M samples\nlearning rate\nNOT yet decayed",
-    "E(a) 1M, full schedule": "E(a): THE BASELINE\n1M samples, learning\nrate decayed to its end",
-    "E(c) 1st-place sampler": "E(c), 1M samples\nbaseline recipe +\n1st-place data mix",
-    "3M, 3x the passes": "Pilot run, 3M samples\nlearning rate decayed\nto its end: 3× training",
-    "E(b) 6M, 6x the passes": "E(b), 6M samples\nlearning rate decayed\nto its end: 6× training",
+    "1M, schedule not finished": "Pilot run, 1M\nlearning rate\nNOT yet decayed",
+    "E(a) 1M, full schedule": "E(a): BASELINE\n1M, learning rate\ndecayed to its end",
+    "2.4M, cooldown from E(b)": "2.4M samples\nE(b) at 2M\n+ cooldown",
+    "3M, 3x the passes": "Pilot run, 3M\nlearning rate\ndecayed to its end",
+    "4.8M, cooldown from E(b)": "4.8M samples\nE(b) at 4M\n+ cooldown",
+    "E(b) 6M, 6x the passes": "E(b), 6M\nlearning rate\ndecayed to its end",
+    "E(a) again, new seed": "E(a) recipe\nagain,\nnew seed",
+    "E(a) again, same seed": "E(a) recipe\nagain,\nsame seed",
+    "EMA of weights": "E(a) recipe,\naverage of\nweights (EMA)",
+    "Peak lr 3e-5": "E(a) recipe,\npeak learning\nrate 3e-5",
+    "Weight decay 0.5": "E(a) recipe,\nweight\ndecay 0.5",
+    "E(c) 1st-place sampler": "E(a) recipe,\n1st-place\ndata mix",
 }
-ORDER = ["1M, schedule not finished", "E(a) 1M, full schedule", "E(c) 1st-place sampler", "3M, 3x the passes",
-         "E(b) 6M, 6x the passes"]
+ORDER = ["1M, schedule not finished", "E(a) 1M, full schedule", "2.4M, cooldown from E(b)", "3M, 3x the passes",
+         "4.8M, cooldown from E(b)", "E(b) 6M, 6x the passes"]
+RECIPE_ORDER = ["E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, same seed", "EMA of weights",
+                "Peak lr 3e-5", "Weight decay 0.5", "E(c) 1st-place sampler"]
 
 
-def fig_headline(rows):
+def fig_headline(rows, fname, order, title):
     """One column per checkpoint: success with its interval, and the change against E(a), same sign everywhere."""
     plt = _plt()
     plt.rcParams.update(BIG)
     by = {r["arm"]: r for r in rows}
-    arms = [a for a in ORDER if a in by]
+    arms = [a for a in order if a in by]
     ea = by[BASE["arm"]]
-    fig, ax = plt.subplots(figsize=(13, 7), dpi=130)
+    fig, ax = plt.subplots(figsize=(13, 7.2), dpi=130)
     for i, arm in enumerate(arms):
         r, c = by[arm], CKPT_COLOUR[arm]
-        ax.bar(i, r["success"] * 100, width=0.62, color=c, alpha=0.95 if arm == BASE["arm"] else 0.8)
+        ax.bar(i, r["success"] * 100, width=0.64, color=c, alpha=0.95 if arm == BASE["arm"] else 0.8)
         ax.plot([i, i], [r["success_lo"] * 100, r["success_hi"] * 100], color=INK, lw=1.8, alpha=0.55)
-        ax.text(i, 1.2, f"{r['success']:.1%}", ha="center", va="bottom", fontsize=18, fontweight="bold",
-                color="white" if arm != "E(c) 1st-place sampler" else INK)
+        ax.text(i, 1.2, f"{r['success']:.1%}", ha="center", va="bottom", fontsize=17 if len(arms) > 5 else 18,
+                fontweight="bold", color="white" if c in (INK, BLUE, PURPLE) else INK)
         if arm == BASE["arm"]:
             top = "baseline"
         else:
-            top = f"{r['d_success'] * 100:+.1f} vs baseline\n[{r['d_lo'] * 100:+.1f}, {r['d_hi'] * 100:+.1f}]"
+            top = f"{r['d_success'] * 100:+.1f} vs\nbaseline\n[{r['d_lo'] * 100:+.1f}, {r['d_hi'] * 100:+.1f}]"
             if r["d_lo"] < 0 < r["d_hi"]:
-                top += "\nwithin noise"
+                top += "\nwithin\nnoise"
             if r["n_common"] < ea["episodes"]:
                 top += f"\non its {r['n_common']} scenes\n(baseline {r['ref_success']:.1%} there)"
         y_txt = max(r["success_hi"] * 100, ea["success"] * 100 + 1.0) + 1.2  # never on top of the baseline line
-        ax.text(i, y_txt, top, ha="center", va="bottom", fontsize=15, color=INK,
-                fontweight="bold")
+        ax.text(i, y_txt, top, ha="center", va="bottom", fontsize=14, color=INK, fontweight="bold")
     ax.axhline(ea["success"] * 100, color=INK, lw=1.6, ls=(0, (5, 4)), zorder=0)
-    ax.set_xticks(range(len(arms)), [BAR_LABEL[a] for a in arms], fontsize=14)
+    ax.set_xticks(range(len(arms)), [BAR_LABEL[a] for a in arms], fontsize=13.5)
     ax.tick_params(axis="x", length=0)
     ax.set_xlim(-0.5, len(arms) - 0.5)
-    ax.set_ylim(0, 60)
+    ax.set_ylim(0, max(60, max(r["success_hi"] for r in rows) * 100 + 22))
     ax.set_ylabel("task success (%)")
-    ax.set_title("Task success of each trained checkpoint on the same 320 test scenes", loc="left", pad=52)
-    ax.text(0, 1.015, "8 two-arm tasks × 40 random layouts. Thin line: 95% interval. Dashed line: the baseline.\nAbove each "
-            "column: its change against the baseline, scene by scene, with its 95% interval.", transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
-    fig.savefig(OUT / "fig_headline.png", bbox_inches="tight", facecolor="white")
+    ax.set_title(title, loc="left", pad=52, fontsize=16.5)
+    ax.text(0, 1.015, "Same 320 simulated test scenes for every checkpoint (8 two-arm tasks × 40 random layouts). Thin "
+            "line: 95% interval.\nDashed line: the baseline. Above each column: its change against the baseline, "
+            "scene by scene, with its 95% interval.", transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
+    fig.savefig(OUT / fname, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    print("wrote", OUT / "fig_headline.png")
+    print("wrote", OUT / fname)
 
 
 def fig_schedules(rows):
@@ -281,59 +333,70 @@ def fig_schedules(rows):
     plt = _plt()
     plt.rcParams.update(BIG)
     by = {r["arm"]: r for r in rows}
-    fig, ax = plt.subplots(figsize=(13, 5.2), dpi=130)
+    fig, ax = plt.subplots(figsize=(13, 5.4), dpi=130)
+    line_colour = {"nano_bc1": GREY, "nano_ea_1M_cos": INK, "nano_eb_6M_cos": "#c2410c",
+                   "nano_eb_cool2M": PURPLE, "nano_eb_cool4M": PURPLE}
     curves = {}
-    for run in dict.fromkeys(TRAIN[a][0] for a in by):
-        if run == "nano_ec_1M_winner":
-            continue  # identical to E(a)'s schedule
-        x, y = lr_curve(run)
+    for arm in by:
+        run, n, off = TRAIN[arm]
+        if run in curves or run not in line_colour:
+            continue
+        x, y = lr_curve(run, off)
         curves[run] = (x, y)
-        ax.plot(x, y, color={"nano_bc1": GREY, "nano_ea_1M_cos": INK, "nano_eb_6M_cos": "#c2410c"}[run], lw=3)
-    line_label = {"nano_ea_1M_cos": ("1M schedule\n(E(a), E(c))", 0.12, 4),
+        ax.plot(x, y, color=line_colour[run], lw=3 if not off else 2.4, ls="-" if not off else (0, (4, 2)))
+    line_label = {"nano_ea_1M_cos": ("1M schedule\n(E(a))", 0.12, 4),
                   "nano_bc1": ("3M schedule\n(the pilot run)", 1.9, 50),
-                  "nano_eb_6M_cos": ("schedule for 6M samples (E(b))", 4.0, 70)}
+                  "nano_eb_6M_cos": ("6M schedule (E(b))", 3.6, 62),
+                  "nano_eb_cool2M": ("cooldown\nbranch", 2.42, 40),
+                  "nano_eb_cool4M": ("cooldown\nbranch", 4.82, 14)}
     for run, (txt, x, y) in line_label.items():
         if run in curves:
-            ax.text(x, y, txt, fontsize=14, color=INK, ha="left", va="bottom")
+            ax.text(x, y, txt, fontsize=13, color=INK, ha="left", va="bottom")
     marks = [("1M, schedule not finished", "pilot's checkpoint at 1M:\nlearning rate still 78% of peak", (40, 6)),
-             (BASE["arm"], "E(a), E(c) at 1M:\ndecayed to its end", (30, 34)),
-             ("3M, 3x the passes", "pilot at 3M:\ndecayed to its end", (-12, 44)),
-             ("E(b) 6M, 6x the passes", "E(b) at 6M:\ndecayed to its end", (-12, 44))]
+             (BASE["arm"], "E(a) at 1M:\ndecayed to its end", (30, 34)),
+             ("3M, 3x the passes", "pilot at 3M", (-12, 30)),
+             ("2.4M, cooldown from E(b)", "", (0, 0)), ("4.8M, cooldown from E(b)", "", (0, 0)),
+             ("E(b) 6M, 6x the passes", "E(b) at 6M", (-12, 30))]
     for arm, txt, off in marks:
         if arm not in by:
             continue
-        run, n = TRAIN[arm]
+        run, n, o = TRAIN[arm]
         x, y = curves[run]
-        yy = float(np.interp(n / 1e6, x, y))
-        ax.plot(n / 1e6, yy, "o", color=CKPT_COLOUR[arm], ms=14, mec="white", mew=2.5, zorder=5)
-        ax.annotate(txt, (n / 1e6, yy), xytext=off, textcoords="offset points", fontsize=14, color=INK,
-                    ha="left" if off[0] > 0 else "right", va="bottom",
-                    arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2))
-    ax.set_xlim(0, max(TRAIN[a][1] for a in by) / 1e6 + 0.2)
+        xx = (o + n) / 1e6
+        yy = float(np.interp(xx, x, y))
+        ax.plot(xx, yy, "o", color=CKPT_COLOUR[arm], ms=14, mec="white", mew=2.5, zorder=5)
+        if txt:
+            ax.annotate(txt, (xx, yy), xytext=off, textcoords="offset points", fontsize=14, color=INK,
+                        ha="left" if off[0] > 0 else "right", va="bottom",
+                        arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2))
+    ax.set_xlim(0, max((TRAIN[a][1] + TRAIN[a][2]) for a in by) / 1e6 + 0.25)
     ax.set_ylim(0, 112)
     ax.set_yticks([0, 25, 50, 75, 100])
     ax.set_ylabel("learning rate (% of peak)")
     ax.set_xlabel("training samples seen (millions; 1M = 2.6 passes over the training frames)")
-    ax.set_title("Two learning-rate schedules, and where each checkpoint was taken", loc="left")
+    ax.set_title("The learning-rate schedules, and where each checkpoint was taken (dots)", loc="left")
     fig.savefig(OUT / "fig_schedules.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / "fig_schedules.png")
 
 
-COLHEAD = {"1M, schedule not finished": "Pilot at 1M\nlearning rate\nnot decayed", "E(a) 1M, full schedule": "E(a)\nbaseline",
-           "E(c) 1st-place sampler": "E(c)\n1st-place data", "3M, 3x the passes": "Pilot at 3M\n3× training",
-           "E(b) 6M, 6x the passes": "E(b) at 6M\n6× training"}
+COLHEAD = {"1M, schedule not finished": "Pilot 1M\nlr not\ndecayed", "E(a) 1M, full schedule": "E(a)\nbaseline\n1M",
+           "2.4M, cooldown from E(b)": "2.4M\n(cool-\ndown)", "3M, 3x the passes": "Pilot\n3M",
+           "4.8M, cooldown from E(b)": "4.8M\n(cool-\ndown)", "E(b) 6M, 6x the passes": "E(b)\n6M",
+           "E(a) again, new seed": "E(a)\nagain,\nnew seed", "E(a) again, same seed": "E(a)\nagain,\nsame seed",
+           "EMA of weights": "EMA of\nweights", "Peak lr 3e-5": "peak lr\n3e-5", "Weight decay 0.5": "weight\ndecay\n0.5",
+           "E(c) 1st-place sampler": "E(c)\n1st-place\ndata"}
 
 
-def fig_by_task(by_task, base, rows):
+def fig_by_task(base, rows, order, fname):
     """Success on each task for each checkpoint, as a table of numbers shaded by value."""
     plt = _plt()
     plt.rcParams.update(BIG)
     loaded = {BASE["arm"]: base}
     for r in rows:
-        if r["arm"] in COLHEAD and r["arm"] != BASE["arm"] and r["lever"] != "noise":
+        if r["arm"] != BASE["arm"]:
             loaded[r["arm"]] = load(r["run"])
-    cols = [a for a in ORDER if a in loaded]
+    cols = [a for a in order if a in loaded]
     M = np.zeros((len(FAMILIES) + 1, len(cols)))
     N = np.zeros_like(M, dtype=int)
     for j, arm in enumerate(cols):
@@ -342,21 +405,21 @@ def fig_by_task(by_task, base, rows):
             eps = [e for (fam, _), e in E.items() if fam == f]
             M[i, j], N[i, j] = 100 * np.mean([e["success"] for e in eps]), len(eps)
         M[-1, j], N[-1, j] = 100 * np.mean([e["success"] for e in E.values()]), len(E)
-    fig, ax = plt.subplots(figsize=(11, 10.5), dpi=130)
+    fig, ax = plt.subplots(figsize=(4.5 + 1.45 * len(cols), 10.5), dpi=130)
     cmap = plt.get_cmap("Blues")
     for i in range(M.shape[0]):
         for j in range(M.shape[1]):
             v = M[i, j]
             y = i + (0.35 if i == M.shape[0] - 1 else 0)  # the "all tasks" row sits apart
             ax.add_patch(plt.Rectangle((j, y), 0.96, 0.92, color=cmap(0.08 + 0.8 * min(v, 60) / 60)))
-            ax.text(j + 0.48, y + 0.46, f"{v:.1f}".removesuffix(".0") + "%", ha="center", va="center", fontsize=17,
+            ax.text(j + 0.48, y + 0.46, f"{v:.1f}".removesuffix(".0") + "%", ha="center", va="center",
+                    fontsize=16 if len(cols) > 5 else 17,
                     fontweight="bold" if i == M.shape[0] - 1 else "normal", color="white" if v > 38 else INK)
     bi, bj = FAMILIES.index("CubeHandover"), cols.index(BASE["arm"])
     ax.add_patch(plt.Rectangle((bj, bi), 0.96, 0.92, fill=False, ec=INK, lw=4))
     ax.set_xlim(-0.05, len(cols) + 0.05)
     ax.set_ylim(M.shape[0] + 0.4, -0.1)
-    ax.set_xticks(np.arange(len(cols)) + 0.48, [COLHEAD[a] + f"\n({N[-1, j]} scenes)" for j, a in enumerate(cols)],
-                  fontsize=14)
+    ax.set_xticks(np.arange(len(cols)) + 0.48, [COLHEAD[a] for a in cols], fontsize=13.5)
     ax.xaxis.tick_top()
     ax.set_yticks(list(np.arange(len(FAMILIES)) + 0.46) + [len(FAMILIES) + 0.81],
                   [f"{SHORT.get(f, f)}\n{WHAT[f]}" for f in FAMILIES] + ["All 8 tasks"], fontsize=14)
@@ -370,9 +433,9 @@ def fig_by_task(by_task, base, rows):
             f"anything. Black box: the baseline solves {M[bi, bj] * 0.4:.0f} of 40 CubeHandover scenes;\nthe other "
             f"checkpoints solve {min(others):g}-{max(others):g}%.", transform=ax.transAxes, fontsize=14, color=INK,
             va="top")
-    fig.savefig(OUT / "fig_levers_by_task.png", bbox_inches="tight", facecolor="white")
+    fig.savefig(OUT / fname, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    print("wrote", OUT / "fig_levers_by_task.png")
+    print("wrote", OUT / fname)
 
 
 def fig_selection(rows):
