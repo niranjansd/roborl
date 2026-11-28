@@ -246,6 +246,19 @@ def main():
     p.add_argument("--lr-min", type=float, default=2.5e-6)
     p.add_argument("--warmup", type=int, default=1000, help="linear warm-up steps")
     p.add_argument("--clip", type=float, default=10.0)
+    p.add_argument("--weight-decay", type=float, default=0.0,
+                   help="AdamW decoupled weight decay (default 0, as SmolVLA-style runs so far); its averaging timescale "
+                        "is 1/(lr x wd) steps")
+    p.add_argument("--ema", type=float, default=0.0,
+                   help="keep an exponential moving average of the expert weights with this decay (e.g. 0.999 = ~1k "
+                        "steps); every checkpoint is also saved as <ckpt>_ema/ and held-out metrics are logged for it "
+                        "(prefixed ema_); 0 = off")
+    p.add_argument("--schedule", choices=("cosine", "cooldown"), default="cosine",
+                   help="cosine: warm-up, then cosine from --lr to --lr-min over the run. cooldown: warm-up to --lr, "
+                        "then 1-sqrt decay to --lr-min (Hagele et al. 2024), for branching a cooldown off a checkpoint")
+    p.add_argument("--init-from", default="",
+                   help="start the expert from this checkpoint dir (local path or s3://.../ckpt_XXXXk/); weights only, "
+                        "so AdamW's moments restart: keep a short --warmup")
     p.add_argument("--ckpt-at", default="0.5e6,1e6,2e6", help="extra checkpoints at these sample counts")
     p.add_argument("--eval-every", type=float, default=2.5e5, help="samples between held-out evaluations")
     p.add_argument("--val-frames", type=int, default=2048)
@@ -308,14 +321,41 @@ def main():
     model.expert.cuda().train()
     params = [q for q in model.expert.parameters() if q.requires_grad]
     n_params = sum(q.numel() for q in params)
-    opt = torch.optim.AdamW(params, lr=a.lr, betas=(0.9, 0.95), weight_decay=0.0, fused=True)
+    if a.init_from:
+        src = a.init_from.rstrip("/")
+        if src.startswith("s3://"):
+            b_, k_ = src[5:].split("/", 1)
+            local = Path(tempfile.mkdtemp(prefix="vla_init_")) / "expert.pt"
+            boto3.client("s3").download_file(b_, f"{k_}/expert.pt", str(local))
+        else:
+            local = Path(src) / "expert.pt"
+        model.expert.load_state_dict(torch.load(local, map_location="cuda"), strict=True)
+        log(f"expert initialised from {a.init_from}")
+    opt = torch.optim.AdamW(params, lr=a.lr, betas=(0.9, 0.95), weight_decay=a.weight_decay, fused=True)
     steps = int(math.ceil(a.samples / a.batch))
 
-    def lr_at(step):  # linear warm-up, then cosine decay to lr_min (SmolVLA's schedule)
+    def lr_at(step):  # linear warm-up, then cosine (SmolVLA's schedule) or 1-sqrt cooldown to lr_min
         if step < a.warmup:
             return a.lr * (step + 1) / a.warmup
-        f = (step - a.warmup) / max(1, steps - a.warmup)
-        return a.lr_min + 0.5 * (a.lr - a.lr_min) * (1 + math.cos(math.pi * min(1.0, f)))
+        f = min(1.0, (step - a.warmup) / max(1, steps - a.warmup))
+        if a.schedule == "cooldown":
+            return a.lr_min + (a.lr - a.lr_min) * (1 - math.sqrt(f))
+        return a.lr_min + 0.5 * (a.lr - a.lr_min) * (1 + math.cos(math.pi * f))
+
+    # EMA of the trainable weights (fp32), with the usual warm-up of the decay so early weights do not linger
+    ema_w = [q.detach().clone().float() for q in params] if a.ema else None
+
+    class swapped_in_ema:  # temporarily put the EMA weights into the model (evaluation, saving)
+        def __enter__(self):
+            self.raw = [q.detach().clone() for q in params]
+            with torch.no_grad():
+                for q, e in zip(params, ema_w):
+                    q.copy_(e)
+
+        def __exit__(self, *exc):
+            with torch.no_grad():
+                for q, r in zip(params, self.raw):
+                    q.copy_(r)
 
     ckpt_steps = {int(float(x) / a.batch) for x in a.ckpt_at.split(",") if x} | {steps}
     eval_steps = max(1, int(a.eval_every / a.batch))
@@ -338,11 +378,12 @@ def main():
         if s3:
             s3.upload_file(str(path), bucket, f"{run_prefix}/{key}")
 
-    def save(step):
-        d = out / f"ckpt_{step * a.batch // 1000:06d}k"
+    def save(step, suffix=""):
+        d = out / f"ckpt_{step * a.batch // 1000:06d}k{suffix}"
         d.mkdir(exist_ok=True)
         torch.save({k: v.detach().cpu() for k, v in model.expert.state_dict().items()}, d / "expert.pt")
-        (d / "config.json").write_text(json.dumps(dict(run_info, step=step, samples=step * a.batch), indent=1))
+        (d / "config.json").write_text(json.dumps(dict(run_info, step=step, samples=step * a.batch,
+                                                       weights="ema" if suffix else "raw"), indent=1))
         for f in d.iterdir():
             upload(f, f"{d.name}/{f.name}")
         upload(out / "metrics.jsonl", "metrics.jsonl")
@@ -363,6 +404,10 @@ def main():
         gn = torch.nn.utils.clip_grad_norm_(params, a.clip)  # read only when logged (no per-step sync)
         opt.step()
         opt.zero_grad(set_to_none=True)
+        if ema_w is not None:
+            d = min(a.ema, (1 + step) / (10 + step))
+            torch._foreach_mul_(ema_w, d)
+            torch._foreach_add_(ema_w, [q.detach().float() for q in params], alpha=1 - d)
         seen += a.batch
         lv = float(loss.detach()) if step % 25 == 0 or a.smoke else None
         if lv is not None:
@@ -373,9 +418,17 @@ def main():
                         samples_per_s=(seen - s_last) / (now - t_last), hours=(now - t0) / 3600))
             t_last, s_last = now, seen
         if step % eval_steps == 0 or step == steps:
-            record(dict(step=step, samples=seen, **evaluate(model, demos, val, a.batch)))
+            row = dict(step=step, samples=seen, **evaluate(model, demos, val, a.batch))
+            if ema_w is not None:
+                with swapped_in_ema():
+                    row.update({f"ema_{k}": v for k, v in evaluate(model, demos, val, a.batch).items()})
+                model.expert.train()
+            record(row)
         if step in ckpt_steps:
             save(step)
+            if ema_w is not None:
+                with swapped_in_ema():
+                    save(step, "_ema")
     log(f"DONE {steps} steps, {seen / 1e6:.2f}M samples in {(time.time() - t0) / 3600:.2f} h; "
         f"peak GPU {torch.cuda.max_memory_allocated() / 1e9:.2f} GB")
     if a.smoke:
