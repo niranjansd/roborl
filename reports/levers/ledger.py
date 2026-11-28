@@ -259,7 +259,8 @@ def fig_headline(rows):
                 top += "\nwithin noise"
             if r["n_common"] < ea["episodes"]:
                 top += f"\non its {r['n_common']} scenes\n(baseline {r['ref_success']:.1%} there)"
-        ax.text(i, r["success_hi"] * 100 + 1.2, top, ha="center", va="bottom", fontsize=15, color=INK,
+        y_txt = max(r["success_hi"] * 100, ea["success"] * 100 + 1.0) + 1.2  # never on top of the baseline line
+        ax.text(i, y_txt, top, ha="center", va="bottom", fontsize=15, color=INK,
                 fontweight="bold")
     ax.axhline(ea["success"] * 100, color=INK, lw=1.6, ls=(0, (5, 4)), zorder=0)
     ax.set_xticks(range(len(arms)), [BAR_LABEL[a] for a in arms], fontsize=14)
@@ -363,9 +364,12 @@ def fig_by_task(by_task, base, rows):
     for sp in ax.spines.values():
         sp.set_visible(False)
     ax.set_title("Success on each task (%), per checkpoint", loc="left", pad=16, fontsize=17)
-    ax.text(0, -0.03, "40 test scenes per task (20 for a 160-scene checkpoint): two cells must differ by\n~20 points "
-            "before it means anything. Black box: the baseline solves 1 of 40\nCubeHandover scenes; every other "
-            "checkpoint solves 22-30%.", transform=ax.transAxes, fontsize=14, color=INK, va="top")
+    others = [M[bi, j] for j in range(len(cols)) if j != bj]
+    partial = " (20 for a 160-scene checkpoint)" if N[-1].min() < N[-1].max() else ""
+    ax.text(0, -0.03, f"40 test scenes per task{partial}: two cells must differ by ~20 points\nbefore it means "
+            f"anything. Black box: the baseline solves {M[bi, bj] * 0.4:.0f} of 40 CubeHandover scenes;\nthe other "
+            f"checkpoints solve {min(others):g}-{max(others):g}%.", transform=ax.transAxes, fontsize=14, color=INK,
+            va="top")
     fig.savefig(OUT / "fig_levers_by_task.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / "fig_levers_by_task.png")

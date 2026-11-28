@@ -1,0 +1,117 @@
+"""Figures for tab "Learning-rate schedules" (CPU, system python3 -I).
+
+    python3 -I make_lr_figs.py      # needs ~/data/learnrl/vla_eval/<run>_metrics.jsonl (ledger.py syncs them) and a
+                                    # fresh copy of E(b)'s log at ~/data/learnrl/reports/lrsched/eb_metrics.jsonl
+
+fig_lr_ours.png    held-out hand-position error vs training samples for the three cosine runs (1M, 3M, 6M schedules):
+                   at equal samples, the run whose learning rate has decayed further has the lower error
+fig_lr_shapes.png  the schedule shapes the literature compares, drawn for a 1M-sample run
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+
+EVAL = Path.home() / "data/learnrl/vla_eval"
+OUT = Path.home() / "data/learnrl/reports/lrsched"
+INK, GREY = "#1f2328", "#8a919c"
+RUNS = [("pilot run: schedule set for 3M", EVAL / "nano_bc1_metrics.jsonl", GREY, 3.0),
+        ("E(a): schedule set for 1M", EVAL / "nano_ea_1M_cos_metrics.jsonl", INK, 1.0),
+        ("E(b): schedule set for 6M (log so far)", OUT / "eb_metrics.jsonl", "#c2410c", 6.0)]
+
+
+def plt_():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcParams.update({"font.size": 15, "axes.titlesize": 17, "axes.spines.top": False, "axes.spines.right": False,
+                         "axes.edgecolor": GREY, "xtick.color": INK, "ytick.color": INK})
+    return plt
+
+
+def rows(f):
+    r = [json.loads(x) for x in open(f)]
+    v = {}
+    for x in r:
+        if "val_loss" in x:
+            v[x["samples"]] = x  # the last row at a sample count wins (the end-of-run duplicate)
+    t = [x for x in r if "lr" in x]
+    return sorted(v.values(), key=lambda x: x["samples"]), t
+
+
+def at(f, samples):
+    v, t = rows(f)
+    r = min(v, key=lambda x: abs(x["samples"] - samples))
+    lr = np.interp(r["samples"], [x["samples"] for x in t], [x["lr"] for x in t]) / 1e-4
+    return r["pos_err_mm_step8"], lr
+
+
+def fig_ours():
+    """Held-out error at equal training, grouped by sample count, one bar per run, labelled with its learning rate."""
+    plt = plt_()
+    fig, ax = plt.subplots(figsize=(13, 6), dpi=130)
+    groups = [(1e6, [RUNS[1], RUNS[0], RUNS[2]]), (3e6, [RUNS[0], RUNS[2]])]
+    xt, xl = [], []
+    x0 = 0
+    for samples, runs in groups:
+        for k, (label, f, c, _) in enumerate(runs):
+            err, lr = at(f, samples)
+            x = x0 + k
+            # dots, not bars: the axis does not start at zero, and a truncated bar would exaggerate the gap
+            ax.plot(x, err, "o", color=c, ms=24, mec="white", mew=2.5, zorder=5)
+            ax.text(x, err + 0.45, f"{err:.1f} mm", ha="center", va="bottom", fontsize=16, fontweight="bold",
+                    color=INK)
+            xt.append(x)
+            xl.append(f"{label.split(':')[0]}\nlearning rate\nat {lr:.0%} of peak")
+        ax.text(x0 + (len(runs) - 1) / 2, 48.3, f"after {samples / 1e6:.0f}M samples", ha="center", fontsize=16,
+                color=INK)
+        x0 += len(runs) + 0.8
+    ax.set_xticks(xt, xl, fontsize=13)
+    ax.tick_params(axis="x", length=0)
+    ax.set_ylim(39, 49.5)
+    ax.grid(axis="y", color="#e6e8eb", lw=1)
+    ax.set_axisbelow(True)
+    ax.set_ylabel("held-out hand-position error\nat the 8th action (mm, lower = better)")
+    ax.set_title("Our runs: at equal training, the decayed learning rate gives the lower error", loc="left", pad=40)
+    ax.text(0, 1.02, "One recipe, three cosine schedules: E(a) set for 1M samples, the pilot run for 3M, E(b) for 6M. "
+            "Error measured\non 19,655 frames from held-out demos.", transform=ax.transAxes, fontsize=13, color=INK,
+            va="bottom")
+    fig.savefig(OUT / "fig_lr_ours.png", bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("wrote", OUT / "fig_lr_ours.png")
+
+
+def fig_shapes():
+    plt = plt_()
+    n, warm = 1.0, 0.064  # 1M samples; 1,000 steps of 64 = 64k samples of warm-up
+    x = np.linspace(0, n, 800)
+    lin_warm = np.clip(x / warm, 0, 1)
+    f = np.clip((x - warm) / (n - warm), 0, 1)
+    shapes = [
+        ("cosine to 2.5% (ours now)", INK, "-", lin_warm * (0.025 + 0.975 * 0.5 * (1 + np.cos(np.pi * f)))),
+        ("linear to zero", "#2a6fdb", "-", lin_warm * (1 - f)),
+        ("warmup-stable-decay: constant, then a 20% cooldown to zero", "#c2410c", "-",
+         lin_warm * np.where(x < 0.8 * n, 1.0, 1 - (x - 0.8 * n) / (0.2 * n))),
+    ]
+    fig, ax = plt.subplots(figsize=(13, 5.5), dpi=130)
+    for label, c, ls, y in shapes:
+        ax.plot(x, y * 100, color=c, ls=ls, lw=3)
+    ax.annotate("cosine to 2.5% (ours now)", (0.45, 66), xytext=(0.12, 30), fontsize=14, color=INK,
+                arrowprops=dict(arrowstyle="-", color=INK, lw=1.2))
+    ax.text(0.46, 47, "linear to zero", fontsize=14, color="#2a6fdb", ha="left", rotation=-28)
+    ax.text(0.52, 103.5, "warmup-stable-decay: constant, then a 20% cooldown to zero", fontsize=14, color="#c2410c",
+            ha="center")
+    ax.set_xlim(0, 1.02)
+    ax.set_ylim(0, 112)
+    ax.set_yticks([0, 25, 50, 75, 100])
+    ax.set_xlabel("fraction of the run")
+    ax.set_ylabel("learning rate (% of peak)")
+    ax.set_title("Schedule shapes the literature compares, for one run", loc="left")
+    fig.savefig(OUT / "fig_lr_shapes.png", bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("wrote", OUT / "fig_lr_shapes.png")
+
+
+if __name__ == "__main__":
+    fig_ours()
+    fig_shapes()
