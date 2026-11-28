@@ -90,21 +90,22 @@ def main():
         a1.plot([x, x], [lo * 100, hi * 100], color=c, lw=2, alpha=0.45)
         a1.plot(x, ev["success"] * 100, mk, color=c, ms=10, mec="white", mew=2, zorder=5)
         if ev["arm"] == "actor":
-            a1.text(x + 40, ev["success"] * 100 + 3, f"{ev['success']:.0%}", fontsize=12, color=INK,
+            a1.text(x + 40, ev["success"] * 100 + 3, f"{ev['success'] * 100:g}%", fontsize=12, color=INK,
                     ha="left", va="bottom", fontweight="bold", zorder=6,
                     bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.9))
     b0 = base_evals[0]["success"]
     a1.text(-50, b0 * 100, f"{b0:.1%}", ha="right", va="center", fontsize=12, color=INK, fontweight="bold")
     if len(base_evals) > 1:
         bl = base_evals[-1]
-        a1.text(bl["train_done"] + 85, bl["success"] * 100, f"{bl['success']:.0%}\n(re-run)", ha="left",
+        a1.text(bl["train_done"] + 85, bl["success"] * 100, f"{bl['success'] * 100:g}%\n(re-run)", ha="left",
                 va="center", fontsize=11.5, color=INK, fontweight="bold")
     base_txt = " and ".join(f"{ev['success']:.1%}".replace(".0%", "%") for ev in base_evals)
     a1.plot([], [], "s", color=BASE, ms=9,
-            label=f"test, 40 fixed scenes: imitation policy alone, random noise ({base_txt}; start and end)")
+            label=f"test, 40 fixed scenes: imitation policy alone, random noise ({base_txt}; at the start and the end)")
     if zero_ev:
         a1.plot([], [], "^", color=BASE, ms=9,
-                label=f"test, 40 fixed scenes: imitation policy alone, noise set to zero ({zero_ev['success']:.0%})")
+                label=f"test, 40 fixed scenes: imitation policy alone, noise set to zero ({zero_ev['success'] * 100:g}%; "
+                      "measured at 0, drawn just right)")
     a1.plot([], [], "o", color=ACTOR, ms=9,
             label="test, 40 fixed scenes: imitation policy with the actor's chosen noise (no exploration)")
     a1.plot([], [], color=GREY, lw=2, alpha=0.6, label="vertical bars: 95% interval (Wilson, 40 scenes)")

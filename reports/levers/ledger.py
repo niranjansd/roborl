@@ -67,7 +67,7 @@ NAME = {"E(a) 1M, full schedule": "E(a), the baseline: 1M samples, schedule ends
         "3M, 3x the passes": "pilot run at 3M samples (end of its schedule)",
         "E(b) 6M, 6x the passes": "E(b): 6M samples, schedule ends at 6M",
         "E(c) 1st-place sampler": "E(c): as E(a), with the 1st-place solution's data sampling"}
-SHORTNAME = {"E(a) 1M, full schedule": "E(a) baseline, 1M", "1M, schedule not finished": "pilot at 1M (lr not annealed)",
+SHORTNAME = {"E(a) 1M, full schedule": "E(a) baseline, 1M", "1M, schedule not finished": "pilot at 1M (lr still 78% of peak)",
              "3M, 3x the passes": "pilot at 3M", "E(b) 6M, 6x the passes": "E(b) 6M",
              "E(c) 1st-place sampler": "E(c) 1M, 1st-place data mix"}
 # one colour per checkpoint, the same in every figure (validated with the dataviz skill's validate_palette.js)
@@ -238,7 +238,9 @@ def fig_headline(rows):
     for arm, r in by.items():
         run, n = TRAIN[arm]
         x, y = lr_curve(run)
-        a1.plot(n / 1e6, np.interp(n / 1e6, x, y), "o", color=CKPT_COLOUR[arm], ms=10, mec="white", mew=2, zorder=5)
+        big = arm == BASE["arm"]  # E(c) sits on the same spot: draw E(a) larger underneath
+        a1.plot(n / 1e6, np.interp(n / 1e6, x, y), "o", color=CKPT_COLOUR[arm], ms=15 if big else 9, mec="white",
+                mew=2, zorder=4 if big else 5)
     a1.annotate("pilot's 1M checkpoint: learning\nrate still 78% of peak", (1.0, 78),
                 xytext=(1.2, 98), fontsize=12, color=INK, va="top",
                 arrowprops=dict(arrowstyle="-|>", color=GREY, lw=1.4))
@@ -250,7 +252,8 @@ def fig_headline(rows):
     a1.set_ylabel("learning rate\n(% of peak, 1e-4)")
     a1.legend(loc="upper right", frameon=False, fontsize=12)
     a1.set_title("A · The learning-rate schedule each run followed: a short warm-up, then a cosine decay that reaches "
-                 "its floor\n     at the run's last sample. Dots: the checkpoints scored below.", loc="left", fontsize=13)
+                 "its floor\n     at the run's last sample. Dots: the checkpoints scored in B, in the same colours.", loc="left",
+                 fontsize=13)
     # B. success of each checkpoint
     ea = by[BASE["arm"]]
     a2.axhline(ea["success"] * 100, color=GREY, lw=1.3, ls=(0, (5, 4)), zorder=0)
@@ -291,9 +294,11 @@ def fig_headline(rows):
 
     mid = by.get("1M, schedule not finished")
     if mid:  # the arm is "mid minus E(a)"; the arrow runs from mid to E(a), so the sign flips
+        note = (f"\non the {mid['n_common']} scenes\nboth played (E(a):\n{mid['ref_success']:.1%} there)"
+                if mid["n_common"] < ea["episodes"] else "")
         delta("1M, schedule not finished", BASE["arm"],
               f"finishing the schedule\n(same samples,\nsame order):\n{-mid['d_success'] * 100:+.1f} points "
-              f"[{-mid['d_hi'] * 100:+.1f}, {-mid['d_lo'] * 100:+.1f}]", (0.43, 18.5))
+              f"[{-mid['d_hi'] * 100:+.1f}, {-mid['d_lo'] * 100:+.1f}]" + note, (0.43, 16.5 if note else 18.5))
     p3 = by.get("3M, 3x the passes")
     if p3:
         delta(BASE["arm"], "3M, 3x the passes",
@@ -304,7 +309,8 @@ def fig_headline(rows):
     a2.set_ylabel("task success on the test scenes (%)")
     a2.set_xlabel("training samples seen, millions  (1M samples = 2.6 passes over the 388,443 training frames)")
     a2.set_title("B · Task success of each checkpoint (vertical line: 95% interval). Bold: change between two "
-                 "checkpoints,\n     paired on the scenes both played, with its 95% interval.", loc="left", fontsize=13)
+                 "checkpoints,\n     paired on the scenes both played, with its 95% interval. The three 1M checkpoints "
+                 "are spread sideways\n     so they do not overlap.", loc="left", fontsize=13)
     fig.suptitle("Small robot policy: how long it trained and how its learning rate was scheduled, against task success",
                  x=0.01, y=0.995, ha="left", fontsize=15, fontweight="bold")
     fig.text(0.01, 0.955, SETUP, ha="left", va="top", fontsize=12, color=INK)
@@ -345,12 +351,11 @@ def fig_by_task(by_task, base, rows):
         ax.axhline(i + 0.5, color="#e6e8eb", lw=1)
     ax.set_yticks(np.arange(len(FAMILIES))[::-1], [f"{SHORT.get(f, f)}\n{WHAT[f]}" for f in FAMILIES], fontsize=12)
     ax.set_ylim(-0.6, len(FAMILIES) - 0.4)
-    ax.set_xlim(0, 100)
+    ax.set_xlim(-2, 100)
     ax.set_xlabel("success on that task (%): one dot per checkpoint, line = 95% interval "
                   "(40 test scenes per task, 20 for a 160-scene run)")
-    ax.set_title("Success on each of the 8 tasks, for each trained checkpoint, on the same test scenes\n"
-                 "With 40 scenes per task, a difference under ~20 points is within noise; the overall numbers pool "
-                 "all 320 scenes.", loc="left", fontsize=13)
+    ax.set_title("Success on each of the 8 tasks, for each trained checkpoint (number of test scenes in the legend)\n"
+                 "With 40 scenes per task, a difference under ~20 points is within noise.", loc="left", fontsize=13)
     ax.legend(loc="upper center", bbox_to_anchor=(0.45, -0.075), ncol=1, frameon=False, fontsize=12)
     fig.tight_layout()
     fig.savefig(OUT / "fig_levers_by_task.png", bbox_inches="tight", facecolor="white")
@@ -364,10 +369,10 @@ def fig_selection(rows):
         return
     plt = _plt()
     fig, axes = plt.subplots(1, 2, figsize=(13, 6.4), dpi=130, sharey=True)
-    panels = ((axes[0], "val_loss", "held-out flow-matching loss\n(the training objective)",
-               "the training loss does not track success"),
-              (axes[1], "pos_err_mm_step8", "held-out hand-position error of a sampled\naction chunk at its 8th step (mm)",
-               "position error ranks them in success order"))
+    panels = ((axes[0], "val_loss", "held-out flow-matching loss\n(the training objective, on held-out frames)",
+               "held-out flow-matching loss does not track success"),
+              (axes[1], "pos_err_mm_step8", "held-out hand-position error of a generated chunk\nat its 8th action, mm "
+               "(mean of both hands)", "held-out position error ranks them in success order"))
     for ax, key, label, title in panels:
         for r in rows:
             c = CKPT_COLOUR.get(r["arm"], INK)
