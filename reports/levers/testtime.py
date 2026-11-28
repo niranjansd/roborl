@@ -103,8 +103,10 @@ def fig(rows):
     fig_.suptitle(TITLE(arms), x=0.01, ha="left", fontsize=17, fontweight="bold", y=1.0)
     fig_.text(0.01, 0.955, f"E(b) (trained on 6M samples) scored again with one run-time setting changed, on the same "
               f"{n} test scenes. Dot and line: change\nand its 95% interval. Shaded box: the range predicted before "
-              f"the runs. Right: success with the setting.", fontsize=14, color=INK, va="top")
-    fig_.subplots_adjust(left=0.27, right=0.74, top=0.84, bottom=0.12)
+              f"the runs. Right: success with the setting. Beyond noise = the interval\nexcludes 0; with seven "
+              f"settings tried, one such gain is ~16% likely by luck alone, so a gain counts only once it repeats on "
+              f"new scenes.", fontsize=14, color=INK, va="top")
+    fig_.subplots_adjust(left=0.27, right=0.74, top=0.82, bottom=0.12)
     fig_.savefig(OUT / "fig_testtime.png", bbox_inches="tight")
     plt.close(fig_)
     print("wrote", OUT / "fig_testtime.png")
@@ -117,6 +119,11 @@ def TITLE(arms):  # noqa: N802
     if not up and not down:
         return f"None of the {len(arms)} run-time settings moves E(b)'s success beyond scoring noise"
     words = {0: "none", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}
+    if up == 1 and not down:
+        r = next(r for r in arms if r["d_lo"] > 0)
+        name = r["label"].split("\n")[0]
+        return (f"Of {words[len(arms)]} run-time settings, only {name[0].lower() + name[1:]} lifts E(b)'s success "
+                f"beyond scoring noise")
     return (f"Of {words[len(arms)]} run-time settings on E(b), {words[up]} raise{'s' if up == 1 else ''} success and "
             f"{words[down]} lower{'s' if down == 1 else ''} it beyond scoring noise")
 
