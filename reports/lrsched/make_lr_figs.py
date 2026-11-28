@@ -112,6 +112,46 @@ def fig_shapes():
     print("wrote", OUT / "fig_lr_shapes.png")
 
 
+# peak lr and batch size as each source states them (see tab "Learning-rate schedules" for the references)
+PEAKS = [("1st-place RoboEval solution (pi0.5)", 1.36e-4, 2816, "#c2410c"),
+         ("openpi pi0 / pi0.5 fine-tune default", 2.5e-5, 32, "#c2410c"),
+         ("openpi pi0.5 LIBERO fine-tune", 5e-5, 256, "#c2410c"),
+         ("ACT (ALOHA)", 1e-5, 8, GREY),
+         ("GR00T N1 post-training", 1e-4, 128, GREY),
+         ("Diffusion Policy", 1e-4, 64, GREY),
+         ("SmolVLA (simulation fine-tune)", 1e-4, 64, GREY),
+         ("ours (copied from SmolVLA)", 1e-4, 64, INK),
+         ("Octo fine-tune", 3e-4, 256, GREY)]
+
+
+def fig_peaks():
+    """Peak learning rates, rescaled to our batch of 64 with the square-root rule for Adam (lr ~ sqrt(batch))."""
+    plt = plt_()
+    fig, ax = plt.subplots(figsize=(10, 6.4), dpi=130)
+    rows_ = sorted(PEAKS, key=lambda r: r[1] * (64 / r[2]) ** 0.5)
+    for i, (name, lr, b, c) in enumerate(rows_):
+        v = lr * (64 / b) ** 0.5
+        ax.plot(v, i, "o", color=c, ms=15, mec="white", mew=2, zorder=5)
+        ax.text(v * 1.12, i, f"{v:.1e}".replace("e-0", "e-"), va="center", fontsize=14, color=INK)
+    ax.set_xscale("log")
+    ax.set_xlim(8e-6, 3e-4)
+    ax.set_yticks(range(len(rows_)), [f"{r[0]}\nbatch {r[2]:,}" for r in rows_], fontsize=13)
+    ax.tick_params(axis="y", length=0)
+    ax.set_xticks([1e-5, 3e-5, 1e-4, 3e-4], ["1e-5", "3e-5", "1e-4", "3e-4"])
+    ax.grid(axis="x", color="#e6e8eb", lw=1)
+    ax.set_axisbelow(True)
+    ax.set_xlabel("peak learning rate, rescaled to batch 64 (log scale)")
+    ax.set_title("Peak learning rates in robot policies, at our batch size", loc="left", pad=62)
+    ax.text(0, 1.02, "Rescaled with the square-root rule for Adam, lr × sqrt(64 / batch): a heuristic.\nOrange: the "
+            "pi0 family, which fine-tunes pretrained weights, including the\n1st-place solution. Grey: other robot "
+            "policies. Black: ours (expert trained from scratch).",
+            transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
+    fig.savefig(OUT / "fig_lr_peaks.png", bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("wrote", OUT / "fig_lr_peaks.png")
+
+
 if __name__ == "__main__":
     fig_ours()
     fig_shapes()
+    fig_peaks()
