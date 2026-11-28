@@ -62,7 +62,7 @@ def fig_ours():
             ax.text(x, err + 0.45, f"{err:.1f} mm", ha="center", va="bottom", fontsize=16, fontweight="bold",
                     color=INK)
             xt.append(x)
-            xl.append(f"{label.split(':')[0]}\nlearning rate\nat {lr:.0%} of peak")
+            xl.append(f"{label.split(':')[0]}\nlearning rate\nat {lr:.1%} of peak".replace(".0%", "%"))
         ax.text(x0 + (len(runs) - 1) / 2, 48.3, f"after {samples / 1e6:.0f}M samples", ha="center", fontsize=16,
                 color=INK)
         x0 += len(runs) + 0.8
@@ -96,7 +96,7 @@ def fig_shapes():
     fig, ax = plt.subplots(figsize=(13, 5.5), dpi=130)
     for label, c, ls, y in shapes:
         ax.plot(x, y * 100, color=c, ls=ls, lw=3)
-    ax.annotate("cosine to 2.5% (ours now)", (0.45, 66), xytext=(0.12, 30), fontsize=14, color=INK,
+    ax.annotate("cosine to 2.5% (ours now)", (0.30, 85.4), xytext=(0.12, 30), fontsize=14, color=INK,
                 arrowprops=dict(arrowstyle="-", color=INK, lw=1.2))
     ax.text(0.46, 47, "linear to zero", fontsize=14, color="#2a6fdb", ha="left", rotation=-28)
     ax.text(0.52, 103.5, "warmup-stable-decay: constant, then a 20% cooldown to zero", fontsize=14, color="#c2410c",
@@ -106,16 +106,16 @@ def fig_shapes():
     ax.set_yticks([0, 25, 50, 75, 100])
     ax.set_xlabel("fraction of the run")
     ax.set_ylabel("learning rate (% of peak)")
-    ax.set_title("Schedule shapes the literature compares, for one run", loc="left")
+    ax.set_title("The three main schedule shapes the literature compares, for one run", loc="left")
     fig.savefig(OUT / "fig_lr_shapes.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / "fig_lr_shapes.png")
 
 
 # peak lr and batch size as each source states them (see tab "Learning-rate schedules" for the references)
-PEAKS = [("1st-place RoboEval solution (pi0.5)", 1.36e-4, 2816, "#c2410c"),
-         ("openpi pi0 / pi0.5 fine-tune default", 2.5e-5, 32, "#c2410c"),
-         ("openpi pi0.5 LIBERO fine-tune", 5e-5, 256, "#c2410c"),
+PEAKS = [("1st-place RoboEval solution (π0.5), base rate", 1.36e-4, 2816, "#c2410c"),
+         ("openpi π0 / π0.5 fine-tune default", 2.5e-5, 32, "#c2410c"),
+         ("openpi π0.5 LIBERO fine-tune", 5e-5, 256, "#c2410c"),
          ("ACT (ALOHA)", 1e-5, 8, GREY),
          ("GR00T N1 post-training", 1e-4, 128, GREY),
          ("Diffusion Policy", 1e-4, 64, GREY),
@@ -143,8 +143,7 @@ def fig_peaks():
     ax.set_xlabel("peak learning rate, rescaled to batch 64 (log scale)")
     ax.set_title("Peak learning rates in robot policies, at our batch size", loc="left", pad=62)
     ax.text(0, 1.02, "Rescaled with the square-root rule for Adam, lr × sqrt(64 / batch): a heuristic.\nOrange: the "
-            "pi0 family, which fine-tunes pretrained weights, including the\n1st-place solution. Grey: other robot "
-            "policies. Black: ours (expert trained from scratch).",
+            "π0 family, including the 1st-place solution.\nGrey: other robot policies. Black: ours.",
             transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
     fig.savefig(OUT / "fig_lr_peaks.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
