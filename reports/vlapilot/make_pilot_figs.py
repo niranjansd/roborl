@@ -31,8 +31,10 @@ def box(ax, x, y, w, h, title, body, color, frozen=False, cached=False):
     if cached:
         p.set_hatch_linewidth(0.6) if hasattr(p, "set_hatch_linewidth") else None
     ax.add_patch(p)
-    ax.text(x + w / 2, y + h - 0.13, title, ha="center", va="top", fontsize=13.5, weight="bold", color=INK)
-    ax.text(x + w / 2, y + h - 0.47, body, ha="center", va="top", fontsize=11.5, color=INK, linespacing=1.35)
+    bg = dict(boxstyle="round,pad=0.08", fc=FILL[color], ec="none") if cached else None  # keep text off the hatch
+    ax.text(x + w / 2, y + h - 0.13, title, ha="center", va="top", fontsize=13.5, weight="bold", color=INK, bbox=bg)
+    ax.text(x + w / 2, y + h - 0.47, body, ha="center", va="top", fontsize=11.5, color=INK, linespacing=1.35,
+            bbox=bg)
 
 
 def arrow(ax, x0, y0, x1, y1, text="", color=INK, dy=0.12, rad=0.0):
@@ -70,7 +72,7 @@ def pipeline():
     arrow(ax, 3.0, 3.9, 3.6, 3.9)
     arrow(ax, 6.4, 3.9, 7.2, 3.9, "K/V")
     arrow(ax, 10.8, 3.9, 11.6, 3.9, "v")
-    ax.text(9.3, 2.93, "expert inputs: robot state (30 numbers: joint angles, grippers, joint speeds) + one noisy token\n"
+    ax.text(9.7, 2.93, "expert inputs: robot state (30 numbers: joint angles, grippers, joint speeds) + one noisy token\n"
             "per future step (30 steps × 14 numbers: each hand's move and turn, 3 + 3, and 2 grippers) + flow time t",
             ha="center", va="top", fontsize=11.5, color=MUTED)
     # ③ policy
@@ -89,14 +91,14 @@ def pipeline():
     ax.text(0.05, 9.25, "The nano VLA: a frozen pretrained vision-language model (SmolVLM2-256M: image encoder, "
             "connector, language model) and a trained action expert", fontsize=13, color=INK, va="center")
     lx, ly = 0.1, 8.7
-    for x, (lab, kw) in zip((0.1, 3.3), [("dashed: frozen, pretrained", dict(ls=(0, (5, 3)))),
+    for x, (lab, kw) in zip((0.1, 3.25), [("dashed: frozen, pretrained", dict(ls=(0, (5, 3)))),
                                           ("hatched: computed once, cached", dict(ls="-", hatch="///"))]):
         ax.add_patch(FancyBboxPatch((x, ly), 0.32, 0.22, boxstyle="round,pad=0.01", lw=1.8, ec=INK,
                                     fc="white", **kw))
         ax.text(x + 0.42, ly + 0.11, lab, va="center", fontsize=11, color=INK)
     for i, (lab, c) in enumerate([("images", BLUE), ("language model", ORANGE),
-                                  ("action expert: the only trained part", GREEN), ("data, simulator", GREY)]):
-        x = [6.95, 8.15, 10.2, 14.0][i]
+                                  ("action expert (the only trained part)", GREEN), ("data, simulator", GREY)]):
+        x = [7.2, 8.45, 10.75, 14.6][i]
         ax.add_patch(FancyBboxPatch((x, ly), 0.32, 0.22, boxstyle="round,pad=0.01", lw=1.8, ec=c, fc=c, alpha=0.35))
         ax.text(x + 0.42, ly + 0.11, lab, va="center", fontsize=11, color=INK)
     fig.savefig(OUT / "fig_pilot_pipeline.png", bbox_inches="tight", facecolor="white")

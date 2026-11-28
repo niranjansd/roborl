@@ -21,7 +21,9 @@ import numpy as np
 RUN = sys.argv[1] if len(sys.argv) > 1 else "dsrl_lifttray1"
 D = Path.home() / "data/learnrl/vla_eval" / RUN
 OUT = Path.home() / "data/learnrl/reports/levers"
-INK, GREY, ACTOR, BASE, CRITIC = "#1f2328", "#8a919c", "#c2410c", "#1f2328", "#7b4fd6"
+# BASE = the pilot-3M checkpoint's colour in the lever figures (it is the policy DSRL starts from); the critic figure
+# uses the RL actor's orange for the critic and a dark grey for the real return, colours no checkpoint uses
+INK, GREY, ACTOR, BASE, CRITIC, REAL = "#1f2328", "#8a919c", "#c2410c", "#7b4fd6", "#c2410c", "#57606a"
 
 
 def sync():
@@ -85,7 +87,8 @@ def fig_success(succ, w_x, w_y, warm, evals):
             color=INK, va="top", ha="left")
     # training attempts: thin and light, context only
     ax.plot(w_x, w_y, color=ACTOR, lw=1.6, alpha=0.35, zorder=1)
-    ax.text(2050, 27, "training attempts, rolling mean of 50", fontsize=13, color=ACTOR, alpha=0.9, ha="left")
+    ax.text(1780, 27, "training attempts, rolling mean of 50\n(lower than the tests: training adds exploration noise)",
+            fontsize=13, color=ACTOR, alpha=0.9, ha="left")
     # imitation policy alone: a band between its two test scores
     base = [ev for ev in evals if ev["arm"] == "base"]
     b_lo, b_hi = min(ev["success"] for ev in base) * 100, max(ev["success"] for ev in base) * 100
@@ -93,7 +96,8 @@ def fig_success(succ, w_x, w_y, warm, evals):
     for ev in base:
         ax.axhline(ev["success"] * 100, color=BASE, lw=2.5, alpha=0.8, xmax=1, zorder=2)
     b0, b1 = (ev["success"] * 100 for ev in (base[0], base[-1]))
-    ax.text(n_ep / 2, b_hi + 2.5, f"imitation policy alone (random noise): {b0:g}% at the start, {b1:g}% at the end",
+    ax.text(n_ep / 2, b_hi + 2.5, f"imitation policy alone (pilot at 3M, random noise): {b0:g}% at the start, "
+            f"{b1:g}% at the end",
             fontsize=15, color=INK, ha="center", va="bottom", fontweight="bold")
     # the actor's test rounds
     act = [ev for ev in evals if ev["arm"] == "actor"]
@@ -107,13 +111,14 @@ def fig_success(succ, w_x, w_y, warm, evals):
     ax.text(act[1]["train_done"] + 60, 44,
             "imitation policy + RL actor choosing its noise", fontsize=15, color=ACTOR, ha="left", va="bottom",
             fontweight="bold")
-    ax.set_xlim(-60, n_ep + 120)
-    ax.set_ylim(0, 100)
+    ax.set_xlim(-60, n_ep + 220)
+    ax.set_ylim(-3, 100)
     ax.set_ylabel("LiftTray success (%)")
-    ax.set_xlabel("training attempts  (dots and bands: tests on the same 40 scenes; bars: 95% interval)")
-    ax.set_title("RL on top of the imitation policy made LiftTray worse", loc="left", pad=34)
-    ax.text(0, 1.035, "DSRL: an RL actor picks the frozen imitation policy's input noise", transform=ax.transAxes,
-            fontsize=14, color=INK, ha="left", va="bottom")
+    ax.set_xlabel("training attempts (one attempt = one LiftTray episode)")
+    ax.set_title("RL on top of the imitation policy made LiftTray worse", loc="left", pad=52)
+    ax.text(0, 1.015, "DSRL: an RL actor picks the frozen imitation policy's input noise. Dots and lines: tests on "
+            "the same 40 LiftTray scenes\n(DSRL's own, not the 320 of the lever study); vertical bars: 95% interval.",
+            transform=ax.transAxes, fontsize=13, color=INK, ha="left", va="bottom")
     out = OUT / f"fig_dsrl_{RUN}_success.png"
     fig.savefig(out, bbox_inches="tight", facecolor="white")
     plt.close(fig)
@@ -128,15 +133,17 @@ def fig_critic(learner, cum, bonus, warm):
     q = np.array([x["q"] for x in learner])
     rx = np.arange(1, len(cum) + 1)
     ax.plot(lx, q, color=CRITIC, lw=2.5)
-    ax.plot(rx, cum, color=INK, lw=2.5)
+    ax.plot(rx, cum, color=REAL, lw=2.5)
     ax.axhline(1 + bonus, color=GREY, lw=2, ls="--")
     end = max(lx[-1], rx[-1])
     ax.text(end + 40, q[-1], f"critic's prediction: {q[-1]:.1f}", fontsize=15, color=CRITIC, fontweight="bold",
             va="center", ha="left")
-    ax.text(end + 40, cum[-1], f"actually earned: {cum[-1]:.2f}", fontsize=15, color=INK, fontweight="bold",
+    ax.text(end + 40, cum[-1], f"actually earned: {cum[-1]:.2f}\n(mean over every stored\ntransition so far)",
+            fontsize=14, color=REAL, fontweight="bold", va="center", ha="left")
+    ax.text(end + 40, 1 + bonus, f"maximum possible\nreturn: {1 + bonus:.2f}", fontsize=14, color=INK,
             va="center", ha="left")
-    ax.text(end + 40, 1 + bonus, f"most any attempt\ncan earn: {1 + bonus:.2f}", fontsize=14, color=INK,
-            va="center", ha="left")
+    ax.annotate(f"the critic starts learning\nafter the {warm} warm-up attempts", (lx[0], q[0]), xytext=(330, 1.3),
+                fontsize=13, color=INK, arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2))
     ax.set_yscale("log")
     ax.set_yticks([0.3, 1, 3, 10, 30], ["0.3", "1", "3", "10", "30"])
     ax.minorticks_off()

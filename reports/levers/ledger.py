@@ -258,7 +258,7 @@ def fig_headline(rows):
             if r["d_lo"] < 0 < r["d_hi"]:
                 top += "\nwithin noise"
             if r["n_common"] < ea["episodes"]:
-                top += f"\n({r['n_common']} scenes)"
+                top += f"\non its {r['n_common']} scenes\n(baseline {r['ref_success']:.1%} there)"
         ax.text(i, r["success_hi"] * 100 + 1.2, top, ha="center", va="bottom", fontsize=15, color=INK,
                 fontweight="bold")
     ax.axhline(ea["success"] * 100, color=INK, lw=1.6, ls=(0, (5, 4)), zorder=0)
@@ -268,8 +268,8 @@ def fig_headline(rows):
     ax.set_ylim(0, 60)
     ax.set_ylabel("task success (%)")
     ax.set_title("Task success of each trained checkpoint on the same 320 test scenes", loc="left", pad=52)
-    ax.text(0, 1.015, "8 two-arm tasks × 40 random layouts. Thin line: 95% interval. Dashed line: the baseline. Above each "
-            "column: its change\nagainst the baseline, scene by scene.", transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
+    ax.text(0, 1.015, "8 two-arm tasks × 40 random layouts. Thin line: 95% interval. Dashed line: the baseline.\nAbove each "
+            "column: its change against the baseline, scene by scene, with its 95% interval.", transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
     fig.savefig(OUT / "fig_headline.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / "fig_headline.png")
@@ -294,7 +294,7 @@ def fig_schedules(rows):
     for run, (txt, x, y) in line_label.items():
         if run in curves:
             ax.text(x, y, txt, fontsize=14, color=INK, ha="left", va="bottom")
-    marks = [("1M, schedule not finished", "pilot stopped at 1M:\nlearning rate still 78% of peak", (40, 6)),
+    marks = [("1M, schedule not finished", "pilot's checkpoint at 1M:\nlearning rate still 78% of peak", (40, 6)),
              (BASE["arm"], "E(a), E(c) at 1M:\ndecayed to its end", (30, 34)),
              ("3M, 3x the passes", "pilot at 3M:\ndecayed to its end", (-12, 44)),
              ("E(b) 6M, 6x the passes", "E(b) at 6M:\ndecayed to its end", (-12, 44))]
@@ -319,7 +319,7 @@ def fig_schedules(rows):
     print("wrote", OUT / "fig_schedules.png")
 
 
-COLHEAD = {"1M, schedule not finished": "Pilot at 1M\nlr not decayed", "E(a) 1M, full schedule": "E(a)\nbaseline",
+COLHEAD = {"1M, schedule not finished": "Pilot at 1M\nlearning rate\nnot decayed", "E(a) 1M, full schedule": "E(a)\nbaseline",
            "E(c) 1st-place sampler": "E(c)\n1st-place data", "3M, 3x the passes": "Pilot at 3M\n3× training",
            "E(b) 6M, 6x the passes": "E(b) at 6M\n6× training"}
 
@@ -351,7 +351,7 @@ def fig_by_task(by_task, base, rows):
             ax.text(j + 0.48, y + 0.46, f"{v:.1f}".removesuffix(".0") + "%", ha="center", va="center", fontsize=17,
                     fontweight="bold" if i == M.shape[0] - 1 else "normal", color="white" if v > 38 else INK)
     bi, bj = FAMILIES.index("CubeHandover"), cols.index(BASE["arm"])
-    ax.add_patch(plt.Rectangle((bj, bi), 0.96, 0.92, fill=False, ec="#c2410c", lw=3.5))
+    ax.add_patch(plt.Rectangle((bj, bi), 0.96, 0.92, fill=False, ec=INK, lw=4))
     ax.set_xlim(-0.05, len(cols) + 0.05)
     ax.set_ylim(M.shape[0] + 0.4, -0.1)
     ax.set_xticks(np.arange(len(cols)) + 0.48, [COLHEAD[a] + f"\n({N[-1, j]} scenes)" for j, a in enumerate(cols)],
@@ -364,8 +364,8 @@ def fig_by_task(by_task, base, rows):
         sp.set_visible(False)
     ax.set_title("Success on each task (%), per checkpoint", loc="left", pad=16, fontsize=17)
     ax.text(0, -0.03, "40 test scenes per task (20 for a 160-scene checkpoint): two cells must differ by\n~20 points "
-            "before it means anything. Orange box: the baseline solves 1 of 40\nCubeHandover scenes; every other "
-            "checkpoint solves 22-30%.", transform=ax.transAxes, fontsize=13, color=INK, va="top")
+            "before it means anything. Black box: the baseline solves 1 of 40\nCubeHandover scenes; every other "
+            "checkpoint solves 22-30%.", transform=ax.transAxes, fontsize=14, color=INK, va="top")
     fig.savefig(OUT / "fig_levers_by_task.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / "fig_levers_by_task.png")
@@ -379,9 +379,9 @@ def fig_selection(rows):
     plt.rcParams.update(BIG)
     fig, axes = plt.subplots(1, 2, figsize=(13, 6.6), dpi=130, sharey=True)
     panels = ((axes[0], "val_loss", "held-out flow-matching loss\n(the training objective, on held-out frames)",
-               "held-out flow-matching loss does not track success"),
+               "flow-matching loss does not track success"),
               (axes[1], "pos_err_mm_step8", "held-out hand-position error of a generated chunk\nat its 8th action, mm "
-               "(mean of both hands)", "held-out position error ranks them in success order"))
+               "(mean of both hands)", "position error ranks all 4 in success order"))
     for ax, key, label, title in panels:
         for r in rows:
             c = CKPT_COLOUR.get(r["arm"], INK)
@@ -396,8 +396,8 @@ def fig_selection(rows):
         ax.set_xlabel(label + "\n← worse          better →")
         ax.set_title(title, loc="left", fontsize=13)
         ax.invert_xaxis()  # better to the right in both panels
-        ax.margins(x=0.25)
-    axes[0].set_ylabel("task success on the test scenes (%)\n95% interval")
+        ax.margins(x=0.3)
+    axes[0].set_ylabel("task success (%), bar = 95% interval")
     fig.suptitle("Can a number measured on held-out demos during training pick the best checkpoint, without running "
                  "the robot?\nEach dot is one trained checkpoint; both numbers use the same 19,655 frames from 153 "
                  "demos the model never trained on.", x=0.01, ha="left", fontsize=13)
