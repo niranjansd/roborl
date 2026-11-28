@@ -117,7 +117,9 @@ def s3_get(key: str, dest: Path) -> bool:
     if not s3:
         return False
     dest.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["aws", "s3", "cp", "--quiet", f"{s3}/{key}", str(dest)], capture_output=True)
+    prof = os.environ.get("ROBORL_AWS_PROFILE")  # from roborl/.env, so the sync does not depend on the shell's AWS_PROFILE
+    subprocess.run(["aws", "s3", "cp", "--quiet", f"{s3}/{key}", str(dest)] + (["--profile", prof] if prof else []),
+                   capture_output=True)
     return dest.exists()
 
 
@@ -345,16 +347,22 @@ def fig_schedules(rows):
         curves[run] = (x, y)
         ax.plot(x, y, color=line_colour[run], lw=3 if not off else 2.4, ls="-" if not off else (0, (4, 2)))
     line_label = {"nano_ea_1M_cos": ("1M schedule\n(E(a))", 0.12, 4),
-                  "nano_bc1": ("3M schedule\n(the pilot run)", 1.9, 50),
+                  "nano_bc1": ("3M schedule\n(the pilot run)", 0.62, 36),
                   "nano_eb_6M_cos": ("6M schedule (E(b))", 3.6, 62),
-                  "nano_eb_cool2M": ("cooldown\nbranch", 2.42, 40),
-                  "nano_eb_cool4M": ("cooldown\nbranch", 4.82, 14)}
+                  "nano_eb_cool2M": ("cooldown branch:\nE(b) at 2M, ends 2.4M", 2.45, 28),
+                  "nano_eb_cool4M": ("cooldown branch:\nE(b) at 4M, ends 4.8M", 4.12, 30)}
     for run, (txt, x, y) in line_label.items():
-        if run in curves:
+        if run not in curves:
+            continue
+        if run == "nano_bc1":  # the label sits between two curves, so a leader line says which one it names
+            cx, cy = curves[run]
+            ax.annotate(txt, (1.45, float(np.interp(1.45, cx, cy))), xytext=(x, y), fontsize=13, color=INK,
+                        ha="left", va="bottom", arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2))
+        else:
             ax.text(x, y, txt, fontsize=13, color=INK, ha="left", va="bottom")
     marks = [("1M, schedule not finished", "pilot's checkpoint at 1M:\nlearning rate still 78% of peak", (40, 6)),
-             (BASE["arm"], "E(a) at 1M:\ndecayed to its end", (30, 34)),
-             ("3M, 3x the passes", "pilot at 3M", (-12, 30)),
+             (BASE["arm"], "E(a) at 1M:\ndecayed to its end", (14, 4)),
+             ("3M, 3x the passes", "pilot at 3M", (14, 22)),
              ("2.4M, cooldown from E(b)", "", (0, 0)), ("4.8M, cooldown from E(b)", "", (0, 0)),
              ("E(b) 6M, 6x the passes", "E(b) at 6M", (-12, 30))]
     for arm, txt, off in marks:
@@ -445,10 +453,14 @@ def fig_selection(rows):
     plt = _plt()
     plt.rcParams.update(BIG)
     fig, axes = plt.subplots(1, 2, figsize=(13, 6.6), dpi=130, sharey=True)
-    panels = ((axes[0], "val_loss", "held-out flow-matching loss\n(the training objective, on held-out frames)",
-               "flow-matching loss does not track success"),
-              (axes[1], "pos_err_mm_step8", "held-out hand-position error of a generated chunk\nat its 8th action, mm "
-               "(mean of both hands)", "position error ranks all 4 in success order"))
+    def agree(key):  # pairs of checkpoints that the held-out number orders the same way as success (lower = better)
+        pairs = [(r, q) for i, r in enumerate(rows) for q in rows[i + 1:] if r["success"] != q["success"]]
+        same = sum((r[key] < q[key]) == (r["success"] > q["success"]) for r, q in pairs)
+        return f"orders {same} of {len(pairs)} pairs of checkpoints\nthe same way as task success"
+    panels = ((axes[0], "val_loss", "held-out flow-matching loss\n(the training objective,\non held-out frames)",
+               "Flow-matching loss " + agree("val_loss")),
+              (axes[1], "pos_err_mm_step8", "held-out hand-position error\nof a generated chunk at its 8th\naction, "
+               "mm (mean of both hands)", "Position error " + agree("pos_err_mm_step8")))
     for ax, key, label, title in panels:
         for r in rows:
             c = CKPT_COLOUR.get(r["arm"], INK)
