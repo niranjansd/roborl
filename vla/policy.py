@@ -24,11 +24,11 @@ class VLAPolicy:
     cameras: tuple[str, ...] = CAMERAS
     horizon: int = HORIZON
 
-    def __init__(self, model: VLA, config: dict, device: str, steps: int = 10):
-        self.model, self.config, self.device, self.steps = model, config, device, steps
+    def __init__(self, model: VLA, config: dict, device: str, steps: int = 10, temp: float = 1.0):
+        self.model, self.config, self.device, self.steps, self.temp = model, config, device, steps, temp
 
     @classmethod
-    def load(cls, ckpt: str, device: str = "cuda", steps: int = 10) -> "VLAPolicy":
+    def load(cls, ckpt: str, device: str = "cuda", steps: int = 10, temp: float = 1.0) -> "VLAPolicy":
         """On a GPU the frozen backbone runs in bf16 under autocast (as in training); on the CPU everything is fp32,
         because CPUs without AMX / AVX512-BF16 emulate bf16 matmuls slowly."""
         ckpt = Path(ckpt)
@@ -39,12 +39,13 @@ class VLAPolicy:
         model = VLA(vlm, load_tokenizer(config.get("vlm_revision", "main")), ExpertCfg(**config["expert"]))
         model.expert.load_state_dict(torch.load(ckpt / "expert.pt", map_location="cpu"))
         model.expert.to(device).eval()
-        return cls(model, config, device, steps)
+        return cls(model, config, device, steps, temp)
 
     def metadata(self) -> dict:
         c = self.config
         return dict(name=c.get("name"), samples=c.get("samples"), step=c.get("step"), commit=c.get("commit"),
-                    vlm=c.get("vlm"), cameras=list(CAMERAS), action_horizon=HORIZON, flow_steps=self.steps)
+                    vlm=c.get("vlm"), cameras=list(CAMERAS), action_horizon=HORIZON, flow_steps=self.steps,
+                    noise_temp=self.temp)
 
     @torch.no_grad()
     def predict(self, images: dict, proprio: np.ndarray, grippers: np.ndarray, task_id: np.ndarray,
@@ -60,7 +61,7 @@ class VLAPolicy:
         cuda = str(self.device).startswith("cuda")
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=cuda):
             feats = image_features(self.model.vlm, preprocess(frames)).reshape(B, -1, VLM_WIDTH)
-            actions = self.model.sample(feats, task, state, steps=self.steps, generator=generator, n=n)
+            actions = self.model.sample(feats, task, state, steps=self.steps, generator=generator, n=n, temp=self.temp)
         actions = actions.float().cpu().numpy()
         return actions.reshape(B, n, *actions.shape[1:]) if n > 1 else actions
 

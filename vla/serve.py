@@ -388,7 +388,7 @@ def load_policy(a):
         from vla.policy import VLAPolicy
 
         t = time.monotonic()
-        policy = VLAPolicy.load(a.ckpt, device=a.device)
+        policy = VLAPolicy.load(a.ckpt, device=a.device, steps=a.flow_steps, temp=a.noise_temp)
         pm, ckpt, torch_mod = dict(policy.metadata()), str(Path(a.ckpt).resolve()), torch
         log.info("loaded %s in %.1f s: %s", ckpt, time.monotonic() - t, json.dumps(pm, default=str)[:500])
     for attr in ("cameras", "horizon", "predict"):
@@ -416,6 +416,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--ckpt", help="local checkpoint dir for VLAPolicy.load")
+    p.add_argument("--flow-steps", type=int, default=10, help="Euler steps from noise to chunk (lever study: 5 / 20)")
+    p.add_argument("--noise-temp", type=float, default=1.0,
+                   help="scale on the flow's N(0, I) starting noise (lever study: 0.3; the 1st place uses 0.1-0.4)")
     g.add_argument("--stub", action="store_true", help="serve a zero-motion, grippers-open policy (no GPU)")
     g.add_argument("--ping", metavar="URL", help="client mode: wait for a server, print its metadata, exit 0/1")
     p.add_argument("--host", default="0.0.0.0")
