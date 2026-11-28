@@ -66,6 +66,10 @@ ARMS = [
       "AdamW weight decay 0.5 instead of 0 (averaging timescale 1/(lr x wd) = 20k steps at peak)", "recipe"),
     A("E(c) 1st-place sampler", "data mix", "nano_ec_1M_winner_eval40", ("nano_ec_1M_winner", 1_000_000),
       "eval layout x2, task balance frames^-0.5, post-success frames dropped", "recipe"),
+    A("Peak lr 3e-4", "learning rate", "nano_lr3e4_1M_eval40", ("nano_lr3e4_1M", 1_000_000),
+      "peak learning rate 3e-4 instead of 1e-4 (floor 7.5e-6, the same 2.5% of peak)", "recipe"),
+    A("E(c) again, new seed", "data mix", "nano_ec_1M_winner_s1_eval40", ("nano_ec_1M_winner_s1", 1_000_000),
+      "the E(c) recipe with seed 1: new initialisation and data order", "recipe"),
 ]
 # the same checkpoint evaluated twice on the same scenes: how far two evaluations of one policy disagree
 NOISE = [dict(arm="noise floor: 3M twice", run_a="nano_bc1_3M", run_b="nano_bc1_3M_eval40"),
@@ -93,13 +97,16 @@ NAME = {"E(a) 1M, full schedule": "E(a), the baseline: 1M samples, schedule ends
         "E(a) again, same seed": "the E(a) recipe again with the same seed",
         "EMA of weights": "E(a) recipe, evaluated with an average of its weights (EMA)",
         "Peak lr 3e-5": "E(a) recipe with peak learning rate 3e-5 instead of 1e-4",
-        "Weight decay 0.5": "E(a) recipe with weight decay 0.5 instead of 0"}
+        "Weight decay 0.5": "E(a) recipe with weight decay 0.5 instead of 0",
+        "Peak lr 3e-4": "E(a) recipe with peak learning rate 3e-4 instead of 1e-4",
+        "E(c) again, new seed": "the E(c) recipe again with a new seed"}
 SHORTNAME = {"E(a) 1M, full schedule": "E(a) baseline, 1M", "1M, schedule not finished": "pilot at 1M\n(lr still 78% of peak)",
              "3M, 3x the passes": "pilot at 3M", "E(b) 6M, 6x the passes": "E(b) 6M",
              "E(c) 1st-place sampler": "E(c) 1M, 1st-place data mix", "2.4M, cooldown from E(b)": "2.4M (cooldown)",
              "4.8M, cooldown from E(b)": "4.8M (cooldown)", "E(a) again, new seed": "E(a) new seed",
              "E(a) again, same seed": "E(a) same seed", "EMA of weights": "EMA of weights",
-             "Peak lr 3e-5": "peak lr 3e-5", "Weight decay 0.5": "weight decay 0.5"}
+             "Peak lr 3e-5": "peak lr 3e-5", "Weight decay 0.5": "weight decay 0.5", "Peak lr 3e-4": "peak lr 3e-4",
+             "E(c) again, new seed": "E(c) new seed"}
 # one colour per checkpoint, the same in every figure (validated with the dataviz skill's validate_palette.js)
 # colours mean a kind of checkpoint, not a run: ink = the baseline; blue = schedule not finished; purple = schedule
 # finished after longer training; teal = a change to the 1M recipe; grey = the same recipe again (training noise)
@@ -107,7 +114,8 @@ PURPLE, TEAL, BLUE = "#7b4fd6", "#0a9384", "#2a6fdb"
 CKPT_COLOUR = {"E(a) 1M, full schedule": INK, "1M, schedule not finished": BLUE, "3M, 3x the passes": PURPLE,
                "E(b) 6M, 6x the passes": PURPLE, "2.4M, cooldown from E(b)": PURPLE, "4.8M, cooldown from E(b)": PURPLE,
                "E(c) 1st-place sampler": TEAL, "Peak lr 3e-5": TEAL, "Weight decay 0.5": TEAL, "EMA of weights": TEAL,
-               "E(a) again, new seed": GREY, "E(a) again, same seed": GREY}
+               "E(a) again, new seed": GREY, "E(a) again, same seed": GREY, "Peak lr 3e-4": TEAL,
+               "E(c) again, new seed": TEAL}
 
 
 def s3_get(key: str, dest: Path) -> bool:
@@ -287,11 +295,14 @@ BAR_LABEL = {
     "Peak lr 3e-5": "E(a) recipe,\npeak learning\nrate 3e-5",
     "Weight decay 0.5": "E(a) recipe,\nweight\ndecay 0.5",
     "E(c) 1st-place sampler": "E(a) recipe,\n1st-place\ndata mix",
+    "Peak lr 3e-4": "E(a) recipe,\npeak learning\nrate 3e-4",
+    "E(c) again, new seed": "1st-place\ndata mix again,\nnew seed",
 }
 ORDER = ["1M, schedule not finished", "E(a) 1M, full schedule", "2.4M, cooldown from E(b)", "3M, 3x the passes",
          "4.8M, cooldown from E(b)", "E(b) 6M, 6x the passes"]
 RECIPE_ORDER = ["E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, same seed", "EMA of weights",
-                "Peak lr 3e-5", "Weight decay 0.5", "E(c) 1st-place sampler"]
+                "Peak lr 3e-5", "Peak lr 3e-4", "Weight decay 0.5", "E(c) 1st-place sampler",
+                "E(c) again, new seed"]
 
 
 def fig_headline(rows, fname, order, title, band=None):
@@ -399,7 +410,8 @@ COLHEAD = {"1M, schedule not finished": "Pilot 1M\nlr not\ndecayed", "E(a) 1M, f
            "4.8M, cooldown from E(b)": "4.8M\n(cool-\ndown)", "E(b) 6M, 6x the passes": "E(b)\n6M",
            "E(a) again, new seed": "E(a)\nagain,\nnew seed", "E(a) again, same seed": "E(a)\nagain,\nsame seed",
            "EMA of weights": "EMA of\nweights", "Peak lr 3e-5": "peak lr\n3e-5", "Weight decay 0.5": "weight\ndecay\n0.5",
-           "E(c) 1st-place sampler": "E(c)\n1st-place\ndata"}
+           "E(c) 1st-place sampler": "E(c)\n1st-place\ndata", "Peak lr 3e-4": "peak lr\n3e-4",
+           "E(c) again, new seed": "E(c)\nagain,\nnew seed"}
 
 
 def fig_by_task(base, rows, order, fname):

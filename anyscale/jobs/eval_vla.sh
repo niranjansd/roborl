@@ -20,6 +20,7 @@
 # Optional env (submit.py --env KEY=VALUE): WORKERS (3), ENVS_PER_WORKER (2), ENV_CACHE (2), ROLLOUT_MAX_MIN (70; keep
 #   it <= 60 x --hours - 35: setup ~15 min, videos + upload ~10 min), RECORD (1), RECORD_CAMERAS ("head front left_wrist
 #   right_wrist"), UPLOAD_STORE_IMAGES (0), OVERWRITE (0), ROBORL_WORK (scratch dir), GPUS (EGL device, 0),
+#   SEED_START (100000; a confirmation re-score on fresh scenes uses 100040, for the setting AND its reference),
 #   EXEC_SPEED (1.0), GRIPPER_THRESHOLD (0.5), NOISE_TEMP (1.0) and FLOW_STEPS (10): eval-only levers of the lever
 #   study; defaults = the pilot's settings.
 #   TASKS defaults to all 8; a subset changes the seeds (rollout.py numbers tasks within the subset): keep "all" for
@@ -61,7 +62,7 @@ EXEC_SPEED=${EXEC_SPEED:-1.0}                 # lever-study knob: >1 plays each 
 GRIPPER_THRESHOLD=${GRIPPER_THRESHOLD:-0.5}  # lever-study knob: 0.5 is a no-op (the env rounds at 0.5)
 NOISE_TEMP=${NOISE_TEMP:-1.0}                 # lever-study knob: <1 starts the flow nearer its mean (vla/serve.py --noise-temp)
 FLOW_STEPS=${FLOW_STEPS:-10}                  # lever-study knob: Euler steps from noise to chunk (vla/serve.py --flow-steps)
-SEED_START=100000
+SEED_START=${SEED_START:-100000}  # SEED_START=100040 gives 40 fresh scenes per task (a confirmation re-score); keep 100000 to pair with earlier runs
 RES_URL=https://github.com/IliaLarchenko/RoboEvalSolution.git
 RES_COMMIT=05b530d
 PORT=${PORT:-8765}
