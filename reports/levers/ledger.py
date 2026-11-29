@@ -54,6 +54,8 @@ ARMS = [
       "E(b)'s 4M checkpoint (lr 27% of peak) + 0.8M samples of 1-sqrt cooldown to the floor", "length", 4_000_000),
     A("E(b) 6M, 6x the passes", "passes", "nano_eb_6M_cos_eval40", ("nano_eb_6M_cos", 6_000_000),
       "6M samples (15.4 passes), schedule ends at 6M", "length"),
+    A("12M, 12x the passes", "passes", "nano_12M_cos_eval40", ("nano_12M_cos", 12_000_000),
+      "12M samples (30.9 passes), schedule ends at 12M", "length"),
     A("E(a) again, new seed", "training noise", "nano_ea_1M_cos_s1_eval40", ("nano_ea_1M_cos_s1", 1_000_000),
       "the E(a) recipe with seed 1: new initialisation and data order", "recipe"),
     A("E(a) again, same seed", "training noise", "nano_ema_1M_eval40", ("nano_ema_1M", 1_000_000),
@@ -90,6 +92,7 @@ NAME = {"E(a) 1M, full schedule": "E(a), the baseline: 1M samples, schedule ends
         "1M, schedule not finished": "pilot run at 1M samples (learning rate still 78% of peak)",
         "3M, 3x the passes": "pilot run at 3M samples (end of its schedule)",
         "E(b) 6M, 6x the passes": "E(b): 6M samples, schedule ends at 6M",
+        "12M, 12x the passes": "12M samples, schedule ends at 12M",
         "E(c) 1st-place sampler": "E(c): as E(a), with the 1st-place solution's data sampling",
         "2.4M, cooldown from E(b)": "E(b) at 2M + a cooldown: 2.4M samples, learning rate decayed to its end",
         "4.8M, cooldown from E(b)": "E(b) at 4M + a cooldown: 4.8M samples, learning rate decayed to its end",
@@ -102,6 +105,7 @@ NAME = {"E(a) 1M, full schedule": "E(a), the baseline: 1M samples, schedule ends
         "E(c) again, new seed": "the E(c) recipe again with a new seed"}
 SHORTNAME = {"E(a) 1M, full schedule": "E(a) baseline, 1M", "1M, schedule not finished": "pilot at 1M\n(lr still 78% of peak)",
              "3M, 3x the passes": "pilot at 3M samples", "E(b) 6M, 6x the passes": "E(b), 6M samples",
+             "12M, 12x the passes": "12M samples",
              "E(c) 1st-place sampler": "E(c) 1M, 1st-place data mix", "2.4M, cooldown from E(b)": "2.4M (cooldown)",
              "4.8M, cooldown from E(b)": "4.8M (cooldown)", "E(a) again, new seed": "E(a) new seed",
              "E(a) again, same seed": "E(a) same seed", "EMA of weights": "EMA of weights",
@@ -112,7 +116,7 @@ SHORTNAME = {"E(a) 1M, full schedule": "E(a) baseline, 1M", "1M, schedule not fi
 # finished after longer training; teal = a change to the 1M recipe; grey = the same recipe again (training noise)
 PURPLE, TEAL, BLUE = "#7b4fd6", "#0a9384", "#2a6fdb"
 CKPT_COLOUR = {"E(a) 1M, full schedule": INK, "1M, schedule not finished": BLUE, "3M, 3x the passes": PURPLE,
-               "E(b) 6M, 6x the passes": PURPLE, "2.4M, cooldown from E(b)": PURPLE, "4.8M, cooldown from E(b)": PURPLE,
+               "E(b) 6M, 6x the passes": PURPLE, "12M, 12x the passes": PURPLE, "2.4M, cooldown from E(b)": PURPLE, "4.8M, cooldown from E(b)": PURPLE,
                "E(c) 1st-place sampler": TEAL, "Peak lr 3e-5": TEAL, "Weight decay 0.5": TEAL, "EMA of weights": TEAL,
                "E(a) again, new seed": GREY, "E(a) again, same seed": GREY, "Peak lr 3e-4": TEAL,
                "E(c) again, new seed": TEAL}
@@ -231,8 +235,12 @@ def main():
     write_csv(OUT / "ledger_by_task.csv", by_task)
     length = [r for r in rows if r.get("group") in ("both", "length")]
     recipe = [r for r in rows if r.get("group") in ("both", "recipe")]
-    fig_headline(length, "fig_headline.png", ORDER, "Training length and the learning-rate schedule: task success of "
-                 "each checkpoint")
+    longest = max((r for r in length if r["arm"] in ORDER[2:]), key=lambda r: r["samples"])
+    unfinished = next((r for r in length if r["arm"] == ORDER[0]), None)
+    fig_headline(length, "fig_headline.png", ORDER,
+                 f"Training longer kept paying up to {longest['samples'] / 1e6:g}M samples "
+                 f"({100 * longest['d_success']:+.1f} vs the baseline)"
+                 + (f"; stopping mid-schedule cost {-100 * unfinished['d_success']:.1f}" if unfinished else ""))
     if len(recipe) > 1:
         rerun = any(r["arm"].startswith("E(a) again") for r in recipe)
         runs = [r["success"] for r in recipe if r["arm"] == BASE["arm"] or r["arm"].startswith("E(a) again")]
@@ -242,7 +250,7 @@ def main():
                  + (", and the same recipe run again" if rerun else ""))
         fig_headline(recipe, "fig_recipe.png", RECIPE_ORDER, title,
                      band=(min(runs), max(runs)) if len(runs) > 1 else None)
-    fig_schedules(length)
+    fig_schedules([r for r in length if r["arm"] != "12M, 12x the passes"])  # 12M would squash the 1M detail
     fig_by_task(base, length, ORDER, "fig_levers_by_task.png")
     if len(recipe) > 1:
         fig_by_task(base, recipe, RECIPE_ORDER, "fig_recipe_by_task.png")
@@ -286,12 +294,13 @@ def lr_curve(run, offset=0):
 BIG = {"font.size": 15, "axes.titlesize": 17, "axes.labelsize": 15, "xtick.labelsize": 14, "ytick.labelsize": 14}
 # each headline names a checkpoint by what it is and how it differs from the baseline, in plain words
 BAR_LABEL = {
-    "1M, schedule not finished": "Pilot run, 1M samples,\nlearning rate\nNOT yet decayed",
-    "E(a) 1M, full schedule": "E(a): BASELINE\n1M samples, learning\nrate decayed to its end",
+    "1M, schedule not finished": "Pilot run,\n1M samples,\nlearning rate\nNOT yet decayed",
+    "E(a) 1M, full schedule": "E(a): BASELINE,\n1M samples,\nlearning rate\ndecayed to its end",
     "2.4M, cooldown from E(b)": "2.4M samples\nE(b) at 2M\n+ cooldown",
-    "3M, 3x the passes": "Pilot run, 3M samples,\nlearning rate\ndecayed to its end",
+    "3M, 3x the passes": "Pilot run,\n3M samples,\nlearning rate\ndecayed to its end",
     "4.8M, cooldown from E(b)": "4.8M samples\nE(b) at 4M\n+ cooldown",
-    "E(b) 6M, 6x the passes": "E(b), 6M samples,\nlearning rate\ndecayed to its end",
+    "E(b) 6M, 6x the passes": "E(b),\n6M samples,\nlearning rate\ndecayed to its end",
+    "12M, 12x the passes": "12M run,\n12M samples,\nlearning rate\ndecayed to its end",
     "E(a) again, new seed": "E(a) recipe\nagain,\nnew seed",
     "E(a) again, same seed": "E(a) recipe\nagain,\nsame seed",
     "EMA of weights": "same-seed run,\nscored with its\naverage weights",
@@ -303,7 +312,7 @@ BAR_LABEL = {
 }
 MOVED_NAME = {"Peak lr 3e-5": "the lower peak learning rate (3e-5)"}  # names in a figure title
 ORDER = ["1M, schedule not finished", "E(a) 1M, full schedule", "2.4M, cooldown from E(b)", "3M, 3x the passes",
-         "4.8M, cooldown from E(b)", "E(b) 6M, 6x the passes"]
+         "4.8M, cooldown from E(b)", "E(b) 6M, 6x the passes", "12M, 12x the passes"]
 RECIPE_ORDER = ["E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, same seed", "EMA of weights",
                 "Peak lr 3e-5", "Peak lr 3e-4", "Weight decay 0.5", "E(c) 1st-place sampler",
                 "E(c) again, new seed"]
@@ -406,7 +415,9 @@ def fig_schedules(rows):
     ax.set_yticks([0, 25, 50, 75, 100])
     ax.set_ylabel("learning rate (% of peak)")
     ax.set_xlabel("training samples seen (millions; 1M = 2.6 passes over the training frames)")
-    ax.set_title("The learning-rate schedules, and where each checkpoint was taken (dots)", loc="left")
+    ax.set_title("The learning-rate schedules, and where each checkpoint was taken (dots)", loc="left", pad=30)
+    ax.text(0, 1.02, "Not drawn: the 12M run, whose schedule is E(b)'s cosine stretched to 12M samples, decayed to "
+            "its end at 12M.", transform=ax.transAxes, fontsize=13, color=INK, va="bottom")
     fig.savefig(OUT / "fig_schedules.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", OUT / "fig_schedules.png")
@@ -414,7 +425,7 @@ def fig_schedules(rows):
 
 COLHEAD = {"1M, schedule not finished": "Pilot 1M\nlr not\ndecayed", "E(a) 1M, full schedule": "E(a)\nbaseline\n1M",
            "2.4M, cooldown from E(b)": "2.4M\n(cool-\ndown)", "3M, 3x the passes": "Pilot\n3M",
-           "4.8M, cooldown from E(b)": "4.8M\n(cool-\ndown)", "E(b) 6M, 6x the passes": "E(b)\n6M",
+           "4.8M, cooldown from E(b)": "4.8M\n(cool-\ndown)", "E(b) 6M, 6x the passes": "E(b)\n6M", "12M, 12x the passes": "12M\nrun",
            "E(a) again, new seed": "E(a)\nagain,\nnew seed", "E(a) again, same seed": "E(a)\nagain,\nsame seed",
            "EMA of weights": "EMA of\nweights", "Peak lr 3e-5": "peak lr\n3e-5", "Weight decay 0.5": "weight\ndecay\n0.5",
            "E(c) 1st-place sampler": "E(c)\n1st-place\ndata", "Peak lr 3e-4": "peak lr\n3e-4",
@@ -474,11 +485,11 @@ def fig_by_task(base, rows, order, fname):
 
 CLUSTER = {"E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, same seed", "EMA of weights",
            "Weight decay 0.5", "Peak lr 3e-4", "E(c) 1st-place sampler", "E(c) again, new seed"}
-CLUSTER_TXT = {"val_loss": (0.448, 26.3), "pos_err_mm_step8": (48.3, 50.5)}  # empty corners of each panel
+CLUSTER_TXT = {"val_loss": (0.80, 29.0), "pos_err_mm_step8": (48.3, 50.5)}  # empty corners of each panel
 # labels that would cross another checkpoint's interval: to its left, or out to an empty corner with a leader line
 LABEL_LEFT = {("val_loss", "E(c) 1st-place sampler"), ("val_loss", "3M, 3x the passes"),
               ("pos_err_mm_step8", "2.4M, cooldown from E(b)")}
-LABEL_AT = {("val_loss", "1M, schedule not finished"): (0.448, 14.6), ("val_loss", "Peak lr 3e-5"): (0.448, 10.5),
+LABEL_AT = {("val_loss", "1M, schedule not finished"): (0.80, 16.2), ("val_loss", "Peak lr 3e-5"): (0.80, 11.0),
             ("pos_err_mm_step8", "1M, schedule not finished"): (48.3, 26.0),
             ("pos_err_mm_step8", "Peak lr 3e-5"): (48.3, 12.0)}
 
