@@ -168,7 +168,7 @@ def fig_curve(x, labs, res, runs):
         k = sum(e["success"] for e in E.values())
         lo, hi = wilson(k, len(E))
         ax.plot([s, s], [100 * lo, 100 * hi], color=PURPLE, lw=2.2, alpha=0.45)
-        ax.plot(s, r7["y"][i], "o", ms=9, color=GREY, mec="white", mew=2, zorder=3)
+        ax.plot(s, r7["y"][i], "o", ms=9, mfc="white", mec=GREY, mew=2.2, zorder=3)  # hollow: a different task set
         ax.plot(s, r8["y"][i], "o", ms=12, color=INK if i == 0 else PURPLE, mec="white", mew=2, zorder=4)
         if i in place:
             dx, dy, ha, va = place[i]
@@ -177,10 +177,10 @@ def fig_curve(x, labs, res, runs):
     ax.annotate(f"12M run: {r8['y'][-1]:.1f}%\nline said {r8['pred12']:.0f}%\n({res['8 tasks, 1M = three-run mean']['pred12']:.0f}% "
                 f"with the 1M mean)", (12, r8["y"][-1]), xytext=(-18, 6), textcoords="offset points", ha="right",
                 va="bottom", fontsize=14, color=INK, fontweight="bold")
-    ax.text(13.6, r8["y"][-1] + 1.0, f"all 8 tasks\n(line: +{r8['b5']:.1f}\nper doubling)", fontsize=13.5, color=INK,
-            va="bottom")
-    ax.text(13.6, r7["y"][-1] - 1.0, f"7 tasks other than\nCubeHandover: {r7['y'][-1]:.1f}%\n(line said "
-            f"{r7['pred12']:.0f}%; +{r7['b5']:.1f}\nper doubling)", fontsize=13.5, color=INK, va="top")
+    ax.text(13.6, r8["y"][-1] + 1.0, f"all 8 tasks\n(line fitted to\n1M–6M: +{r8['b5']:.1f}\nper doubling)",
+            fontsize=13.5, color=INK, va="bottom")
+    ax.text(13.6, r7["y"][-1] - 1.0, f"hollow: 7 tasks other\nthan CubeHandover:\n{r7['y'][-1]:.1f}% (line said "
+            f"{r7['pred12']:.0f}%;\n+{r7['b5']:.1f} per doubling)", fontsize=13.5, color=INK, va="top")
     ax.set_xscale("log", base=2)
     ticks = [1, 2, 3, 4, 6, 8, 12]
     ax.set_xticks(ticks, [f"{t}M" for t in ticks])
@@ -193,11 +193,11 @@ def fig_curve(x, labs, res, runs):
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
     resid = r8["resid12"]
-    verdict = "on" if r8["resid_ci"][0] < 0 < r8["resid_ci"][1] else ("above" if resid > 0 else "below")
-    fig.suptitle(f"Training to 12M samples kept paying: {r8['y'][-1]:.1f}%, {verdict} the line fitted to 1M–6M "
-                 f"before it ran", x=0.01, ha="left", fontsize=17, fontweight="bold", y=1.0)
+    noise = "within noise" if r8["resid_ci"][0] < 0 < r8["resid_ci"][1] else "beyond noise"
+    fig.suptitle(f"12M samples: {r8['y'][-1]:.1f}% success, {abs(resid):.1f} points "
+                 f"{'above' if resid > 0 else 'below'} the line fitted before it ran ({noise})", x=0.01, ha="left", fontsize=17, fontweight="bold", y=1.0)
     fig.text(0.01, 0.945, "Each dot is a checkpoint whose learning-rate schedule finished, scored on the same 320 test "
-             "scenes. Purple: all 8 tasks.\nGrey: the 7 tasks other than CubeHandover. Solid line: fitted to the five "
+             "scenes. Purple: all 8 tasks.\nHollow grey: the 7 tasks other than CubeHandover. Solid line: fitted to the five "
              "checkpoints up to 6M; dashed: the same line\nextended to 12M, as written down before the 12M run.",
              fontsize=13.5, color=INK, va="top")
     fig.subplots_adjust(top=0.80)
@@ -255,8 +255,8 @@ def heldout():
     axes[1].annotate(f"9–12M: {pos[late].min():.1f}–{pos[late].max():.1f} mm", (10.5, pos[late].max()),
                      xytext=(-10, 40), textcoords="offset points", fontsize=13, color=INK, ha="center",
                      arrowprops=dict(arrowstyle="-", color=GREY, lw=1.2))
-    fig.suptitle(f"Held-out loss rose {loss[-1] / loss[i_min]:.1f}× over 12M samples; position error fell, then "
-                 f"held from ~9M", x=0.01, ha="left", fontsize=17,
+    fig.suptitle(f"Held-out loss rose {loss[-1] / loss[i_min]:.1f}× from its low; position error fell, then held "
+                 f"from ~9M", x=0.01, ha="left", fontsize=17,
                  fontweight="bold", y=1.02)
     fig.text(0.01, 0.96, "Both numbers are logged every 0.25M samples on the same 19,655 frames from 153 demos the "
              "model never trains on. Lower is better in both.\nThe two runs share the recipe and seed; only the length "

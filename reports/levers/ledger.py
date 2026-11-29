@@ -251,7 +251,8 @@ def main():
         fig_headline(recipe, "fig_recipe.png", RECIPE_ORDER, title,
                      band=(min(runs), max(runs)) if len(runs) > 1 else None)
     fig_schedules([r for r in length if r["arm"] != "12M, 12x the passes"])  # 12M would squash the 1M detail
-    fig_by_task(base, length, ORDER, "fig_levers_by_task.png")
+    fig_by_task(base, length, ORDER, "fig_levers_by_task.png",
+                "Success on each task (%): the baseline solves 1 of 40 CubeHandover scenes, longer-trained checkpoints 10–30")
     if len(recipe) > 1:
         fig_by_task(base, recipe, RECIPE_ORDER, "fig_recipe_by_task.png")
     fig_selection([r for r in rows if "val_loss" in r])
@@ -432,7 +433,7 @@ COLHEAD = {"1M, schedule not finished": "Pilot 1M\nlr not\ndecayed", "E(a) 1M, f
            "E(c) again, new seed": "E(c)\nagain,\nnew seed"}
 
 
-def fig_by_task(base, rows, order, fname):
+def fig_by_task(base, rows, order, fname, title="Success on each task (%), per checkpoint"):
     """Success on each task for each checkpoint, as a table of numbers shaded by value."""
     plt = _plt()
     plt.rcParams.update(BIG)
@@ -470,7 +471,7 @@ def fig_by_task(base, rows, order, fname):
     ax.tick_params(length=0)
     for sp in ax.spines.values():
         sp.set_visible(False)
-    ax.set_title("Success on each task (%), per checkpoint", loc="left", pad=16, fontsize=17)
+    ax.set_title(title, loc="left", pad=16, fontsize=17)
     others = [M[bi, j] for j in range(len(cols)) if j != bj]
     partial = " (20 for a 160-scene checkpoint)" if N[-1].min() < N[-1].max() else ""
     rng = (f"the other checkpoint solves {others[0]:g}%" if len(others) == 1 else
@@ -490,7 +491,8 @@ CLUSTER_TXT = {"val_loss": (0.80, 29.0), "pos_err_mm_step8": (48.3, 50.5)}  # em
 LABEL_LEFT = {("val_loss", "E(c) 1st-place sampler"), ("val_loss", "3M, 3x the passes"),
               ("pos_err_mm_step8", "2.4M, cooldown from E(b)")}
 LABEL_AT = {("val_loss", "1M, schedule not finished"): (0.80, 16.2), ("val_loss", "Peak lr 3e-5"): (0.80, 11.0),
-            ("pos_err_mm_step8", "1M, schedule not finished"): (48.3, 26.0),
+            ("pos_err_mm_step8", "1M, schedule not finished"): (48.6, 33.0),
+            ("val_loss", "4.8M, cooldown from E(b)"): (0.60, 36.3),
             ("pos_err_mm_step8", "Peak lr 3e-5"): (48.3, 12.0)}
 
 

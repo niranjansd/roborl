@@ -96,7 +96,8 @@ The 12M run landed on the line fitted to 1M–6M (53.4% against 50.0% predicted;
 Same recipe as E(b)'s branches: weights from the checkpoint, 200 warm-up steps back to the learning rate the run had
 there, then 1-sqrt decay to 2.5e-6 over 20% more samples. Not recommended: on a cosine schedule those checkpoints already
 sit at 27% (8M, 2.71e-5) and 9% (10M, 9.1e-6) of peak, so the 10M branch would be nearly the 12M run's own last 2M, and
-the 9.6M point from 8M sits ~4 points under 12M on the refit line (49% predicted), inside the ~±7 of a paired change.
+the refit line puts a 9.6M point at 49.4%, 2.6 points under its own 51.9% at 12M (4.0 under the measured 53.4%), inside
+the ~±7 of a paired change.
 
     .venv/bin/python anyscale/submit.py vla-12M-cool8M --instance g6.xlarge --hours 4.5 --pip $PIP \
         --env ROLLOUT_MAX_MIN=95 -- bash anyscale/jobs/train_eval.sh nano_12M_cool8M 1.6e6 40 \
@@ -105,9 +106,10 @@ the 9.6M point from 8M sits ~4 points under 12M on the refit line (49% predicted
         --env ROLLOUT_MAX_MIN=95 -- bash anyscale/jobs/train_eval.sh nano_12M_cool10M 2e6 40 \
         --init-from "$ROBORL_S3/vla/runs/nano_12M_cos/ckpt_010000k/" --schedule cooldown --lr 9.1e-6 --lr-min 2.5e-6 --warmup 200
 
-**24M samples from scratch** (~34 h at ~199 samples/s plus the test: ~$35 expected, ≤$38.6 ceiling). Over the $25
+**24M samples from scratch** (~35 h: 33.5 h of training at ~199 samples/s plus ~1.5 h of start-up and the test, as
+for the 12M run; ~$35 expected, ≤$38.6 ceiling). Over the $25
 per-job cap, so it needs an explicit exception. It asks whether the curve keeps ~8 points per doubling (the refit line
-says ~60%; the held-out position error stopped improving after ~9M in the 12M run, a hint that it may not).
+says ~60%; nothing measured so far says whether it bends).
 
     .venv/bin/python anyscale/submit.py vla-arm-24M --instance g6.xlarge --hours 38 --pip $PIP \
         --env ROLLOUT_MAX_MIN=95 -- bash anyscale/jobs/train_eval.sh nano_24M_cos 24e6 40 --ckpt-at 4e6,8e6,12e6,16e6,20e6
