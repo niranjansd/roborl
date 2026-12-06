@@ -105,8 +105,8 @@ def fig(rows):
     fig_.text(0.01, 0.955, f"E(b) (trained on 6M samples) scored again with one run-time setting changed, on the same "
               f"{n} test scenes. Dot and line: change\nand its 95% interval. Shaded box: the range predicted before "
               f"the runs. Right: success with the setting. Colour: setting family.\nWith seven settings tried, one "
-              f"interval excluding 0 by luck alone is ~16% likely (1 − 0.975⁷), so a gain counts only once it "
-              f"repeats on new scenes.", fontsize=14, color=INK, va="top")
+              f"false gain by luck alone is ~16% likely (1 − 0.975⁷, if independent), so a gain counts only once "
+              f"it repeats on new scenes.", fontsize=14, color=INK, va="top")
     fig_.subplots_adjust(left=0.27, right=0.74, top=0.82, bottom=0.12)
     fig_.savefig(OUT / "fig_testtime.png", bbox_inches="tight")
     plt.close(fig_)

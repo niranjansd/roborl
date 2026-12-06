@@ -78,21 +78,30 @@ def fig(rs):
         lines.append(("head", head))
         lines += [("row", r) for r in rs if r["group"] == head]
     f, ax = plt.subplots(figsize=(13, 0.52 * len(lines) + 2.2), dpi=130)
-    ax.axvspan(-NOISE, NOISE, color=GREY, alpha=0.13, lw=0, zorder=0)
-    ax.axvline(0, color=INK, lw=1.4, ls=(0, (5, 4)), zorder=1)
     y = len(lines)
-    ticks, labels = [], []
-    for kind, p in lines:
+    ticks, labels, span = [], [], []
+    for kind, p in lines + [("head", None)]:
         y -= 1
         if kind == "head":
-            ax.text(-16.5, y - 0.05, p, fontsize=14.5, fontweight="bold", color=INK, va="center", ha="left")
+            if span:  # band and zero line only behind this group's rows, not through the headings
+                lo_y, hi_y = min(span) - 0.45, max(span) + 0.45
+                ax.fill_betweenx([lo_y, hi_y], -NOISE, NOISE, color=GREY, alpha=0.13, lw=0, zorder=0)
+                ax.plot([0, 0], [lo_y, hi_y], color=INK, lw=1.4, ls=(0, (5, 4)), zorder=1)
+                span = []
+            if p:
+                ax.text(-16.5, y - 0.05, p, fontsize=14.5, fontweight="bold", color=INK, va="center", ha="left")
             continue
+        span.append(y)
         clears = p["lo"] > 0 or p["hi"] < 0
+        unconfirmed = clears and p["p"] > 0.05  # clears zero by the bootstrap, not by the exact test: best of seven
         c = INK if clears else GREY
-        ax.plot([p["lo"], p["hi"]], [y, y], color=c, lw=2.4 if clears else 2.0, zorder=2)
-        ax.plot(p["d"], y, "o", ms=10, mfc="white" if p["control"] else c, mec=c, mew=2.2, zorder=3)
-        ax.text(38.5, y, f"{p['d']:+.1f} [{p['lo']:+.1f}, {p['hi']:+.1f}]" + ("  clears noise" if clears else ""),
-                va="center", ha="left", fontsize=14, color=INK, fontweight="bold" if clears else "normal")
+        ax.plot([p["lo"], p["hi"]], [y, y], color=c, lw=2.4 if clears else 2.0, zorder=2,
+                ls=(0, (4, 2)) if unconfirmed else "-")
+        ax.plot(p["d"], y, "D" if unconfirmed else "o", ms=10 if unconfirmed else 10,
+                mfc="white" if (p["control"] or unconfirmed) else c, mec=c, mew=2.2, zorder=3)
+        tag = "  only just; unconfirmed" if unconfirmed else ("  clears scoring noise" if clears else "")
+        ax.text(38.5, y, f"{p['d']:+.1f} [{p['lo']:+.1f}, {p['hi']:+.1f}]" + tag,
+                va="center", ha="left", fontsize=14, color=INK, fontweight="bold" if clears and not unconfirmed else "normal")
         ticks.append(y)
         labels.append(p["label"])
     ax.set_yticks(ticks, labels)
@@ -106,10 +115,11 @@ def fig(rs):
     f.suptitle("Training length, finishing the learning-rate decay and the peak learning rate moved success; "
                "little else did", x=0.01, ha="left", fontsize=17, fontweight="bold", y=1.0)
     f.text(0.01, 0.965, "Dot and line: the change and its 95% interval (scenes resampled within each task). Dark: the "
-           "interval excludes zero. Hollow: retraining with\nno change at all, the size of training noise. Grey band: "
-           f"±{NOISE:.1f} points, how far scoring one checkpoint twice can move a change. Each group\nhas its own "
-           "reference, named in its heading. Noise temperature 0.3 clears zero by 0.6 points (McNemar p = 0.053) and "
-           "is the\nbest of seven settings tried, so it waits for a re-score on new scenes.",
+           "interval excludes zero, so the change is larger\nthan scoring noise; training noise is not in the interval. "
+           "Hollow circles: retraining with no change at all. Grey band: "
+           f"±{NOISE:.1f} points, how far\nscoring one checkpoint twice can move a change. Diamond, dashed: noise "
+           "temperature 0.3 clears zero by 0.6 points (McNemar p = 0.053) as\nthe best of seven settings, so it waits "
+           "for new scenes. E(a) is the best of its recipe's three runs (mean 21.8%), so rows against it read ~2.6 low.",
            fontsize=13.5, color=INK, va="top")
     f.subplots_adjust(left=0.36, right=0.80, top=0.90, bottom=0.07)
     f.savefig(OUT / "fig_lessons_scoreboard.png", bbox_inches="tight")

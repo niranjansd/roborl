@@ -85,7 +85,7 @@ def fig(data):
         wy = 100 * d["warm_prog"]
         ax.text(d["warm"] / 2 + 90, wy + (7 if wy > 50 else 0), f"{label[:2]} warm-up, random noise: {wy:.0f}% of "
                 f"stages, {100 * d['warm_succ']:.0f}% success", va="center", ha="left", fontsize=13, color=INK)
-    ax.set_xlim(-60, 3000)
+    ax.set_xlim(-60, 3090)
     ax.set_ylim(0, 100)
     ax.set_xticks([0, 500, 1000, 1500, 2000, 2500, 3000])
     ax.set_xlabel("training attempts on LiftTray")

@@ -153,7 +153,7 @@ def fig_critic(learner, cum, bonus, warm):
     ax.set_xlim(0, end)
     ax.set_ylabel("expected discounted return\n(log scale)")
     ax.set_xlabel("training attempts")
-    ax.set_title(f"Why: the critic's predictions ran away from the real returns (~{q[-1] / cum[-1]:.0f}× too high "
+    ax.set_title(f"The critic's predictions ran away from the real returns (~{q[-1] / cum[-1]:.0f}× too high "
                  "at the end)", loc="left")
     out = OUT / f"fig_dsrl_{RUN}_critic.png"
     fig.savefig(out, bbox_inches="tight", facecolor="white")

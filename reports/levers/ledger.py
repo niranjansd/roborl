@@ -486,7 +486,7 @@ def fig_by_task(base, rows, order, fname, title="Success on each task (%), per c
 
 CLUSTER = {"E(a) 1M, full schedule", "E(a) again, new seed", "E(a) again, same seed", "EMA of weights",
            "Weight decay 0.5", "Peak lr 3e-4", "E(c) 1st-place sampler", "E(c) again, new seed"}
-CLUSTER_TXT = {"val_loss": (0.80, 29.0), "pos_err_mm_step8": (48.3, 50.5)}  # empty corners of each panel
+CLUSTER_TXT = {"val_loss": (0.80, 29.0), "pos_err_mm_step8": (41.6, 21.5)}  # empty corners of each panel
 # labels that would cross another checkpoint's interval: to its left, or out to an empty corner with a leader line
 LABEL_LEFT = {("val_loss", "E(c) 1st-place sampler"), ("val_loss", "3M, 3x the passes"),
               ("pos_err_mm_step8", "2.4M, cooldown from E(b)")}

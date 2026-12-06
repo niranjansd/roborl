@@ -154,7 +154,7 @@ def fig_curve(x, labs, res, runs):
     xx = np.linspace(1, 12, 200)
     # the prediction made before the run: the five-point line, dashed past 6M, and the 45-57% range at 12M
     ax.add_patch(plt.Rectangle((11.0, PRED["lo"]), 2.0, PRED["hi"] - PRED["lo"], color=PURPLE, alpha=0.12, lw=0))
-    ax.text(10.9, 43.0, f"shaded: predicted\nbefore the run,\n{PRED['lo']}–{PRED['hi']}%", ha="right", va="top",
+    ax.text(13.6, 37.5, f"shaded box: predicted\nbefore the run,\n{PRED['lo']}–{PRED['hi']}%", ha="left", va="top",
             fontsize=13, color=INK)
     for r, c in ((r8, PURPLE), (r7, GREY)):
         line = r["a5"] + r["b5"] * np.log2(xx)
