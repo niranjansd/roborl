@@ -1,0 +1,684 @@
+<title>Nano Lessons Tutor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+/* Layout: a lab bench. The question sits in front with the thread of past answers above it; the skill map is pinned beside it and stacks on top on phones. */
+:root {
+  --paper: #f3f5f2; --card: #ffffff; --ink: #1b2422; --muted: #5a6763; --rule: #d6dcd8;
+  --accent: #0d6a66; --accent-ink: #ffffff; --accent-soft: #e1efed;
+  --good: #2e7a3a; --good-soft: #e3f1e5; --warn: #9a6200; --warn-soft: #f7ecd8; --bad: #b02a22; --bad-soft: #f8e3e1;
+  --quiet-soft: #e9ecea; --shadow: 0 1px 2px rgba(20, 40, 36, .06), 0 4px 16px rgba(20, 40, 36, .05);
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #111614; --card: #19201e; --ink: #e4eae7; --muted: #98a6a1; --rule: #2b3532;
+    --accent: #4fb2aa; --accent-ink: #0a1312; --accent-soft: #17312e;
+    --good: #6cc27a; --good-soft: #17301c; --warn: #e2aa4c; --warn-soft: #34290f; --bad: #f07d73; --bad-soft: #3a1b18;
+    --quiet-soft: #232b29; --shadow: 0 1px 2px rgba(0, 0, 0, .3); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #111614; --card: #19201e; --ink: #e4eae7; --muted: #98a6a1; --rule: #2b3532;
+  --accent: #4fb2aa; --accent-ink: #0a1312; --accent-soft: #17312e;
+  --good: #6cc27a; --good-soft: #17301c; --warn: #e2aa4c; --warn-soft: #34290f; --bad: #f07d73; --bad-soft: #3a1b18;
+  --quiet-soft: #232b29; --shadow: 0 1px 2px rgba(0, 0, 0, .3); color-scheme: dark;
+}
+body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+header.top > div:first-child { min-width: 0; max-width: 720px; }
+h1 { font-family: var(--sans); font-weight: 600; font-size: 1.75rem; letter-spacing: -.01em; margin: 2px 0 6px; text-wrap: balance; }
+h2 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+.eyebrow { font-family: var(--mono); font-size: .78rem; letter-spacing: .04em; color: var(--muted); margin: 0; }
+.lede { margin: 0; color: var(--muted); max-width: 66ch; }
+.status { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 500; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.chip.quiet { background: var(--quiet-soft); color: var(--muted); }
+.chip.good { background: var(--good-soft); color: var(--good); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
+@media (max-width: 880px) { .grid { grid-template-columns: minmax(0, 1fr); } aside { order: -1; } }
+main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+aside { min-width: 0; display: flex; flex-direction: column; gap: 14px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+@media (max-width: 880px) { aside { position: static; } }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 18px 20px; box-shadow: var(--shadow); }
+
+/* thread */
+#thread { display: flex; flex-direction: column; gap: 10px; }
+#thread:empty { display: none; }
+.turn { border-left: 2px solid var(--rule); padding: 4px 0 6px 16px; }
+.turn .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-family: var(--mono); font-size: .76rem; color: var(--muted); margin: 0 0 4px; }
+.turn .q { font-family: var(--serif); color: var(--muted); margin: 0 0 8px; max-width: 72ch; }
+.ans { background: var(--quiet-soft); border-radius: 8px; padding: 8px 12px; margin: 0 0 8px; max-width: 72ch; }
+.ans .who { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.ans p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb, .expl { max-width: 72ch; }
+.fb p, .expl p { margin: 0 0 6px; }
+.fb ul, .expl ul { margin: 0 0 6px; padding-left: 20px; }
+.expl { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+.expl::before { content: "The answer"; display: block; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 2px; }
+.lvl { font-family: var(--mono); font-size: .8rem; color: var(--accent); margin: 2px 0 0; }
+.placement { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; }
+.placement p { margin: 0 0 6px; max-width: 72ch; }
+.placement .meta { font-family: var(--mono); font-size: .76rem; color: var(--accent); margin-bottom: 4px; }
+.note { font-size: .85rem; color: var(--muted); margin: 0; padding-left: 18px; }
+
+/* question card */
+#card { display: flex; flex-direction: column; gap: 12px; border-color: var(--accent); }
+.question { font-family: var(--serif); font-size: 1.18rem; line-height: 1.5; margin: 0; max-width: 68ch; text-wrap: pretty; }
+.hint { font-size: .85rem; color: var(--muted); margin: 0; }
+figure { margin: 0; }
+figure button { all: unset; cursor: zoom-in; display: block; border-radius: 8px; overflow: hidden; border: 1px solid var(--rule); background: #ffffff; }
+figure button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { font-size: .82rem; color: var(--muted); margin-top: 6px; }
+textarea { width: 100%; box-sizing: border-box; min-height: 130px; resize: vertical; font: inherit; line-height: 1.5; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; }
+textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.partial { font-size: .85rem; color: var(--muted); font-style: italic; margin: -6px 0 0; min-height: 0; }
+.partial:empty { display: none; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.spacer { flex: 1 1 auto; }
+button { font: inherit; font-size: .9rem; font-weight: 500; border-radius: 8px; padding: 8px 14px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.primary:hover { filter: brightness(1.08); }
+button.ghost { background: transparent; }
+button.small { font-size: .8rem; padding: 4px 10px; }
+.kbd { font-family: var(--mono); font-size: .75rem; color: var(--muted); }
+#busy { display: flex; align-items: center; gap: 10px; font-size: .9rem; color: var(--muted); }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+.draft { font-size: .92rem; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 12px; white-space: pre-wrap; }
+.err { color: var(--bad); font-size: .9rem; margin: 0; }
+.self { border: 1px dashed var(--rule); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.self p { margin: 0; }
+.self .k { font-size: .92rem; }
+
+/* skill map */
+#skills { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+#skills button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: center; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+#skills button:hover { background: var(--quiet-soft); }
+#skills button:focus-visible { outline: 2px solid var(--accent); }
+#skills button[aria-current="true"] { background: var(--accent-soft); }
+.sname { font-size: .88rem; min-width: 0; }
+.sbar { font-family: var(--mono); font-size: .8rem; letter-spacing: -.02em; color: var(--accent); }
+.slv { font-family: var(--mono); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 2.6em; text-align: right; }
+.overall { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 8px; font-family: var(--mono); font-size: .82rem; }
+.overall b { font-weight: 600; color: var(--ink); }
+.legend { font-size: .76rem; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
+.tools { display: flex; flex-direction: column; gap: 10px; }
+.tools label { font-size: .85rem; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+select { font: inherit; font-size: .85rem; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 6px; }
+#saveText { width: 100%; box-sizing: border-box; min-height: 120px; font-family: var(--mono); font-size: .75rem; }
+.confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .85rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(8, 14, 12, .82); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); cursor: zoom-out; }
+#lightbox img { max-width: 100%; max-height: 100%; background: #ffffff; border-radius: 6px; }
+footer { margin-top: 28px; font-size: .8rem; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">learnrl · nano VLA experiments: imitation and RL</p>
+      <h1>Nano Lessons Tutor</h1>
+      <p class="lede">Learn what the nano VLA experiments taught by answering questions about them, one at a time. Claude grades each answer against the study's own numbers and asks the next question. Four questions first to place you, then eight skills to work through.</p>
+    </div>
+    <div class="status"><span id="phaseChip" class="chip"></span><span id="saveChip" class="chip quiet"></span></div>
+  </header>
+
+  <div class="grid">
+    <main>
+      <section id="thread" aria-live="polite" aria-label="Questions so far"></section>
+
+      <section id="card" class="card" aria-label="Current question">
+        <p class="eyebrow" id="qMeta"></p>
+        <p class="question" id="qText"></p>
+        <figure id="qFig" hidden>
+          <button type="button" id="figBtn" aria-label="Enlarge the figure"><img id="qImg" alt=""></button>
+          <figcaption id="qCap"></figcaption>
+        </figure>
+        <p class="hint" id="qHint" hidden></p>
+        <div id="answerBox">
+          <label for="answer" class="sr">Your answer</label>
+          <textarea id="answer" placeholder="Your answer. Reason it through; the numbers that decide it help most."></textarea>
+          <p class="partial" id="partial"></p>
+        </div>
+        <div class="row" id="actions">
+          <button type="button" id="send" class="primary">Send answer</button>
+          <span class="kbd" id="kbdHint">Ctrl + Enter</span>
+          <button type="button" id="mic" class="ghost" hidden aria-pressed="false">Dictate</button>
+          <span class="spacer"></span>
+          <button type="button" id="tell" class="ghost">Just tell me</button>
+          <button type="button" id="easier" class="ghost">Easier</button>
+          <button type="button" id="harder" class="ghost">Harder</button>
+          <span class="kbd" id="biasNote" hidden></span>
+        </div>
+        <div class="row" id="gradeRow" hidden>
+          <button type="button" id="gradeDiag" class="primary">Grade my four answers</button>
+        </div>
+        <div id="busy" hidden><span class="pulse" aria-hidden="true"></span><span id="busyText"></span><button type="button" id="stop" class="ghost small">Stop</button></div>
+        <div id="draft" class="draft" hidden></div>
+        <div id="self" class="self" hidden>
+          <p class="hint">Claude can't grade here, so compare your answer with the key and mark yourself.</p>
+          <p class="k" id="selfKey"></p>
+          <div class="row">
+            <button type="button" data-mark="correct">I had it</button>
+            <button type="button" data-mark="partial">Partly</button>
+            <button type="button" data-mark="wrong">Missed it</button>
+          </div>
+          <div class="row" hidden id="selfNext"><button type="button" data-mark="next">Next question</button></div>
+        </div>
+        <p id="err" class="err" role="alert" hidden></p>
+      </section>
+    </main>
+
+    <aside>
+      <section class="card" aria-label="Skill map">
+        <h2>Skill map</h2>
+        <p class="overall"><span>overall <span id="overallBar" class="sbar"></span></span><b id="overallPct"></b></p>
+        <ol id="skills"></ol>
+        <p class="legend">0 unaware · 1 heard of it · 2 can follow along · 3 can do with help · 4 can do it alone · 5 can teach it. A step up takes two correct answers since the last change, at least one given before being told the answer. Click a skill to work on it next.</p>
+      </section>
+      <section class="card tools" aria-label="Session">
+        <h2>Session</h2>
+        <label for="tier">Grader <select id="tier"><option value="complex">Thorough (slower)</option><option value="default">Faster</option></select></label>
+        <div class="row">
+          <button type="button" id="copyState" class="small">Copy save state</button>
+          <button type="button" id="reset" class="small ghost">Start over</button>
+        </div>
+        <div id="confirmReset" class="confirm" hidden>
+          <span>This clears your map and every answer.</span>
+          <button type="button" id="resetYes" class="small">Clear everything</button>
+          <button type="button" id="resetNo" class="small ghost">Keep</button>
+        </div>
+        <p class="hint" id="copyNote" hidden></p>
+        <textarea id="saveText" readonly hidden aria-label="Save state"></textarea>
+      </section>
+    </aside>
+  </div>
+  <footer>Reference: the notebook tab “Nano experiment lessons”. Your progress is saved with this page: only you, and anyone you make an editor, can see it. Answers go to Claude only when you send them.</footer>
+</div>
+
+<div id="lightbox" hidden><img id="lbImg" alt=""></div>
+
+<script type="application/json" id="bank">/*BANK*/</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const BANK = JSON.parse($("bank").textContent);
+const SK = BANK.subskills;
+const SKID = SK.map((s) => s.id);
+const SKNAME = Object.fromEntries(SK.map((s) => [s.id, s.name]));
+const QS = BANK.questions;
+const QBY = Object.fromEntries(QS.map((q) => [q.id, q]));
+const DIAG = QS.filter((q) => /^D\d+$/.test(q.id));
+const FIGS = BANK.figures || {};
+const TARGET = 4, DOC = "tutor/state", LSKEY = "nano-tutor-v1", LSTIER = "nano-tutor-tier";
+const VERDICT = { correct: ["Correct", "good"], partial: ["Partly", "warn"], wrong: ["Not yet", "bad"], none: ["Answer given", "quiet"], recorded: ["Recorded", "quiet"], skipped: ["Skipped", "quiet"] };
+const KIND = { predict: "predict", explain: "explain why", flaw: "find the flaw", apply: "apply it", connect: "connect two ideas" };
+
+const str = (x) => (typeof x === "string" ? x.trim() : "");
+const num = (x) => (typeof x === "number" && isFinite(x) ? x : typeof x === "string" && x.trim() !== "" && isFinite(+x) ? +x : null);
+const arr = (x) => (Array.isArray(x) ? x : []);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const cut = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n) + "…" : s; };
+const bar = (lv) => { const n = lv == null ? 0 : lv * 2; return "█".repeat(n) + "░".repeat(10 - n); };
+
+function fromBank(q, extra) {
+  return Object.assign({ bank_id: q.id, subskill: q.subskill, question: q.question, key: q.key, figure: q.figure || null, kind: q.kind || "", difficulty: q.difficulty || 1, attempt: 1, prompted: false, retry: false }, extra || {});
+}
+function fresh() {
+  return { v: 1, phase: "diagnostic", diagAnswers: [], levels: Object.fromEntries(SKID.map((id) => [id, null])),
+    since: Object.fromEntries(SKID.map((id) => [id, { c: 0, u: 0 }])), focus: null, current: fromBank(DIAG[0]),
+    asked: [DIAG[0].id], log: [], misconceptions: [], bias: 0, finalSeen: [], summary: "", updated: 0 };
+}
+const valid = (x) => x && x.v === 1 && x.current && x.levels && x.since && Array.isArray(x.log);
+
+let S = fresh();
+try { const t = localStorage.getItem(LSKEY); const x = t ? JSON.parse(t) : null; if (valid(x)) S = x; } catch (e) { /* no browser storage */ }
+
+/* ---------- saving ---------- */
+let db = null, dbOn = false, saveMsg = "Saved in this browser only", inflight = false, again = false;
+function trim() {
+  if (S.log.length > 80) S.log = S.log.slice(-80);
+  while (JSON.stringify(S).length > 200000 && S.log.length > 10) S.log = S.log.slice(-Math.floor(S.log.length * 0.8));
+}
+function persist() {
+  S.updated = Date.now(); trim();
+  try { localStorage.setItem(LSKEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
+  if (!dbOn) { renderSave(); return; }
+  if (inflight) { again = true; return; }
+  inflight = true; saveMsg = "Saving…"; renderSave();
+  db.doc(DOC).set(JSON.parse(JSON.stringify({ state: S, savedAt: S.updated })))
+    .then(() => { saveMsg = "Saved to your account"; })
+    .catch((e) => { saveMsg = e && e.code === "quota_exceeded" ? "Not saved: storage full" : "Saved in this browser only"; if (e && (e.code === "invalid_argument" || e.code === "revoked" || e.code === "not_granted")) dbOn = false; })
+    .finally(() => { inflight = false; renderSave(); if (again) { again = false; persist(); } });
+}
+(async () => {
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+  if (!db) { renderSave(); return; }
+  try {
+    const snap = await db.doc(DOC).get();
+    const remote = snap.exists ? (snap.data() || {}).state : null;
+    dbOn = true; saveMsg = "Saved to your account";
+    if (valid(remote) && (remote.updated || 0) > (S.updated || 0)) { S = remote; try { localStorage.setItem(LSKEY, JSON.stringify(S)); } catch (e) { /* ignore */ } render(); }
+    else if (S.updated) persist();
+  } catch (e) { dbOn = false; }
+  renderSave();
+})();
+
+/* ---------- Claude ---------- */
+let offline = false, ctl = null;
+const sampleP = (async () => { try { return window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch (e) { return null; } })();
+sampleP.then((s) => { if (!s) { offline = true; render(); } });
+function tier() { try { return localStorage.getItem(LSTIER) || "complex"; } catch (e) { return "complex"; } }
+
+const RULES = `You are a strict Socratic tutor running one session inside a web page. The page keeps all state and sends you everything you need each turn; you remember nothing between turns.
+
+LEARNER: an expert in supervised and representation learning who is new to RL and robotics and wants real mastery. Bridge from supervised learning where it helps. Never dumb down. No flattery: never "Great try!" or "Excellent!".
+
+TOPIC: what one project's nano VLA experiments taught. The FACTS below are the only ground truth. Never invent a number. If the facts do not settle something, say it was not measured.
+
+HOW TO GRADE AND TEACH
+- Grade the answer against the question's KEY and the FACTS. "correct" = the key's central claim with the numbers or reasoning that decide it, and no error; other points in the key are required only if the question asks for them. A vague or partly right answer is "partial". Credit only what the learner actually wrote; never attribute an insight they did not express.
+- feedback: at most 110 words, plain text, no headings or markdown except "- " bullets. First say plainly whether the answer holds, then name the specific gap or error. If it is wrong or partial, do NOT give the answer away: name what is missing or contradictory, and make next a narrower question on the same idea that exposes it (next.retry = true).
+- If attempt is 3 or more and the answer still is not correct, give the answer in explanation (at most 120 words, with the numbers that settle it), then make next re-test the same idea from a different angle.
+- When correct: confirm in one or two sentences with the fact that settles it. About one time in three, make next a devil's-advocate push on the same point ("are you sure? what about ...?") that a correct understanding can defend.
+- Explain new material only when the learner could not derive it, in a few sentences, then return to questions.
+- next: exactly ONE question that stands alone (give the numbers it needs), at most 90 words, ending with the question and nothing after it. Prefer questions that make the learner predict an outcome, explain why, find the flaw in a plausible claim, apply an idea to a new case, or connect two ideas. You may reuse a BANK question (set bank_id; the page then uses the bank text as written) or write a new one with its own key. Set figure only when the learner needs to read data from it to answer, never when it shows the answer. Never repeat a question already asked. Match difficulty (1 recall with reasoning, 2 apply, 3 flaw or connect, 4 edge case) to the learner's level plus the requested bias. About every fourth question, re-test an earlier subskill without warning (spaced review).
+- evidence: one entry per subskill this answer actually tested, result correct, partial or wrong. unprompted is true only if the learner got there without having been told the answer.
+- level_changes: propose only what the evidence supports. The page enforces the rules: a raise needs at least 2 correct checks on that subskill since its last change, one of them unprompted, and moves one level at a time; 5 also needs edge_case true (the learner handled an edge case and explained it well enough to teach it). Lower a level when a review shows the learner has lost it.
+- focus: the subskill to work on next: the lowest level first, unless the learner chose one (STATE says so; stay on it except for a due spaced review) or a retry is under way.`;
+
+const FORMAT = `Reply with only one JSON object, with the fields in this order:
+{"feedback": string, "verdict": "correct" | "partial" | "wrong" | "none", "explanation": string ("" unless the rules call for it), "evidence": [{"subskill": id, "result": "correct" | "partial" | "wrong", "unprompted": boolean}], "level_changes": [{"subskill": id, "to": 0-5, "why": string (at most 25 words), "edge_case": boolean}], "misconception": string ("" if none), "focus": id, "next": {"subskill": id, "question": string, "key": string, "figure": figure id or null, "kind": "predict" | "explain" | "flaw" | "apply" | "connect", "difficulty": 1-4, "bank_id": string or null, "retry": boolean}, "done": boolean, "summary": string ("" unless done; when done, the learner's weakest areas in at most 40 words)}`;
+
+function header() {
+  return [RULES, "", "FACTS", BANK.facts, "",
+    "FIGURES the page can show beside a question (put the id in next.figure)", ...Object.entries(FIGS).map(([k, v]) => `- ${k}: ${v}`), "",
+    "SUBSKILLS (id: name: what level 4 looks like)", ...SK.map((s) => `- ${s.id}: ${s.name}: ${s.level4}`), "",
+    "LEVELS: 0 unaware, 1 heard of it, 2 can follow along, 3 can do with help, 4 can do it independently, 5 can teach it and handle edge cases. Target for every subskill: 4.", ""].join("\n");
+}
+function stateLines() {
+  const L = ["STATE", `- phase: ${S.phase}` + (S.phase === "final" ? ` (final assessment: one mixed question per subskill plus one integrative question that joins several; subskills already covered in the final: ${S.finalSeen.join(", ") || "none"}; set done true only after every subskill and the integrative question have been answered)` : "")];
+  for (const id of SKID) L.push(`- ${id}: level ${S.levels[id] == null ? "not placed" : S.levels[id]}/5; since its last change ${S.since[id].c} correct, ${S.since[id].u} of them unprompted`);
+  L.push(`- difficulty bias the learner asked for: ${S.bias > 0 ? "+" : ""}${S.bias}`);
+  if (S.chosen) L.push(`- the learner chose to work on: ${S.chosen}`);
+  if (S.misconceptions.length) L.push("- misconceptions seen so far: " + S.misconceptions.join(" | "));
+  L.push("", "RECENT EXCHANGES (oldest first)");
+  const qa = S.log.filter((e) => e.type === "qa").slice(-8);
+  if (!qa.length) L.push("- none");
+  for (const e of qa) L.push(`- [${e.subskill}${e.id ? ", " + e.id : ""}] Q: ${cut(e.question, 400)}\n  A: ${cut(e.answer || (e.cmd === "tell" ? "(asked to be told)" : "(none)"), 600)}\n  verdict: ${e.verdict}; feedback: ${cut(e.feedback, 300)}`);
+  L.push("", "BANK (questions not yet asked; id | subskill | difficulty | kind | figure | question | KEY)");
+  for (const q of QS) if (!/^D\d+$/.test(q.id) && !S.asked.includes(q.id)) L.push(`- ${q.id} | ${q.subskill} | ${q.difficulty} | ${q.kind} | ${q.figure || "-"} | ${q.question} | KEY: ${q.key}`);
+  return L;
+}
+function teachPrompt(cmd, ans, task) {
+  const c = S.current;
+  const L = stateLines();
+  L.push("", "CURRENT QUESTION", `- subskill: ${c.subskill}; bank_id: ${c.bank_id || "none"}; attempt ${c.attempt}; ${c.prompted ? "PROMPTED: the learner was just told the answer to this idea" : "unprompted"}`, `- question: ${c.question}`, `- key: ${c.key || "(none: grade from the FACTS)"}`);
+  if (cmd === "answer") L.push("", "LEARNER'S ANSWER", ans, "", "TASK: grade the answer, then choose the next question.");
+  else if (cmd === "tell") L.push("", "TASK: the learner said \"just tell me\". Put the answer in explanation (at most 120 words, with the numbers that settle it). verdict \"none\", evidence [], no raises. In feedback, one sentence on what to take away. next re-tests the same idea from a different angle.");
+  else L.push("", "TASK: there is no answer to grade: verdict \"none\", evidence [], feedback \"\". " + task);
+  L.push("", FORMAT);
+  return header() + L.join("\n");
+}
+function diagPrompt() {
+  const L = stateLines();
+  L.push("", "DIAGNOSTIC ANSWERS (no teaching happened in between)");
+  for (const a of S.diagAnswers) { const q = QBY[a.id]; L.push(`- ${a.id} [${q.subskill}] Q: ${q.question}\n  KEY: ${q.key}\n  A: ${a.answer}`); }
+  L.push("", `TASK: the learner has just finished the diagnostic. Now:
+- grade each answer: diag = [{"id", "verdict", "note"}], where note (at most 60 words) says what the answer showed and what was missing. Name the gap; do not paste the key.
+- place every subskill: placement = {subskill id: 0-3}. A subskill no diagnostic question probed gets at most 1 unless an answer showed knowledge of it.
+- feedback (at most 90 words): where the learner stands, and the proposed place to start with the reason. Say they can click another skill in the map to start there instead.
+- focus and next: the first teaching question, on the proposed subskill.
+Reply with only one JSON object: {"feedback": string, "diag": [{"id": string, "verdict": "correct" | "partial" | "wrong", "note": string}], "placement": {id: 0-3}, "misconception": string, "focus": id, "next": {"subskill": id, "question": string, "key": string, "figure": figure id or null, "kind": string, "difficulty": 1-4, "bank_id": string or null, "retry": false}}`);
+  return header() + L.join("\n");
+}
+
+async function ask(prompt, label) {
+  const s = await sampleP;
+  if (!s || offline) { offline = true; render(); return null; }
+  hideErr(); ctl = new AbortController(); const t0 = Date.now();
+  setBusy(true, label, t0); const timer = setInterval(() => setBusy(true, label, t0), 1000);
+  try {
+    const out = await s.json(prompt, { modelTier: tier(), cache: false, signal: ctl.signal, onText: ({ text }) => showDraft(text) });
+    if (!out || typeof out !== "object" || Array.isArray(out)) throw { code: "invalid_json" };
+    return out;
+  } catch (e) {
+    const code = e && e.code;
+    if (["not_granted", "sampling_disabled", "capability_disabled", "capability_removed", "not_declared"].includes(code)) {
+      offline = true; showErr("Claude isn't available to this page, so it can't grade. You can still work through the questions: send an answer, then mark it against the key.");
+    } else if (code === "cancelled") { /* stopped by the learner */ }
+    else if (code === "rate_limited") showErr(e.reason === "usage_limit" ? "You've reached your Claude usage limit. Your answer is still in the box; send it again later." : "Too many requests at once. Wait a moment, then send again.");
+    else if (code === "invalid_json") showErr("Claude's reply came back in the wrong form. Send again.");
+    else if (code === "prompt_too_large") showErr("The session is too long to send. Copy the save state, then start over.");
+    else if (code === "session_expired") showErr("You're signed out of Claude. Sign in again, then send.");
+    else showErr("Couldn't reach Claude" + (code ? ` (${code})` : "") + ". Your answer is still in the box; send it again.");
+    return null;
+  } finally { clearInterval(timer); setBusy(false); clearDraft(); render(); }
+}
+
+/* ---------- applying a reply ---------- */
+const normV = (v) => (["correct", "partial", "wrong", "none"].includes(v) ? v : "none");
+function addMisc(m) { m = str(m); if (m && !S.misconceptions.includes(m)) { S.misconceptions.push(cut(m, 200)); if (S.misconceptions.length > 12) S.misconceptions.shift(); } }
+function applyEvidence(list, prompted) {
+  for (const ev of arr(list)) {
+    const s = ev && ev.subskill; if (!SKID.includes(s) || ev.result !== "correct") continue;
+    S.since[s].c++; if (ev.unprompted === true && !prompted) S.since[s].u++;
+  }
+}
+function applyLevels(list, entry) {
+  for (const ch of arr(list)) {
+    const s = ch && ch.subskill; if (!SKID.includes(s)) continue;
+    const cur = S.levels[s] == null ? 0 : S.levels[s]; const to = num(ch.to); if (to == null) continue;
+    const want = clamp(Math.round(to), 0, 5); if (want === cur) continue;
+    if (want < cur) { S.levels[s] = want; S.since[s] = { c: 0, u: 0 }; entry.notes.push(`${SKNAME[s]}: down to ${want}/5. ${str(ch.why)}`); continue; }
+    const sc = S.since[s], next = cur + 1;
+    if (sc.c >= 2 && sc.u >= 1 && (next < 5 || ch.edge_case === true)) { S.levels[s] = next; S.since[s] = { c: 0, u: 0 }; entry.notes.push(`${SKNAME[s]}: up to ${next}/5. ${str(ch.why)}`); }
+    else entry.notes.push(`${SKNAME[s]}: stays at ${cur}/5 for now (${sc.c} correct since the last change, ${sc.u} before being told the answer; a step up needs 2, one of them before being told).`);
+  }
+}
+function setNext(n, focus, told) {
+  if (SKID.includes(focus)) S.focus = focus;
+  if (!n || !str(n.question)) { if (!pickLocal(S.focus || lowest())) pickLocal(lowest()); return; }
+  const bank = n.bank_id && QBY[n.bank_id] && !/^D\d+$/.test(n.bank_id) && !S.asked.includes(n.bank_id) ? n.bank_id : null;
+  const sub = bank ? QBY[bank].subskill : SKID.includes(n.subskill) ? n.subskill : S.focus || lowest();
+  const prev = S.current, retry = n.retry === true && prev && prev.subskill === sub;
+  if (bank) S.current = fromBank(QBY[bank], { prompted: !!told });
+  else S.current = { bank_id: null, subskill: sub, question: str(n.question), key: str(n.key), figure: FIGS[n.figure] ? n.figure : null,
+    kind: str(n.kind), difficulty: clamp(Math.round(num(n.difficulty) || 2), 1, 4), attempt: retry ? (prev.attempt || 1) + 1 : 1, prompted: !!told, retry };
+  if (bank && !S.asked.includes(bank)) S.asked.push(bank);
+}
+function lowest() { return SKID.slice().sort((a, b) => (S.levels[a] == null ? 0 : S.levels[a]) - (S.levels[b] == null ? 0 : S.levels[b]))[0]; }
+function pickLocal(sub, want) {
+  const lv = S.levels[sub] == null ? 1 : S.levels[sub];
+  const target = want || clamp((lv <= 1 ? 1 : lv >= 4 ? 4 : lv) + S.bias, 1, 4);
+  const pool = QS.filter((q) => q.subskill === sub && !/^D\d+$/.test(q.id) && !S.asked.includes(q.id));
+  if (!pool.length) return false;
+  pool.sort((a, b) => Math.abs(a.difficulty - target) - Math.abs(b.difficulty - target));
+  S.current = fromBank(pool[0]); S.asked.push(pool[0].id); S.focus = sub; return true;
+}
+function checkPhase(entry, out) {
+  const all = SKID.every((id) => (S.levels[id] || 0) >= TARGET);
+  if (S.phase === "teaching" && all) { S.phase = "final"; S.finalSeen = []; S.log.push({ type: "note", text: "Every skill is at 4/5. Final assessment next: one mixed question per skill, plus one that joins several." }); return; }
+  if (S.phase === "final" && !all) { S.phase = "teaching"; S.log.push({ type: "note", text: "A skill dropped below 4/5, so back to practice before the final assessment." }); return; }
+  if (S.phase === "final" && out && out.done === true && SKID.every((id) => S.finalSeen.includes(id))) { S.phase = "done"; S.summary = str(out.summary) ? "Weakest areas: " + str(out.summary) : ""; }
+}
+
+/* ---------- actions ---------- */
+async function onSend() {
+  const ans = $("answer").value.trim();
+  if (!ans) { showErr("Write an answer first, or press " + (S.phase === "diagnostic" ? "Skip this one." : "Just tell me.")); return; }
+  hideErr();
+  if (S.phase === "diagnostic") return diagStep(ans);
+  if (offline) return selfMarkStart();
+  await turn("answer", ans);
+}
+async function diagStep(ans) {
+  const c = S.current;
+  S.diagAnswers.push({ id: c.bank_id, answer: ans });
+  S.log.push({ type: "qa", diag: true, id: c.bank_id, subskill: c.subskill, question: c.question, answer: ans, verdict: ans === "(skipped)" ? "skipped" : "recorded", feedback: "", notes: [] });
+  $("answer").value = "";
+  const i = S.diagAnswers.length;
+  if (i < DIAG.length) { S.current = fromBank(DIAG[i]); S.asked.push(DIAG[i].id); persist(); render(); $("answer").focus(); return; }
+  persist(); render();
+  await gradeDiagnostic();
+}
+async function gradeDiagnostic() {
+  const s = await sampleP;
+  if (!s || offline) {
+    offline = true;
+    for (const id of SKID) S.levels[id] = 1;
+    S.phase = "teaching";
+    S.log.push({ type: "placement", text: "Claude can't grade here, so every skill starts at 1/5. From here, mark each answer yourself against the key." });
+    pickLocal(lowest()); persist(); render(); return;
+  }
+  const out = await ask(diagPrompt(), "Reading your four answers and placing you on the map");
+  if (!out) return;
+  const byId = Object.fromEntries(arr(out.diag).filter((d) => d && d.id).map((d) => [String(d.id), d]));
+  for (const e of S.log) if (e.diag && byId[e.id]) { e.verdict = e.verdict === "skipped" ? "skipped" : normV(byId[e.id].verdict); e.feedback = str(byId[e.id].note); }
+  const pl = out.placement && typeof out.placement === "object" ? out.placement : {};
+  for (const id of SKID) { const v = num(pl[id]); S.levels[id] = v == null ? 1 : clamp(Math.round(v), 0, 3); S.since[id] = { c: 0, u: 0 }; }
+  addMisc(out.misconception);
+  S.phase = "teaching";
+  S.log.push({ type: "placement", text: str(out.feedback) || "Placement done." });
+  setNext(out.next, out.focus, false);
+  persist(); render(); $("answer").focus();
+}
+async function turn(cmd, ans, task) {
+  const c = S.current;
+  const out = await ask(teachPrompt(cmd, ans, task), cmd === "tell" ? "Writing out the answer" : cmd === "new" ? "Choosing a question" : "Reading your answer");
+  if (!out) return;
+  const entry = { type: "qa", id: c.bank_id, subskill: c.subskill, question: c.question, answer: cmd === "answer" ? ans : "", cmd,
+    verdict: cmd === "answer" ? normV(out.verdict) : "none", feedback: str(out.feedback), explanation: str(out.explanation), notes: [] };
+  if (cmd !== "new") S.log.push(entry);
+  if (cmd === "answer") applyEvidence(out.evidence, c.prompted);
+  if (cmd === "answer") applyLevels(out.level_changes, entry);
+  else for (const ch of arr(out.level_changes)) if (ch && num(ch.to) != null && SKID.includes(ch.subskill) && num(ch.to) < (S.levels[ch.subskill] || 0)) applyLevels([ch], entry);
+  addMisc(out.misconception);
+  if (S.phase === "final" && cmd === "answer" && !S.finalSeen.includes(c.subskill)) S.finalSeen.push(c.subskill);
+  checkPhase(entry, out);
+  if (S.phase !== "done") setNext(out.next, out.focus, cmd === "tell" || !!entry.explanation);
+  if (cmd !== "new") $("answer").value = "";
+  persist(); render();
+  if (cmd !== "new") document.querySelector("#thread > :last-child")?.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+function onTell() {
+  hideErr();
+  if (S.phase === "diagnostic") { diagStep("(skipped)"); return; }
+  if (offline) { selfMarkStart(true); return; }
+  turn("tell", "");
+}
+function shift(d) {
+  if (busyNow) return;
+  hideErr();
+  if (S.phase === "diagnostic") { showErr("Difficulty applies once the four placement questions are done."); return; }
+  S.bias = clamp(S.bias + d, -2, 2);
+  const c = S.current, want = clamp((c.difficulty || 2) + d, 1, 4);
+  const pool = QS.filter((q) => q.subskill === c.subskill && !/^D\d+$/.test(q.id) && !S.asked.includes(q.id) && (d > 0 ? q.difficulty > c.difficulty : q.difficulty < c.difficulty));
+  if (pool.length) { pool.sort((a, b) => Math.abs(a.difficulty - want) - Math.abs(b.difficulty - want)); S.current = fromBank(pool[0]); S.asked.push(pool[0].id); persist(); render(); return; }
+  if (offline) { persist(); showErr(`No ${d > 0 ? "harder" : "easier"} question left in this skill.`); return; }
+  turn("new", "", `The learner asked for ${d > 0 ? "a harder" : "an easier"} question than the current one (difficulty ${c.difficulty}). Write next on subskill ${c.subskill} at difficulty ${want}, a new question, not a retry.`);
+}
+function chooseSkill(id) {
+  if (busyNow) return;
+  hideErr();
+  if (S.phase === "diagnostic") { showErr("Pick a skill once the four placement questions are done."); return; }
+  if (S.phase === "done") return;
+  S.chosen = id;
+  if (pickLocal(id)) { S.log.push({ type: "note", text: `Switched to ${SKNAME[id]}.` }); persist(); render(); return; }
+  S.focus = id;
+  if (offline) { showErr("Every question in this skill has been asked."); return; }
+  turn("new", "", `The learner chose to work on subskill ${id} next. Write next on it at a difficulty that fits their level.`);
+}
+let selfFor = null;
+function selfMarkStart(told) {
+  selfFor = S.current;
+  $("selfKey").textContent = "Key: " + (S.current.key || "No key for this question.");
+  $("self").hidden = false; $("self").dataset.told = told ? "1" : "";
+  $("self").querySelector(".row").hidden = !!told; $("selfNext").hidden = !told;
+  $("self").querySelector(".hint").textContent = told ? "Here is the key. Read it, then move on; this question earns no credit." : "Claude can't grade here, so compare your answer with the key and mark yourself.";
+}
+function selfMark(mark) {
+  const c = S.current, told = $("self").dataset.told === "1";
+  const entry = { type: "qa", id: c.bank_id, subskill: c.subskill, question: c.question, answer: told ? "" : $("answer").value.trim(), cmd: told ? "tell" : "self",
+    verdict: told ? "none" : mark, feedback: told ? "" : "Self-marked against the key.", explanation: told ? c.key : "", notes: [] };
+  S.log.push(entry);
+  if (!told && mark === "correct") {
+    const s = c.subskill; S.since[s].c++; if (!c.prompted) S.since[s].u++;
+    const cur = S.levels[s] || 0;
+    if (S.since[s].c >= 2 && S.since[s].u >= 1 && cur < 4) { S.levels[s] = cur + 1; S.since[s] = { c: 0, u: 0 }; entry.notes.push(`${SKNAME[s]}: up to ${cur + 1}/5.`); }
+  }
+  selfFor = null; $("answer").value = "";
+  if (!pickLocal(S.focus || c.subskill) && !pickLocal(lowest()) && !SKID.some((id) => pickLocal(id))) {
+    S.phase = "done";
+    S.doneTitle = "You've answered every question in the bank.";
+    S.summary = "Without Claude grading, levels stop at 3/5. Open this page where Claude can grade to go further.";
+  } else if (told) S.current.prompted = true;
+  persist(); render();
+}
+
+/* ---------- rendering ---------- */
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function rich(cls, text) {
+  const box = el("div", cls);
+  for (const para of String(text).split(/\n{2,}/)) {
+    const lines = para.split("\n"); let ul = null;
+    for (const line of lines) {
+      const m = line.match(/^\s*[-•]\s+(.*)$/);
+      if (m) { if (!ul) { ul = el("ul"); box.append(ul); } ul.append(el("li", null, m[1])); }
+      else if (line.trim()) { ul = null; box.append(el("p", null, line)); }
+    }
+  }
+  return box;
+}
+function chip(v) { const d = VERDICT[v]; return d ? el("span", "chip " + d[1], d[0]) : null; }
+function renderThread() {
+  const box = $("thread"); box.textContent = "";
+  for (const e of S.log) {
+    if (e.type === "qa") {
+      const a = el("article", "turn");
+      const meta = el("p", "meta", e.diag ? "Placement" + (S.phase === "diagnostic" ? "" : " · " + (SKNAME[e.subskill] || e.subskill)) : SKNAME[e.subskill] || e.subskill);
+      const c = chip(e.verdict); if (c) meta.append(c);
+      a.append(meta, el("p", "q", e.question));
+      if (e.answer && e.answer !== "(skipped)") { const b = el("div", "ans"); b.append(el("span", "who", "You"), el("p", null, e.answer)); a.append(b); }
+      if (e.feedback) a.append(rich("fb", e.feedback));
+      if (e.explanation) a.append(rich("expl", e.explanation));
+      for (const n of e.notes || []) a.append(el("p", "lvl", n));
+      box.append(a);
+    } else if (e.type === "placement") {
+      const p = el("div", "placement"); p.append(el("p", "meta", "Where you start"), rich("", e.text)); box.append(p);
+    } else if (e.type === "note") box.append(el("p", "note", e.text));
+  }
+}
+function renderCard() {
+  const c = S.current, diag = S.phase === "diagnostic", waiting = diag && S.diagAnswers.length >= DIAG.length, done = S.phase === "done";
+  $("answerBox").hidden = waiting || done; $("actions").hidden = waiting || done; $("gradeRow").hidden = !waiting || busyNow;
+  if (done) {
+    $("qMeta").textContent = "Complete";
+    $("qText").textContent = S.doneTitle || "Every skill reached 4/5 and the final assessment is done.";
+    $("qHint").hidden = !S.summary; $("qHint").textContent = S.summary || "";
+    $("qFig").hidden = true; return;
+  }
+  if (waiting) {
+    $("qMeta").textContent = "Placement complete";
+    $("qText").textContent = "Your four answers are in. Claude grades them together and places you on the map.";
+    $("qHint").hidden = true; $("qFig").hidden = true; return;
+  }
+  $("qMeta").textContent = diag
+    ? `Placement question ${S.diagAnswers.length + 1} of ${DIAG.length}`
+    : [SKNAME[c.subskill], KIND[c.kind], `difficulty ${c.difficulty}/4`, c.retry ? `try ${c.attempt}` : "", S.phase === "final" ? "final assessment" : ""].filter(Boolean).join(" · ");
+  $("qText").textContent = c.question;
+  $("qHint").hidden = !diag;
+  $("qHint").textContent = diag ? "No teaching until all four are in, so answer from what you know now. A short “I'm not sure, because…” tells Claude more than a skip." : "";
+  if (c.figure && FIGS[c.figure]) {
+    $("qFig").hidden = false; $("qImg").src = "fig/" + c.figure + ".png"; $("qImg").alt = (BANK.captions || {})[c.figure] || "Figure";
+    $("qCap").textContent = ((BANK.captions || {})[c.figure] || "") + " Click to enlarge.";
+  } else $("qFig").hidden = true;
+  $("tell").textContent = diag ? "Skip this one" : "Just tell me";
+  $("easier").hidden = diag; $("harder").hidden = diag;
+  $("biasNote").hidden = diag || !S.bias; $("biasNote").textContent = S.bias ? `difficulty ${S.bias > 0 ? "+" : ""}${S.bias}` : "";
+  $("send").textContent = diag ? (S.diagAnswers.length + 1 < DIAG.length ? "Next question" : "Send all four") : offline ? "Check against the key" : "Send answer";
+}
+function renderMap() {
+  const ol = $("skills"); ol.textContent = "";
+  let sum = 0;
+  for (const s of SK) {
+    const lv = S.levels[s.id]; sum += lv || 0;
+    const li = el("li"); const b = el("button"); b.type = "button";
+    b.setAttribute("aria-current", String(S.phase !== "diagnostic" && S.current.subskill === s.id));
+    b.title = "Work on this skill next"; b.disabled = busyNow;
+    b.append(el("span", "sname", s.name), el("span", "sbar", bar(lv)), el("span", "slv", lv == null ? "–/5" : `${lv}/5`));
+    b.addEventListener("click", () => chooseSkill(s.id));
+    li.append(b); ol.append(li);
+  }
+  const pct = Math.round((100 * sum) / (5 * SK.length));
+  const n = Math.round(pct / 10);
+  $("overallBar").textContent = "█".repeat(n) + "░".repeat(10 - n);
+  $("overallPct").textContent = S.phase === "diagnostic" ? "placing…" : pct + "%";
+}
+function renderStatus() {
+  const p = S.phase;
+  $("phaseChip").textContent = p === "diagnostic" ? `Placement · ${Math.min(S.diagAnswers.length + 1, DIAG.length)} of ${DIAG.length}` : p === "final" ? "Final assessment" : p === "done" ? "Complete" : "Practice · " + (SKNAME[S.current.subskill] || "");
+  renderSave();
+}
+function renderSave() { const c = $("saveChip"); c.textContent = dbOn ? saveMsg : "Saved in this browser only"; c.className = "chip quiet"; }
+function render() { renderThread(); renderCard(); renderMap(); renderStatus(); $("self").hidden = selfFor !== S.current; }
+
+let busyNow = false;
+function setBusy(on, label, t0) {
+  busyNow = on; $("busy").hidden = !on;
+  for (const id of ["send", "tell", "easier", "harder", "gradeDiag"]) $(id).disabled = on;
+  if (on) $("busyText").textContent = `${label}… ${Math.round((Date.now() - t0) / 1000)} s`;
+  renderMap();
+}
+function showDraft(raw) {
+  const m = String(raw).match(/"feedback"\s*:\s*"((?:[^"\\]|\\.)*)/); if (!m) return;
+  let t; try { t = JSON.parse('"' + m[1].replace(/\\u[0-9a-fA-F]{0,3}$|\\$/, "") + '"'); } catch (e) { return; }
+  if (t) { $("draft").hidden = false; $("draft").textContent = t; }
+}
+function clearDraft() { $("draft").hidden = true; $("draft").textContent = ""; }
+function showErr(t) { $("err").textContent = t; $("err").hidden = false; }
+function hideErr() { $("err").hidden = true; }
+
+function stateBlock() {
+  return ["SOCRATIC TUTOR SAVE STATE",
+    "Topic: what the nano VLA experiments taught (reference: notebook tab \"Nano experiment lessons\")",
+    "Phase: " + S.phase,
+    "Skill map:", ...SK.map((s) => `  ${s.name.padEnd(36).slice(0, 36)} [${bar(S.levels[s.id])}] ${S.levels[s.id] == null ? "-" : S.levels[s.id]}/5  (since last change: ${S.since[s.id].c} correct, ${S.since[s.id].u} without help)`),
+    "Misconceptions seen: " + (S.misconceptions.join("; ") || "none"),
+    "Questions already asked: " + S.asked.join(", "),
+    "Current question: " + S.current.question,
+    "To resume in Claude Code: /socratic-tutor resume from: <paste this block>"].join("\n");
+}
+
+/* ---------- wiring ---------- */
+$("send").addEventListener("click", onSend);
+$("tell").addEventListener("click", onTell);
+$("easier").addEventListener("click", () => shift(-1));
+$("harder").addEventListener("click", () => shift(1));
+$("gradeDiag").addEventListener("click", () => gradeDiagnostic());
+$("stop").addEventListener("click", () => ctl && ctl.abort());
+$("answer").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !busyNow) { e.preventDefault(); onSend(); } });
+for (const b of document.querySelectorAll("[data-mark]")) b.addEventListener("click", () => selfMark(b.dataset.mark));
+$("figBtn").addEventListener("click", () => { $("lbImg").src = $("qImg").src; $("lbImg").alt = $("qImg").alt; $("lightbox").hidden = false; });
+$("lightbox").addEventListener("click", () => { $("lightbox").hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("lightbox").hidden = true; });
+try { $("tier").value = tier(); } catch (e) { /* ignore */ }
+$("tier").addEventListener("change", () => { try { localStorage.setItem(LSTIER, $("tier").value); } catch (e) { /* ignore */ } });
+$("copyState").addEventListener("click", () => {
+  const t = stateBlock(), note = $("copyNote"), box = $("saveText");
+  const fallback = () => { box.value = t; box.hidden = false; box.focus(); box.select(); note.textContent = "Copy the block below."; note.hidden = false; };
+  try { navigator.clipboard.writeText(t).then(() => { note.textContent = "Copied. Paste it into a Claude Code session after /socratic-tutor resume from:"; note.hidden = false; box.hidden = true; }, fallback); } catch (e) { fallback(); }
+});
+$("reset").addEventListener("click", () => { $("confirmReset").hidden = false; });
+$("resetNo").addEventListener("click", () => { $("confirmReset").hidden = true; });
+$("resetYes").addEventListener("click", () => { if (ctl) ctl.abort(); S = fresh(); selfFor = null; $("confirmReset").hidden = true; $("answer").value = ""; hideErr(); persist(); render(); });
+
+(async () => {
+  let d = null;
+  try { d = window.claude && window.claude.use ? await window.claude.use("dictation") : null; } catch (e) { d = null; }
+  if (!d) return;
+  const b = $("mic"); b.hidden = false; let listening = false;
+  d.onPartial(({ text }) => { $("partial").textContent = text; });
+  d.onFinal(({ text }) => { const a = $("answer"); a.value += text; $("partial").textContent = ""; });
+  d.onState(({ state }) => { listening = state === "listening" || state === "starting"; b.textContent = listening ? "Stop dictating" : "Dictate"; b.setAttribute("aria-pressed", String(listening)); if (!listening) $("partial").textContent = ""; });
+  b.addEventListener("click", () => {
+    if (listening) { d.stop().catch(() => {}); return; }
+    d.start().catch((e) => { if (e && e.code === "not_granted") b.hidden = true; });
+  });
+})();
+
+render();
+</script>
