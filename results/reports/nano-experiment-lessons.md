@@ -38,7 +38,7 @@ So lessons 1–6 are about training and evaluating a generative policy by imitat
 7. **RL lesson 1: an actor that maximises a learned critic finds the critic's errors.** DSRL v1's critic ended ~125× too optimistic, and success fell from 52.5–60% to 0–32.5%.
 8. **RL lesson 2: change a generator's input only in ways it tolerates.** Shrinking the noise toward zero was tolerated; repeating one noise vector across the chunk (DSRL v2) dropped the frozen policy to 0% before any learning.
 
-![The paired change in task success from each lever we tested, with its 95% interval, against the band that scoring noise alone can produce](fig/_v/fig_lessons_scoreboard.63ea588080.png)
+![The paired change in task success from each lever we tested, with its 95% interval, against the band that scoring noise alone can produce](fig/lessons/fig_lessons_scoreboard.png)
 
 **How to read it.** Each row is one change: success with the change minus success without it, on the same 320 scenes. There are three references, each named in its group's heading:
 - **Training changes** against E(a), the 1M-sample baseline.
@@ -49,7 +49,7 @@ A row whose dot falls outside the grey band moved more than scoring noise alone.
 
 ## 1 · Training longer was the lever
 
-![Task success against training samples on a log scale, with the line fitted to the checkpoints up to 6M and extended to 12M before the 12M run](fig/_v/fig_length_curve.59a43c4b69.png)
+![Task success against training samples on a log scale, with the line fitted to the checkpoints up to 6M and extended to 12M before the 12M run](fig/levers/fig_length_curve.png)
 
 **What we saw.**
 - **Every finished checkpoint, by length** (learning rate decayed to its end): 24.4% at 1M samples, 35.3% at 2.4M, 33.1% at 3M, 39.1% at 4.8M, 44.7% at 6M (E(b)) and 53.4% at 12M.
@@ -82,7 +82,7 @@ One more possible reason, untested: each training sample pairs a frame with a fr
 
 ## 3 · The training loss is the wrong yardstick for a generative policy
 
-![Task success against two numbers measured on held-out demos during training](fig/_v/fig_selection.0e3c74dc83.png)
+![Task success against two numbers measured on held-out demos during training](fig/levers/fig_selection.png)
 
 **What we saw.**
 - **Lower loss went with lower success more often than not.** Fifteen checkpoints make 105 pairs; two checkpoints tie at 21.6%, which leaves 104 pairs to order. The held-out **flow-matching loss** orders only 29 of them as success does, and only 10 of the 64 pairs whose success differs by more than 7 points. The 12M run has by far the worst loss (0.719) and the best success.
@@ -90,7 +90,7 @@ One more possible reason, untested: each training sample pairs a frame with a fr
 - **Position error tracks success.** The **hand-position error of a fully generated chunk** is measured at its 8th action, the last one played before the policy looks again. It orders 89 of the 104 pairs as success does, and 63 of the 64 clearly separated pairs.
 - **But position error cannot rank close checkpoints.** E(b) and the 4.8M checkpoint differ by 0.1 mm and by 5.6 points of success, and one run's consecutive measurements move by up to 1.4 mm.
 
-![Held-out flow-matching loss and held-out position error over training, for the 6M run (E(b)) and the 12M run](fig/_v/fig_heldout_12M.1708c03a48.png)
+![Held-out flow-matching loss and held-out position error over training, for the 6M run (E(b)) and the 12M run](fig/levers/fig_heldout_12M.png)
 
 **The supervised reading.** The two numbers measure different things:
 - **The flow-matching loss is a squared error on the predicted denoising direction.** It is averaged over random noise levels and taken against whatever the held-out demonstrator happened to do in that frame.
@@ -134,7 +134,7 @@ Pairing on scenes removes the easy-versus-hard variation between scenes. The exa
 
 ## 6 · How the policy samples may matter; how often it replans does not
 
-![Change in E(b)'s task success with each of seven run-time settings, against its default settings, with the predicted range behind each](fig/_v/fig_testtime.3cda7b7b5c.png)
+![Change in E(b)'s task success with each of seven run-time settings, against its default settings, with the predicted range behind each](fig/levers/fig_testtime.png)
 
 **What we saw.**
 - **At 1.3× speed, successes come sooner but no more often.** They take 89 steps instead of 112, but 68 scenes are gained and 68 lost, and 165 of 177 failures still time out. So the time-outs are not slow successes; the likeliest reading is that the policy is stuck.
@@ -157,7 +157,7 @@ Pairing on scenes removes the easy-versus-hard variation between scenes. The exa
 - **The run.** LiftTray (lifting a tray with both grippers), starting from the pilot run's 3M checkpoint, 3,000 training attempts, tested every 500 on 40 fixed scenes.
 - **The reward ceiling.** One attempt can earn at most 3.33: stage progress 1, plus a success bonus of 2.33.
 
-![The critic's predicted return against the return actually earned, on a log scale](fig/_v/fig_dsrl_dsrl_lifttray1_critic.ab37b2c54d.png)
+![The critic's predicted return against the return actually earned, on a log scale](fig/levers/fig_dsrl_dsrl_lifttray1_critic.png)
 
 **What we saw.**
 - **Success fell as soon as the actor chose the noise.** It was 57% over the first 100 training attempts (the warm-up, with random noise), and fell to ~9% once the actor took over.
@@ -174,7 +174,7 @@ That 420 dimensions caused the failure is our suspicion; v2 tested it.
 
 ## 8 · RL lesson 2: change a generator's input only in ways it tolerates
 
-![LiftTray stage progress in DSRL's test rounds for v1 and v2, with each run's random-noise warm-up and the imitation policy alone](fig/_v/fig_dsrl_v1v2.d2cf962326.png)
+![LiftTray stage progress in DSRL's test rounds for v1 and v2, with each run's random-noise warm-up and the imitation policy alone](fig/levers/fig_dsrl_v1v2.png)
 
 **What changed.** v2 changed one setting: the actor picks one 14-number vector, repeated over the chunk's 30 steps. This is the format the DSRL paper (Wagenmaker et al. 2025) used to steer π0, where it worked.
 

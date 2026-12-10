@@ -13,7 +13,7 @@ cloud, the S3 bucket) live only in `.env`, which is not committed.
 |---|---|
 | `exercises/` | Runnable notebooks that go with the RL primer: A (score → reward → GAE) is ready; B and C are planned |
 | `reports/<topic>/` | Scripts that regenerate each report's figures and benchmarks. They read and write `$ROBORL_DATA/reports/<topic>/` (default `~/data/learnrl`), so figures and data stay out of git |
-| `results/` | Text records of the nano-VLA experiments: training configs and metrics, eval summaries and episodes, DSRL logs, job stdout logs, and the experiment write-ups with figures (`results/README.md`). Regenerate with `reports/results/export.py`; no checkpoints or datasets |
+| [`results/`](results/README.md) | Text records of the nano-VLA experiments: training configs and metrics, eval summaries and episodes, DSRL logs, job stdout logs, and the experiment write-ups with figures (`results/README.md`). Regenerate with `reports/results/export.py`; no checkpoints or datasets |
 | `reports/tutor/` | Nano Lessons Tutor: a Socratic tutor page on the nano-VLA lessons (`build.py bank.json <out_dir>`) |
 | `anyscale/submit.py` | Submits a one-node Anyscale job with cost guards (below) |
 | `anyscale/jobs/` | Job entrypoints; `smoke.sh` checks the node, MuJoCo rendering and S3 access |

@@ -15,3 +15,5 @@ wandb/
 *.npz
 *.parquet
 *.png
+# except the figures that go with the committed experiment records
+!results/**/*.png

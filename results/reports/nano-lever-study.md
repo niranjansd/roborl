@@ -21,7 +21,7 @@
 
 ## Setup: the policy, the data, the test
 
-![How the policy is built, trained and run. Only the green action expert is trained; the image features are computed once and cached](fig/_v/fig_pilot_pipeline.d24451a6e9.png)
+![How the policy is built, trained and run. Only the green action expert is trained; the image features are computed once and cached](fig/vlapilot/fig_pilot_pipeline.png)
 
 | | |
 |---|---|
@@ -60,7 +60,7 @@ Why the cooldowns: E(b)'s checkpoints at 2M and 4M were saved partway down its c
 
 ## Result: training longer kept paying up to 12M samples (+29.1 points); stopping mid-schedule cost 7.5
 
-![Task success of each checkpoint on the same 320 test scenes, with each one's change against the baseline](fig/_v/fig_headline.b13855f2b0.png)
+![Task success of each checkpoint on the same 320 test scenes, with each one's change against the baseline](fig/levers/fig_headline.png)
 
 **How to read it.** Each column is one trained checkpoint, ordered by training length; the dashed line is the baseline, E(a). The number above a column is that checkpoint minus the baseline, so a column below the line carries a minus sign and a column above it a plus sign.
 - **Left column:** the same data in the same order as the baseline, but the learning rate was never decayed. Stopping mid-schedule costs 7.5 points.
@@ -68,7 +68,7 @@ Why the cooldowns: E(b)'s checkpoints at 2M and 4M were saved partway down its c
 
 Where each checkpoint sits on its learning-rate schedule:
 
-![The learning-rate schedules and the point where each checkpoint was taken](fig/_v/fig_schedules.9bc499f381.png)
+![The learning-rate schedules and the point where each checkpoint was taken](fig/levers/fig_schedules.png)
 
 | Checkpoint | Samples (passes) | Success [95% interval] | Change vs E(a) [95% interval] | Scenes only it / only E(a) solved | p | Stage progress change |
 |---|---|---|---|---|---|---|
@@ -84,7 +84,7 @@ Where each checkpoint sits on its learning-rate schedule:
 
 ### The 12M run: close to the predicted line, and +8.8 over E(b)
 
-![Task success against training samples on a log scale, with the line fitted to the checkpoints up to 6M and extended to 12M before the 12M run](fig/_v/fig_length_curve.59a43c4b69.png)
+![Task success against training samples on a log scale, with the line fitted to the checkpoints up to 6M and extended to 12M before the 12M run](fig/levers/fig_length_curve.png)
 
 - **It landed within noise of the line.** The line fitted to the five finished checkpoints up to 6M predicted 50.0% at 12M (51.5% with the baseline recipe's three-run mean as the 1M point). The 12M run scored 53.4%, +3.4 points [−4.0, +10.8] above the line. On the seven tasks other than CubeHandover, the line said 47.4% and the run scored 50.4% (+3.0 [−5.0, +11.1]).
 - **Refitted through all six points, the slope is 8.0 points per doubling [6.3, 9.6].** With the three-run mean at 1M it is 8.6; on the seven tasks, 6.3 [4.5, 8.0]. The points sit within 2.9 points of the line (root-mean-square 1.9), about the scoring noise of one 320-scene score.
@@ -118,11 +118,11 @@ Where each checkpoint sits on its learning-rate schedule:
 
 ## Changes to the 1M recipe: a lower learning rate costs 10 points; nothing else is resolved
 
-![Task success of each change to the 1M recipe against the baseline, on the same 320 test scenes](fig/_v/fig_recipe.89581264ef.png)
+![Task success of each change to the 1M recipe against the baseline, on the same 320 test scenes](fig/levers/fig_recipe.png)
 
 Each column is E(a)'s recipe (1M samples, schedule finished) with one change. The first three columns are the same recipe trained three times; the grey band spans them. The EMA column is not a new training run: it is the same-seed run (third column) scored with the running average of its weights. The last two columns are E(c)'s two runs.
 
-![Success on each task for the baseline and each change to its recipe](fig/_v/fig_recipe_by_task.b774da86d2.png)
+![Success on each task for the baseline and each change to its recipe](fig/levers/fig_recipe_by_task.png)
 
 | Checkpoint | Success [95% interval] | Change vs E(a) [95% interval] | Scenes only it / only E(a) solved | p | Stage progress change |
 |---|---|---|---|---|---|
@@ -159,7 +159,7 @@ Each column is E(a)'s recipe (1M samples, schedule finished) with one change. Th
 
 ## Run-time settings on E(b): only a lower noise temperature moved success (+7.5, not yet confirmed)
 
-![Change in E(b)'s task success with each of seven run-time settings, against its default settings, with the predicted range behind each](fig/_v/fig_testtime.3cda7b7b5c.png)
+![Change in E(b)'s task success with each of seven run-time settings, against its default settings, with the predicted range behind each](fig/levers/fig_testtime.png)
 
 E(b)'s final checkpoint was scored seven more times on the same 320 scenes, with one run-time setting changed each time and no retraining. Each scoring is paired scene by scene with E(b)'s own scoring at the default settings (44.7%). Like the weight-averaging comparison, it is taken against E(b) at its default settings, not E(a), because the question is about one checkpoint run two ways. Each job's recorded settings were checked: all eight scorings used E(b)'s 6M checkpoint, and each differed from the default in its one setting only.
 
@@ -190,7 +190,7 @@ E(b)'s final checkpoint was scored seven more times on the same 320 scenes, with
 
 ## Per task: the baseline recipe is unusually bad at one task
 
-![Success on each task for each checkpoint, as a table of numbers shaded by value](fig/_v/fig_levers_by_task.31837a7f07.png)
+![Success on each task for each checkpoint, as a table of numbers shaded by value](fig/levers/fig_levers_by_task.png)
 
 - **The baseline recipe at 1M almost never passes the object in CubeHandover.**
   - CubeHandover means passing an object from one gripper to the other.
@@ -228,7 +228,7 @@ The pilot's checkpoints were first scored on 20 scenes per task (160 in all), th
 
 ## Can we pick checkpoints without running the robot?
 
-![Task success against two numbers measured on held-out demos during training](fig/_v/fig_selection.0e3c74dc83.png)
+![Task success against two numbers measured on held-out demos during training](fig/levers/fig_selection.png)
 
 Training logs two numbers on the 19,655 held-out frames.
 
@@ -245,7 +245,7 @@ There are fifteen scored checkpoints, so 105 pairs; two of them score the same 2
 
 **The two numbers over a whole run.** The 6M run (E(b)) and the 12M run share recipe and seed; only the length of the schedule differs.
 
-![Held-out flow-matching loss and held-out position error over training, for the 6M run (E(b)) and the 12M run](fig/_v/fig_heldout_12M.1708c03a48.png)
+![Held-out flow-matching loss and held-out position error over training, for the 6M run (E(b)) and the 12M run](fig/levers/fig_heldout_12M.png)
 
 - **The loss rises from ~2M samples in both runs.** It climbs faster in the 6M run, whose learning rate falls sooner, and in the 12M run it ends 2.4× above its lowest point.
 - **The position error keeps falling until ~9M, then holds**: in the 12M run, 39.8 mm at 6M, 38.8 at 8M, then 38.2–38.5 from 9M to 12M, while the learning rate decays from 17% to 2.5% of peak.
@@ -273,7 +273,7 @@ The lesson is a supervised one: the held-out loss is a proxy, and here the proxy
 - A test round every 500 attempts on 40 fixed scenes: the same 40 scene seeds as the LiftTray part of the 320-scene test, played through DSRL's own loop. Training attempts use other seeds (from 2,000,000), so the actor never trains on a test scene.
 - The pilot-3M policy alone scored 45% on these scenes in the 320-scene test, and 45–60% in DSRL's four rounds of it: evaluation noise on 40 scenes.
 
-![LiftTray success during DSRL v1: the imitation policy alone against the policy with the RL actor choosing its noise](fig/_v/fig_dsrl_dsrl_lifttray1_success.e6a3a291d4.png)
+![LiftTray success during DSRL v1: the imitation policy alone against the policy with the RL actor choosing its noise](fig/levers/fig_dsrl_dsrl_lifttray1_success.png)
 
 | Test round, 40 LiftTray scenes | After training attempts | Success [95% interval] |
 |---|---|---|
@@ -295,7 +295,7 @@ The lesson is a supervised one: the held-out loss is a proxy, and here the proxy
 
 **Why: the critic's predictions ran away from reality.**
 
-![The critic's predicted return against the return actually earned, on a log scale](fig/_v/fig_dsrl_dsrl_lifttray1_critic.ab37b2c54d.png)
+![The critic's predicted return against the return actually earned, on a log scale](fig/levers/fig_dsrl_dsrl_lifttray1_critic.png)
 
 - The most any attempt can earn is 3.33: progress 1, plus a success bonus of 2.33.
 - The stored transitions actually earned 0.36 on average.
@@ -309,7 +309,7 @@ The lesson is a supervised one: the held-out loss is a proxy, and here the proxy
 
 ## DSRL v2: a 14-number noise broke the policy before RL began
 
-![LiftTray stage progress in DSRL's test rounds for v1 and v2, with each run's random-noise warm-up and the imitation policy alone](fig/_v/fig_dsrl_v1v2.d2cf962326.png)
+![LiftTray stage progress in DSRL's test rounds for v1 and v2, with each run's random-noise warm-up and the imitation policy alone](fig/levers/fig_dsrl_v1v2.png)
 
 **What changed from v1.** One setting: the actor chooses one 14-number noise vector, repeated over the chunk's 30 steps, instead of all 420 numbers (the paper's format for π0, applied to our 14 action numbers and 30-step chunks). The starting policy (pilot at 3M), the 3,000 attempts, the 40 test scenes and the SAC settings are v1's.
 

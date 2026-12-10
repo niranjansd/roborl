@@ -17,7 +17,7 @@ The whole pilot cost about $9 of the $200 budget.
 
 ## 0 · Per task, against the released solution
 
-![Success and stage progress per task: released π0.5, nano at 1M and 3M samples, on the same 150 scenes](fig/_v/fig_pilot_tasks.c72ae545ef.png)
+![Success and stage progress per task: released π0.5, nano at 1M and 3M samples, on the same 150 scenes](fig/vlapilot/fig_pilot_tasks.png)
 
 The figure uses the 150 scenes where all three runs have an episode; our earlier π0.5 run is missing 10 of our 160 seeds. On those 150 scenes, π0.5 succeeded in all of them. The table counts all 160 of the nano episodes.
 
@@ -37,7 +37,7 @@ Sub-goals are the evaluator's stages. For LiftPot they are: left hand grasps, ri
 
 ## 1 · Training longer more than doubled success
 
-![Seed-paired change from 1M to 3M samples, per task: success and stage progress](fig/_v/fig_pilot_paired.9c982db531.png)
+![Seed-paired change from 1M to 3M samples, per task: success and stage progress](fig/vlapilot/fig_pilot_paired.png)
 
 Both checkpoints played the same 160 scenes, so each scene is its own control. What counts is the scenes where they disagree:
 
@@ -64,7 +64,7 @@ Both checkpoints played the same 160 scenes, so each scene is its own control. W
 
 ## 2 · Training curves: the loss and the sampled error disagree
 
-![Training: held-out loss bottoms at 1.5M samples and rises, while the sampled hand error keeps falling](fig/_v/fig_pilot_curves.f5f38ee456.png)
+![Training: held-out loss bottoms at 1.5M samples and rises, while the sampled hand error keeps falling](fig/vlapilot/fig_pilot_curves.png)
 
 | Samples | Learning rate | Held-out flow loss | Hand error at 0.4 s | Hand error at 1.5 s | Gripper right |
 |---|---|---|---|---|---|
@@ -97,7 +97,7 @@ Training saw 3.00M samples, about 7.7 passes over the 388,443 training frames.
 
 I replayed every recorded episode on the CPU and measured, at each grasp attempt, the surface gap between the fingers and the object. The replay is bit-exact (0 mm deviation on 320 of 320 episodes).
 
-![Gap between the nearest finger and the object at every grasp attempt, per task, 1M (hollow, upper) and 3M (filled, lower); green became a hold, orange missed; right: how far the worse finger still was once the gripper had closed](fig/_v/fig_pilot_miss.b91de0cb56.png)
+![Gap between the nearest finger and the object at every grasp attempt, per task, 1M (hollow, upper) and 3M (filled, lower); green became a hold, orange missed; right: how far the worse finger still was once the gripper had closed](fig/vlapilot/fig_pilot_miss.png)
 
 | | Nano 1M | Nano 3M |
 |---|---|---|
@@ -120,11 +120,11 @@ I replayed every recorded episode on the CPU and measured, at each grasp attempt
 - **This changes what to fix.** Better features (options A/B in §5) target the 1 cm misses. The early closes are a decision about *when* to close, which more training and RL (option D) can address directly.
 - **Caveats on the measurement.** "Hold" is the evaluator's own check (both finger pads on the object). PackBox is left out: the policy pushes the flaps shut rather than grasping them. On StackTwoBlocks and RotateValve, the target is whichever of the two objects is nearer the hand. To replay exactly, the CPU must use the same linear-algebra kernels as the cloud node (`OPENBLAS_CORETYPE=Zen`); otherwise the inverse kinematics rounds differently and a replay drifts by up to 5 cm.
 
-![LiftPot, 3M: a clean two-handed lift in 2.5 s (the scene the 1M checkpoint pushed off the table), a one-handed tilt, and a missed second grasp](fig/_v/contact_LiftPot.6383ab64a3.png)
+![LiftPot, 3M: a clean two-handed lift in 2.5 s (the scene the 1M checkpoint pushed off the table), a one-handed tilt, and a missed second grasp](fig/videos/contact_LiftPot.png)
 
-![StackTwoBlocks, 3M: one success; two failures where the hands hover and re-grasp over the blocks for 20 s](fig/_v/contact_StackTwoBlocks.1f4bd52415.png)
+![StackTwoBlocks, 3M: one success; two failures where the hands hover and re-grasp over the blocks for 20 s](fig/videos/contact_StackTwoBlocks.png)
 
-![PickSingleBookFromTable, 3M: a failure poking the book, an early failure pushing it off the table, and a success](fig/_v/contact_PickSingleBookFromTable.b04f60078a.png)
+![PickSingleBookFromTable, 3M: a failure poking the book, an early failure pushing it off the table, and a success](fig/videos/contact_PickSingleBookFromTable.png)
 
 ## 4 · Predictions, written before any result, against results
 
@@ -159,7 +159,7 @@ The data points to training (length and schedule) first, then to coordination an
 
 ## 6 · The model, in supervised-learning terms
 
-![The pilot: the frozen backbone is computed once and cached, only the action expert trains, and the same frozen backbone runs live in the simulator](fig/_v/fig_pilot_pipeline.d24451a6e9.png)
+![The pilot: the frozen backbone is computed once and cached, only the action expert trains, and the same frozen backbone runs live in the simulator](fig/vlapilot/fig_pilot_pipeline.png)
 
 | Part | Size | Trained? |
 |---|---|---|

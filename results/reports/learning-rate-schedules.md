@@ -28,7 +28,7 @@
 
 ## What decay did in our runs
 
-![Held-out hand-position error at equal training for three runs whose schedules end at 1M, 3M and 6M samples](fig/_v/fig_lr_ours.69022f562b.png)
+![Held-out hand-position error at equal training for three runs whose schedules end at 1M, 3M and 6M samples](fig/lrsched/fig_lr_ours.png)
 
 - **At 1M samples the decayed run is clearly better.** A learning rate still at 94% or 78% of peak gives about the same held-out error (46.3 and 46.5 mm); decaying to the floor gives 44.4 mm. One run per point, so the claim that the gain comes only at the very end of the decay is suggestive, not shown.
 - **At 3M the gap is 0.8 mm** (41.1 vs 41.9), not resolved: one run's consecutive measurements, 250k samples apart, move by up to 1.4 mm (E(b) from 1.5M to 2.5M samples: 43.6, 42.9, 43.1, 43.4, 42.0 mm).
@@ -45,7 +45,7 @@
 
 ## The schedule shapes, compared
 
-![Schedule shapes the literature compares, for one run](fig/_v/fig_lr_shapes.b544f0ec6c.png)
+![Schedule shapes the literature compares, for one run](fig/lrsched/fig_lr_shapes.png)
 
 | Schedule | What it is | Against a well-tuned cosine | Source |
 |---|---|---|---|
@@ -68,7 +68,7 @@
 
 ## What robot policies and the 1st place actually use
 
-![Peak learning rates of robot policies, rescaled to batch 64](fig/_v/fig_lr_peaks.cbf03cf7fe.png)
+![Peak learning rates of robot policies, rescaled to batch 64](fig/lrsched/fig_lr_peaks.png)
 
 | System | Raw peak | Batch | Rescaled to batch 64 (× √(64 / batch)) |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Each 1M-sample training run costs ~$2.5 including its test; a test alone ~$0.7. 
 
 **What the results say.**
 
-![Task success of the baseline recipe, its two reruns, and each change to it, on the same 320 test scenes](fig/_v/fig_recipe.89581264ef.png)
+![Task success of the baseline recipe, its two reruns, and each change to it, on the same 320 test scenes](fig/levers/fig_recipe.png)
 
 The figure measures every column against E(a). The EMA column is the same-seed run (third column) scored with its average weights, so averaging itself changed success by 20.0 − 21.6 = −1.6 points. The last two columns, E(c) and its rerun with a new seed, are a data-sampling change (the 1st-place solution's weighting of tasks and layouts), not a learning-rate experiment.
 
@@ -141,7 +141,7 @@ The figure measures every column against E(a). The EMA column is the same-seed r
   - So success is flat in the peak from 1e-4 to 3e-4 and falls off steeply below 1e-4. In supervised terms, 1e-4 sits on the plateau of a step-size sweep, near its low edge.
   - The 12M-sample run kept 1e-4 and scored 53.4%. The rule, written before the result, was to switch to 3e-4 only on a clear win: at least 27.6% success and a held-out position error below 43.8 mm. 3e-4 met the position error only nominally (43.66 against 43.8 mm, within the ~1 mm that consecutive measurements move) and missed on success. In language models the best peak falls as training lengthens (Bjorck et al. 2024, arXiv 2409.19913), so a peak that only ties at 1M is less likely to win at 12M; that is untested here.
 
-![One run's last weights against their running average, on held-out frames, through a 1M-sample cosine](fig/_v/fig_lr_ema.56152fc729.png)
+![One run's last weights against their running average, on held-out frames, through a 1M-sample cosine](fig/lrsched/fig_lr_ema.png)
 
 - **EMA shows no measurable gain on top of a full decay, as the literature leads one to expect.**
   - A 0.999 average spans the last ~1,000 steps. There the cosine has already brought the learning rate below 4% of peak, so the weights barely move and the average nearly equals the last weights (held-out position error 44.6 and 44.4 mm at 1M).
