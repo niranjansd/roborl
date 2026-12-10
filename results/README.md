@@ -5,7 +5,7 @@ Regenerate with `reports/results/export.py`; infra names are replaced by placeho
 
 - `training/<run>/`: final-checkpoint `config.json` (training args, model shape, data split) and `metrics.jsonl` (held-out flow loss, position/rotation error, gripper accuracy, logged during training).
 - `eval/<eval>/`: `summary.json` (per-task success and challenge score), `episodes.jsonl` (one line per episode), `status.json`. `*_eval40` sweeps are the lever study's 320 scenes (8 tasks x 40 seeds); `nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes.
-- `dsrl/<run>/`: DSRL (RL over the flow's starting noise) config, learner log, eval log, episodes, curve.
+- `dsrl/<run>/`: the RL training runs. DSRL = RL over the flow's starting noise (SAC-style actor/critic on the frozen BC policy). `learner.jsonl` (every 500 updates: critic/actor loss, entropy temperature, Q vs target, transitions), `evals.jsonl` (evaluation rounds per arm with 95% intervals), `episodes.jsonl`, `curve.png`, `config.json`, and `logs/`: `server.log` (the learner's log), `client.log[.gz]` (env workers), `dsrl_job.log`. Both runs failed to beat the base policy; see `reports/nano-lever-study.md`.
 - `levers/`: the lever study's computed tables (paired changes with intervals, length curve, test-time settings).
 - `reports/`: the experiment write-ups (Small-VLA pilot, end to end, lever study, learning-rate schedules, lessons) exported from the lab notebook, with their figures in `reports/fig/`.
 - `logs/jobs/`: stdout of each training / eval job, `<date>_<job name>.log` (training steps with loss, lr, throughput; eval progress and per-task tables). `logs/l0/`: evaluating the released 1st-place checkpoint (L0).

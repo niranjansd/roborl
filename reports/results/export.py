@@ -8,7 +8,7 @@ What goes in (small text records, no checkpoints, videos or rollout stores):
   results/eval/<eval>/summary.json      per-task success and score of one eval sweep
   results/eval/<eval>/episodes.jsonl    one line per episode (task, seed, success, steps, metrics)
   results/eval/<eval>/status.json       whether the sweep finished
-  results/dsrl/<run>/...                DSRL (RL over the flow's starting noise) configs, learner and eval logs
+  results/dsrl/<run>/...                the RL (DSRL) runs: config, learner/eval/episode logs, server/client/job logs
   results/levers/*.csv                  the lever study's computed tables (ledger, length curve, test-time settings)
   results/logs/jobs/<date>_<job>.log    stdout of each training / eval job (no smoke/infra jobs)
   results/logs/l0/                      the L0 eval of the released checkpoint
@@ -159,11 +159,34 @@ def evals():
 
 
 def dsrl():
-    for d in sorted((DATA / "vla_eval").glob("dsrl_*")):
-        for f in sorted(d.iterdir()):
-            if f.is_file():
-                put_file(f, OUT / "dsrl" / d.name / f.name)
-        print(f"dsrl {d.name}")
+    """Every text file of each DSRL (RL) run from $ROBORL_S3/vla/dsrl/<run>/, never ckpt/: config, learner (per-update
+    critic/actor losses, entropy temperature, Q), eval rounds, episodes, curve, and logs/ (the learner server's log,
+    the env workers' log, the job log). Files over 5 MB are gzipped after scrubbing."""
+    import gzip
+    runs = [ln.split()[-1].rstrip("/") for ln in aws("s3", "ls", f"{S3}/vla/dsrl/").splitlines() if ln.strip().endswith("/")]
+    for run in runs:
+        keys = [ln.split(None, 3)[3] for ln in aws("s3", "ls", "--recursive", f"{S3}/vla/dsrl/{run}/").splitlines()
+                if len(ln.split(None, 3)) == 4]
+        prefix = keys[0][:keys[0].index(f"/{run}/") + len(run) + 2] if keys else ""
+        n = 0
+        for key in keys:
+            rel = key[len(prefix):]
+            if rel.startswith("ckpt/") or rel.endswith((".pt", ".err")):
+                continue
+            dest = OUT / "dsrl" / run / rel
+            uri = f"{S3}/vla/dsrl/{run}/{rel}"
+            if rel.endswith(".png"):
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                subprocess.run(["aws", "s3", "cp", "--quiet", uri, str(dest)] + (["--profile", PROFILE] if PROFILE else []),
+                               check=True)
+            else:
+                put_text(aws("s3", "cp", "--quiet", uri, "-"), dest)
+                if dest.stat().st_size > 5_000_000:
+                    with dest.open("rb") as f, gzip.open(str(dest) + ".gz", "wb", compresslevel=9) as g:
+                        g.write(f.read())
+                    dest.unlink()
+            n += 1
+        print(f"dsrl {run}: {n} files")
 
 
 def levers():
@@ -215,7 +238,11 @@ def readme(train_rows, eval_rows):
         "- `eval/<eval>/`: `summary.json` (per-task success and challenge score), `episodes.jsonl` (one line per episode), "
         "`status.json`. `*_eval40` sweeps are the lever study's 320 scenes (8 tasks x 40 seeds); "
         "`nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes.",
-        "- `dsrl/<run>/`: DSRL (RL over the flow's starting noise) config, learner log, eval log, episodes, curve.",
+        "- `dsrl/<run>/`: the RL training runs. DSRL = RL over the flow's starting noise (SAC-style actor/critic on the "
+        "frozen BC policy). `learner.jsonl` (every 500 updates: critic/actor loss, entropy temperature, Q vs target, "
+        "transitions), `evals.jsonl` (evaluation rounds per arm with 95% intervals), `episodes.jsonl`, `curve.png`, "
+        "`config.json`, and `logs/`: `server.log` (the learner's log), `client.log[.gz]` (env workers), `dsrl_job.log`. "
+        "Both runs failed to beat the base policy; see `reports/nano-lever-study.md`.",
         "- `levers/`: the lever study's computed tables (paired changes with intervals, length curve, test-time settings).",
         "- `reports/`: the experiment write-ups (Small-VLA pilot, end to end, lever study, learning-rate schedules, "
         "lessons) exported from the lab notebook, with their figures in `reports/fig/`.",
