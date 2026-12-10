@@ -1,0 +1,268 @@
+2026-11-25 08:06:55,982 jax._src.xla_bridge Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-11-25 08:06:55,982 jax._src.xla_bridge Unable to initialize backend 'proxy': The 'proxy' backend requires the address of an IFRT Proxy server. Set it via the JAX_BACKEND_TARGET environment variable or the jax_backend_target config option, e.g. JAX_BACKEND_TARGET=grpc://localhost:29000.
+2026-11-25 08:06:57,544 roboeval_solution.training.cudnn_attention_patch cuDNN attention self-test ok (max abs err 0.002, grad rel err 0 vs reference)
+2026-11-25 08:06:57,545 roboeval_solution.training.cudnn_attention_patch Installed cuDNN prefix attention (replaced gemma.Attention)
+2026-11-25 08:06:57,545 absl orbax-checkpoint version: 0.12.8
+2026-11-25 08:06:57,545 absl save_device_host_concurrent_bytes=None
+2026-11-25 08:06:57,545 absl Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x7312a70b1fd0>, enable_pinned_host_transfer=True, save_concurrent_bytes: 96000000000 (89.4 GiB), restore_concurrent_bytes: 96000000000 (89.4 GiB)
+2026-11-25 08:06:57,546 absl Read Metadata={'item_handlers': 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler', 'metrics': {}, 'performance_metrics': {}, 'init_timestamp_nsecs': 1793533220449832653, 'commit_timestamp_nsecs': 1793533262408834105, 'custom_metadata': {}} from ~/code/learnrl/checkpoint/params/_CHECKPOINT_METADATA
+2026-11-25 08:06:57,563 absl [thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID.
+2026-11-25 08:06:57,563 absl [process=0] [sync] Started load checkpoint @ ~/code/learnrl/checkpoint/params.
+2026-11-25 08:06:57,564 absl Restoring checkpoint from ~/code/learnrl/checkpoint/params.
+2026-11-25 08:06:57,564 absl [process=0] [sync] Finished blocking load in 0.00 seconds. Continuing load @ ~/code/learnrl/checkpoint/params.
+2026-11-25 08:06:57,576 absl [process=0][thread=MainThread] No metadata found for any process_index, checkpoint_dir=~/code/learnrl/checkpoint/params. Time taken: 0.001766s. If the checkpoint does not contain jax.Array then it is expected. If checkpoint contains jax.Array then it should lead to an error eventually; if no error is raised then it is a bug.
+E1125 08:07:00.761251 1601498 cuda_executor.cc:1439] [0] Failed to allocate device memory of 4.00GiB (4294967296 bytes): RESOURCE_EXHAUSTED: : CUDA_ERROR_OUT_OF_MEMORY: out of memory
+=== Source Location Trace: === 
+external/xla+/xla/stream_executor/cuda/cuda_status.cc:45
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:242
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:510
+
+2026-11-25 08:07:00,814 absl [process=0] /jax/orbax/read/worker/io/requested throughput: 1.640 GiB/s (total gbytes: 5.3 GiB) (time elapsed: 3.2445430755615234 s) (per-host)
+2026-11-25 08:07:00,815 absl [process=0] Raw /jax/orbax/read/worker/io/raw throughput: 1.284 GiB/s (total gbytes: 4.2 GiB) (time elapsed: 3.2445430755615234 s) (per-host)
+2026-11-25 08:07:00,815 absl [process=0] Read ratio (logical/raw): 1.277 (5.3 GiB / 4.2 GiB), algo=none, level=None
+2026-11-25 08:07:00,816 absl [process=0] /jax/checkpoint/read/gbytes_per_sec: 1.636 GiB/s (total size: 5.3 GiB) (time elapsed: 3.2515006065368652 s) (global)
+2026-11-25 08:07:00,816 absl [process=0] [sync] Finished load in 3.25 seconds @ ~/code/learnrl/checkpoint/params
+2026-11-25 08:07:01,801 root Norm stats not found in ~/code/learnrl/outputs/assets/pi05_roboeval/roboeval, skipping.
+2026-11-25 08:07:01,801 root FAST tokenizer not found at ~/code/learnrl/outputs/assets/pi05_roboeval/roboeval/fast_tokenizer (scripts/prepare_assets.py)
+2026-11-25 08:07:01,833 root Loaded norm stats from ~/code/learnrl/checkpoint/assets/roboeval
+2026-11-25 08:07:01,848 roboeval_solution Action loss weight (global / per-timestep std)^2: min 0.460 max 64.394, h=0 mean 49.542, h=-1 mean 0.576
+2026-11-25 08:07:02,993 roboeval_solution Flow noise scaled to per-timestep std: h=0 mean 0.243, h=-1 mean 1.345 (min 0.125 max 1.474)
+2026-11-25 08:07:03,912 roboeval_solution Loaded correlation matrix (420, 420) (beta=0.50 shrinkage)
+2026-11-25 08:07:03,913 root Loaded correlation matrix for inference
+2026-11-25 08:07:05,249 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:05,705 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:06,837 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:08,167 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:08,186 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:08,216 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:08,235 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:08,275 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:08,323 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:08,376 roboeval_solution Correction matrices precomputed: (21, 420, 420) (14.1 MB)
+2026-11-25 08:07:08,457 roboeval_solution Correlated-noise beta grid [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9] (148 MB)
+2026-11-25 08:07:08,460 serve rank_full: score-weighted candidate ranking for 8 tasks
+2026-11-25 08:07:24,703 serve warmup batch 1: compile+run 16.1s, run 127 ms
+2026-11-25 08:07:41,736 serve warmup batch 2: compile+run 16.8s, run 206 ms
+2026-11-25 08:08:00,433 serve warmup batch 4: compile+run 18.4s, run 321 ms
+2026-11-25 08:08:21,507 serve warmup batch 8: compile+run 20.5s, run 557 ms
+E1125 08:08:44.779940 1601498 cuda_executor.cc:1439] [0] Failed to allocate device memory of 8.00GiB (8589934592 bytes): RESOURCE_EXHAUSTED: : CUDA_ERROR_OUT_OF_MEMORY: out of memory
+=== Source Location Trace: === 
+external/xla+/xla/stream_executor/cuda/cuda_status.cc:45
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:242
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:510
+
+E1125 08:08:44.780801 1601498 cuda_executor.cc:1439] [0] Failed to allocate device memory of 7.20GiB (7730940928 bytes): RESOURCE_EXHAUSTED: : CUDA_ERROR_OUT_OF_MEMORY: out of memory
+=== Source Location Trace: === 
+external/xla+/xla/stream_executor/cuda/cuda_status.cc:45
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:242
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:510
+
+E1125 08:08:44.781381 1601498 cuda_executor.cc:1439] [0] Failed to allocate device memory of 6.48GiB (6957846528 bytes): RESOURCE_EXHAUSTED: : CUDA_ERROR_OUT_OF_MEMORY: out of memory
+=== Source Location Trace: === 
+external/xla+/xla/stream_executor/cuda/cuda_status.cc:45
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:242
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:510
+
+E1125 08:08:44.782000 1601498 cuda_executor.cc:1439] [0] Failed to allocate device memory of 5.83GiB (6262061568 bytes): RESOURCE_EXHAUSTED: : CUDA_ERROR_OUT_OF_MEMORY: out of memory
+=== Source Location Trace: === 
+external/xla+/xla/stream_executor/cuda/cuda_status.cc:45
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:242
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:510
+
+E1125 08:08:44.782638 1601498 cuda_executor.cc:1439] [0] Failed to allocate device memory of 5.25GiB (5635855360 bytes): RESOURCE_EXHAUSTED: : CUDA_ERROR_OUT_OF_MEMORY: out of memory
+=== Source Location Trace: === 
+external/xla+/xla/stream_executor/cuda/cuda_status.cc:45
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:242
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:510
+
+E1125 08:08:44.783250 1601498 cuda_executor.cc:1439] [0] Failed to allocate device memory of 4.72GiB (5072269824 bytes): RESOURCE_EXHAUSTED: : CUDA_ERROR_OUT_OF_MEMORY: out of memory
+=== Source Location Trace: === 
+external/xla+/xla/stream_executor/cuda/cuda_status.cc:45
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:242
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:510
+
+E1125 08:08:44.783798 1601498 cuda_executor.cc:1439] [0] Failed to allocate device memory of 4.25GiB (4565042688 bytes): RESOURCE_EXHAUSTED: : CUDA_ERROR_OUT_OF_MEMORY: out of memory
+=== Source Location Trace: === 
+external/xla+/xla/stream_executor/cuda/cuda_status.cc:45
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:242
+external/xla+/xla/stream_executor/cuda/cuda_device_allocator.cc:510
+
+2026-11-25 08:08:46,491 serve warmup batch 12: compile+run 24.2s, run 827 ms
+2026-11-25 08:09:09,552 serve warmup batch 16: compile+run 22.0s, run 1107 ms
+2026-11-25 08:09:09,554 websockets.server server listening on 0.0.0.0:8765
+2026-11-25 08:09:09,554 serve serving on 0.0.0.0:8765
+2026-11-25 08:09:37,526 websockets.server connection open
+2026-11-25 08:09:37,527 websockets.server connection open
+2026-11-25 08:09:37,527 websockets.server connection open
+2026-11-25 08:09:37,527 websockets.server connection open
+2026-11-25 08:09:37,527 websockets.server connection open
+2026-11-25 08:09:37,527 websockets.server connection open
+2026-11-25 08:09:37,527 websockets.server connection open
+2026-11-25 08:09:37,527 websockets.server connection open
+2026-11-25 08:09:37,529 websockets.server connection open
+2026-11-25 08:09:37,529 websockets.server connection open
+2026-11-25 08:09:37,529 websockets.server connection open
+2026-11-25 08:09:37,529 websockets.server connection open
+2026-11-25 08:09:37,529 websockets.server connection open
+2026-11-25 08:09:37,529 websockets.server connection open
+2026-11-25 08:09:37,530 websockets.server connection open
+2026-11-25 08:09:37,530 websockets.server connection open
+2026-11-25 08:09:37,530 websockets.server connection open
+2026-11-25 08:09:37,531 websockets.server connection open
+2026-11-25 08:09:37,531 websockets.server connection open
+2026-11-25 08:09:37,531 websockets.server connection open
+2026-11-25 08:09:37,531 websockets.server connection open
+2026-11-25 08:09:37,531 websockets.server connection open
+2026-11-25 08:09:37,531 websockets.server connection open
+2026-11-25 08:09:37,531 websockets.server connection open
+2026-11-25 08:09:50,636 websockets.server connection closed
+2026-11-25 08:09:50,641 websockets.server connection closed
+2026-11-25 08:09:50,642 websockets.server connection closed
+2026-11-25 08:09:57,115 websockets.server connection closed
+2026-11-25 08:09:57,115 websockets.server connection closed
+2026-11-25 08:09:57,116 websockets.server connection closed
+2026-11-25 08:10:00,129 websockets.server connection closed
+2026-11-25 08:10:00,130 websockets.server connection closed
+2026-11-25 08:10:00,130 websockets.server connection closed
+2026-11-25 08:10:01,250 websockets.server connection closed
+2026-11-25 08:10:01,251 websockets.server connection closed
+2026-11-25 08:10:01,251 websockets.server connection closed
+2026-11-25 08:10:01,426 websockets.server connection closed
+2026-11-25 08:10:01,427 websockets.server connection closed
+2026-11-25 08:10:01,427 websockets.server connection closed
+2026-11-25 08:10:07,679 websockets.server connection closed
+2026-11-25 08:10:07,680 websockets.server connection closed
+2026-11-25 08:10:07,680 websockets.server connection closed
+2026-11-25 08:10:09,558 serve clients 6 requests 60 batches 56 | last 30s: 2.00 req/s, mean batch 1.1, mean latency 151 ms, gpu busy 26%
+2026-11-25 08:10:09,710 websockets.server connection closed
+2026-11-25 08:10:09,711 websockets.server connection closed
+2026-11-25 08:10:09,711 websockets.server connection closed
+2026-11-25 08:10:26,547 websockets.server connection closed
+2026-11-25 08:10:26,547 websockets.server connection closed
+2026-11-25 08:10:26,547 websockets.server connection closed
+2026-11-25 08:10:36,789 websockets.server connection open
+2026-11-25 08:10:36,789 websockets.server connection open
+2026-11-25 08:10:36,789 websockets.server connection open
+2026-11-25 08:10:36,789 websockets.server connection open
+2026-11-25 08:10:36,789 websockets.server connection open
+2026-11-25 08:10:36,789 websockets.server connection open
+2026-11-25 08:10:36,789 websockets.server connection open
+2026-11-25 08:10:36,789 websockets.server connection open
+2026-11-25 08:10:36,791 websockets.server connection open
+2026-11-25 08:10:36,791 websockets.server connection open
+2026-11-25 08:10:36,791 websockets.server connection open
+2026-11-25 08:10:36,791 websockets.server connection open
+2026-11-25 08:10:36,791 websockets.server connection open
+2026-11-25 08:10:36,791 websockets.server connection open
+2026-11-25 08:10:36,791 websockets.server connection open
+2026-11-25 08:10:36,792 websockets.server connection open
+2026-11-25 08:10:36,792 websockets.server connection open
+2026-11-25 08:10:36,793 websockets.server connection open
+2026-11-25 08:10:36,793 websockets.server connection open
+2026-11-25 08:10:36,793 websockets.server connection open
+2026-11-25 08:10:36,793 websockets.server connection open
+2026-11-25 08:10:36,793 websockets.server connection open
+2026-11-25 08:10:36,793 websockets.server connection open
+2026-11-25 08:10:36,793 websockets.server connection open
+2026-11-25 08:10:39,560 serve clients 24 requests 69 batches 65 | last 30s: 0.30 req/s, mean batch 1.0, mean latency 115 ms, gpu busy 3%
+2026-11-25 08:11:09,562 serve clients 24 requests 81 batches 76 | last 30s: 0.40 req/s, mean batch 1.1, mean latency 221 ms, gpu busy 8%
+2026-11-25 08:11:39,564 serve clients 24 requests 90 batches 85 | last 30s: 0.30 req/s, mean batch 1.0, mean latency 212 ms, gpu busy 6%
+2026-11-25 08:12:09,567 serve clients 24 requests 97 batches 92 | last 30s: 0.23 req/s, mean batch 1.0, mean latency 242 ms, gpu busy 5%
+2026-11-25 08:12:39,568 serve clients 24 requests 105 batches 100 | last 30s: 0.27 req/s, mean batch 1.0, mean latency 193 ms, gpu busy 5%
+2026-11-25 08:12:56,397 websockets.server connection closed
+2026-11-25 08:12:56,398 websockets.server connection closed
+2026-11-25 08:12:56,399 websockets.server connection closed
+2026-11-25 08:12:59,140 websockets.server connection closed
+2026-11-25 08:12:59,141 websockets.server connection closed
+2026-11-25 08:12:59,141 websockets.server connection closed
+2026-11-25 08:13:09,572 serve clients 18 requests 113 batches 108 | last 30s: 0.27 req/s, mean batch 1.0, mean latency 203 ms, gpu busy 5%
+2026-11-25 08:13:25,834 websockets.server connection closed
+2026-11-25 08:13:25,835 websockets.server connection closed
+2026-11-25 08:13:25,835 websockets.server connection closed
+2026-11-25 08:13:28,161 websockets.server connection closed
+2026-11-25 08:13:28,162 websockets.server connection closed
+2026-11-25 08:13:28,162 websockets.server connection closed
+2026-11-25 08:13:39,576 serve clients 12 requests 119 batches 114 | last 30s: 0.20 req/s, mean batch 1.0, mean latency 179 ms, gpu busy 3%
+2026-11-25 08:14:09,580 serve clients 12 requests 122 batches 117 | last 30s: 0.10 req/s, mean batch 1.0, mean latency 222 ms, gpu busy 2%
+2026-11-25 08:14:21,281 websockets.server connection closed
+2026-11-25 08:14:21,281 websockets.server connection closed
+2026-11-25 08:14:21,282 websockets.server connection closed
+2026-11-25 08:14:39,582 serve clients 9 requests 126 batches 121 | last 30s: 0.13 req/s, mean batch 1.0, mean latency 193 ms, gpu busy 2%
+2026-11-25 08:14:43,333 websockets.server connection closed
+2026-11-25 08:14:43,333 websockets.server connection closed
+2026-11-25 08:14:43,334 websockets.server connection closed
+2026-11-25 08:15:07,470 websockets.server connection closed
+2026-11-25 08:15:07,470 websockets.server connection closed
+2026-11-25 08:15:07,471 websockets.server connection closed
+2026-11-25 08:15:09,584 serve clients 3 requests 128 batches 123 | last 30s: 0.07 req/s, mean batch 1.0, mean latency 307 ms, gpu busy 2%
+2026-11-25 08:15:39,588 serve clients 3 requests 130 batches 125 | last 30s: 0.07 req/s, mean batch 1.0, mean latency 240 ms, gpu busy 2%
+2026-11-25 08:16:09,592 serve clients 3 requests 132 batches 127 | last 30s: 0.07 req/s, mean batch 1.0, mean latency 261 ms, gpu busy 2%
+2026-11-25 08:16:21,634 websockets.server connection closed
+2026-11-25 08:16:21,635 websockets.server connection closed
+2026-11-25 08:16:21,635 websockets.server connection closed
+2026-11-25 08:16:30,713 websockets.server connection open
+2026-11-25 08:16:30,713 websockets.server connection open
+2026-11-25 08:16:30,713 websockets.server connection open
+2026-11-25 08:16:30,713 websockets.server connection open
+2026-11-25 08:16:30,715 websockets.server connection open
+2026-11-25 08:16:30,715 websockets.server connection open
+2026-11-25 08:16:30,715 websockets.server connection open
+2026-11-25 08:16:30,717 websockets.server connection open
+2026-11-25 08:16:30,717 websockets.server connection open
+2026-11-25 08:16:30,717 websockets.server connection open
+2026-11-25 08:16:30,717 websockets.server connection open
+2026-11-25 08:16:30,717 websockets.server connection open
+2026-11-25 08:16:30,718 websockets.server connection open
+2026-11-25 08:16:30,720 websockets.server connection open
+2026-11-25 08:16:30,720 websockets.server connection open
+2026-11-25 08:16:30,721 websockets.server connection open
+2026-11-25 08:16:30,721 websockets.server connection open
+2026-11-25 08:16:30,721 websockets.server connection open
+2026-11-25 08:16:30,722 websockets.server connection open
+2026-11-25 08:16:30,723 websockets.server connection open
+2026-11-25 08:16:30,723 websockets.server connection open
+2026-11-25 08:16:30,724 websockets.server connection open
+2026-11-25 08:16:30,724 websockets.server connection open
+2026-11-25 08:16:30,726 websockets.server connection open
+2026-11-25 08:16:39,596 serve clients 24 requests 135 batches 130 | last 30s: 0.10 req/s, mean batch 1.0, mean latency 239 ms, gpu busy 2%
+2026-11-25 08:17:09,598 serve clients 24 requests 198 batches 183 | last 30s: 2.10 req/s, mean batch 1.2, mean latency 171 ms, gpu busy 28%
+2026-11-25 08:17:39,609 serve clients 24 requests 281 batches 261 | last 30s: 2.77 req/s, mean batch 1.1, mean latency 159 ms, gpu busy 38%
+2026-11-25 08:18:09,610 serve clients 24 requests 365 batches 338 | last 30s: 2.80 req/s, mean batch 1.1, mean latency 162 ms, gpu busy 38%
+2026-11-25 08:18:39,612 serve clients 24 requests 457 batches 424 | last 30s: 3.07 req/s, mean batch 1.1, mean latency 158 ms, gpu busy 41%
+2026-11-25 08:19:09,616 serve clients 24 requests 545 batches 506 | last 30s: 2.93 req/s, mean batch 1.1, mean latency 155 ms, gpu busy 39%
+2026-11-25 08:19:39,617 serve clients 24 requests 636 batches 590 | last 30s: 3.03 req/s, mean batch 1.1, mean latency 158 ms, gpu busy 41%
+2026-11-25 08:20:09,620 serve clients 24 requests 730 batches 678 | last 30s: 3.13 req/s, mean batch 1.1, mean latency 152 ms, gpu busy 40%
+2026-11-25 08:20:39,623 serve clients 24 requests 821 batches 764 | last 30s: 3.03 req/s, mean batch 1.1, mean latency 154 ms, gpu busy 41%
+2026-11-25 08:21:09,628 serve clients 24 requests 905 batches 844 | last 30s: 2.80 req/s, mean batch 1.1, mean latency 159 ms, gpu busy 38%
+2026-11-25 08:21:39,631 serve clients 24 requests 989 batches 924 | last 30s: 2.80 req/s, mean batch 1.1, mean latency 159 ms, gpu busy 39%
+2026-11-25 08:22:09,632 serve clients 24 requests 1065 batches 996 | last 30s: 2.53 req/s, mean batch 1.1, mean latency 166 ms, gpu busy 36%
+2026-11-25 08:22:39,637 serve clients 24 requests 1146 batches 1072 | last 30s: 2.70 req/s, mean batch 1.1, mean latency 158 ms, gpu busy 37%
+2026-11-25 08:23:09,644 serve clients 24 requests 1229 batches 1150 | last 30s: 2.77 req/s, mean batch 1.1, mean latency 160 ms, gpu busy 38%
+2026-11-25 08:23:39,645 serve clients 24 requests 1310 batches 1228 | last 30s: 2.70 req/s, mean batch 1.0, mean latency 157 ms, gpu busy 37%
+2026-11-25 08:24:09,647 serve clients 24 requests 1392 batches 1304 | last 30s: 2.73 req/s, mean batch 1.1, mean latency 161 ms, gpu busy 38%
+2026-11-25 08:24:39,648 serve clients 24 requests 1477 batches 1387 | last 30s: 2.83 req/s, mean batch 1.0, mean latency 156 ms, gpu busy 39%
+2026-11-25 08:25:09,649 serve clients 24 requests 1561 batches 1465 | last 30s: 2.80 req/s, mean batch 1.1, mean latency 164 ms, gpu busy 39%
+2026-11-25 08:25:39,650 serve clients 24 requests 1643 batches 1541 | last 30s: 2.73 req/s, mean batch 1.1, mean latency 158 ms, gpu busy 37%
+2026-11-25 08:26:09,652 serve clients 24 requests 1726 batches 1618 | last 30s: 2.77 req/s, mean batch 1.1, mean latency 163 ms, gpu busy 38%
+2026-11-25 08:26:39,655 serve clients 24 requests 1809 batches 1693 | last 30s: 2.77 req/s, mean batch 1.1, mean latency 166 ms, gpu busy 38%
+2026-11-25 08:27:09,656 serve clients 24 requests 1902 batches 1780 | last 30s: 3.10 req/s, mean batch 1.1, mean latency 155 ms, gpu busy 41%
+2026-11-25 08:27:39,660 serve clients 24 requests 1994 batches 1864 | last 30s: 3.07 req/s, mean batch 1.1, mean latency 158 ms, gpu busy 41%
+2026-11-25 08:28:09,661 serve clients 24 requests 2083 batches 1943 | last 30s: 2.97 req/s, mean batch 1.1, mean latency 160 ms, gpu busy 39%
+2026-11-25 08:28:39,663 serve clients 24 requests 2171 batches 2027 | last 30s: 2.93 req/s, mean batch 1.0, mean latency 148 ms, gpu busy 38%
+2026-11-25 08:29:09,674 serve clients 24 requests 2248 batches 2100 | last 30s: 2.57 req/s, mean batch 1.1, mean latency 145 ms, gpu busy 32%
+2026-11-25 08:29:39,677 serve clients 24 requests 2327 batches 2173 | last 30s: 2.63 req/s, mean batch 1.1, mean latency 148 ms, gpu busy 33%
+2026-11-25 08:30:09,681 serve clients 24 requests 2409 batches 2250 | last 30s: 2.73 req/s, mean batch 1.1, mean latency 146 ms, gpu busy 34%
+2026-11-25 08:30:39,682 serve clients 24 requests 2492 batches 2327 | last 30s: 2.77 req/s, mean batch 1.1, mean latency 146 ms, gpu busy 34%
+2026-11-25 08:31:09,683 serve clients 24 requests 2582 batches 2410 | last 30s: 3.00 req/s, mean batch 1.1, mean latency 145 ms, gpu busy 37%
+2026-11-25 08:31:39,685 serve clients 24 requests 2666 batches 2492 | last 30s: 2.80 req/s, mean batch 1.0, mean latency 141 ms, gpu busy 35%
+2026-11-25 08:32:09,688 serve clients 24 requests 2742 batches 2563 | last 30s: 2.53 req/s, mean batch 1.1, mean latency 145 ms, gpu busy 31%
+2026-11-25 08:32:39,704 serve clients 24 requests 2817 batches 2632 | last 30s: 2.50 req/s, mean batch 1.1, mean latency 147 ms, gpu busy 31%
+2026-11-25 08:33:09,709 serve clients 24 requests 2894 batches 2703 | last 30s: 2.57 req/s, mean batch 1.1, mean latency 145 ms, gpu busy 31%
+2026-11-25 08:33:39,711 serve clients 24 requests 2974 batches 2780 | last 30s: 2.67 req/s, mean batch 1.0, mean latency 145 ms, gpu busy 34%
+2026-11-25 08:34:09,712 serve clients 24 requests 3053 batches 2858 | last 30s: 2.63 req/s, mean batch 1.0, mean latency 142 ms, gpu busy 33%
+2026-11-25 08:34:39,717 serve clients 24 requests 3127 batches 2930 | last 30s: 2.47 req/s, mean batch 1.0, mean latency 149 ms, gpu busy 33%
+2026-11-25 08:35:09,732 serve clients 24 requests 3207 batches 3005 | last 30s: 2.67 req/s, mean batch 1.1, mean latency 185 ms, gpu busy 43%
+2026-11-25 08:35:39,775 serve clients 24 requests 3259 batches 3056 | last 30s: 1.73 req/s, mean batch 1.0, mean latency 175 ms, gpu busy 27%
+2026-11-25 08:36:09,845 serve clients 24 requests 3328 batches 3091 | last 30s: 2.29 req/s, mean batch 2.0, mean latency 992 ms, gpu busy 110%
+2026-11-25 08:36:41,878 serve clients 24 requests 3381 batches 3124 | last 32s: 1.66 req/s, mean batch 1.6, mean latency 745 ms, gpu busy 72%
+2026-11-25 08:37:14,142 serve clients 24 requests 3394 batches 3127 | last 32s: 0.40 req/s, mean batch 4.3, mean latency 12637 ms, gpu busy 63%

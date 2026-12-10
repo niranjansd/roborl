@@ -1,0 +1,23 @@
+{
+ "phase": "done",
+ "t": 13785,
+ "train_dispatched": 3000,
+ "train_done": 3000,
+ "train_inflight": 0,
+ "learning": true,
+ "transitions": 72557,
+ "buffer": 72557,
+ "updates": 705190,
+ "rounds": 7,
+ "eval_queue": 0,
+ "train_success_last100": 0.13,
+ "train_eps_per_h": 783.4462197276741,
+ "decisions_per_s": 5.8594523103965885,
+ "mean_batch": 7.665021825773391,
+ "infer_ms_per_batch": 695.1519705118644,
+ "update_ms": 8.953371703624589,
+ "infer_share": 0.5314022467615744,
+ "update_share": 0.45801341007231,
+ "train_lost": 0,
+ "utc": "2026-11-27T22:36:42Z"
+}

@@ -1,0 +1,78 @@
+2026-11-26 04:34:00,370	INFO job_manager.py:568 -- Runtime env is setting up.
+5200
+  nano full batch 8: 8.6 samples/s
+{"variant": "nano", "regime": "full", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 7077888, "embed": 56770560, "lm": 106203456, "expert": 99356144}, "params_total": 355841072, "trainable": 355841072, "pure_bf16_no_optimizer": false, "batch": 8, "samples_per_s": 8.59, "peak_gb": 15.48, "infer_ms_b1": 393.66, "infer_ms_b16": 786.37}
+  nano ki batch 8: 8.0 samples/s
+{"variant": "nano", "regime": "ki", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 7077888, "embed": 56770560, "lm": 106203456, "expert": 99356144}, "params_total": 355841072, "trainable": 355841072, "pure_bf16_no_optimizer": false, "batch": 8, "samples_per_s": 8.0, "peak_gb": 17.27, "infer_ms_b1": 394.49, "infer_ms_b16": 789.35}
+  nano cached_vision batch 8: 34.0 samples/s
+  nano cached_vision batch 16: 57.2 samples/s
+  nano cached_vision batch 32: 68.3 samples/s
+{"variant": "nano", "regime": "cached_vision", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 7077888, "embed": 56770560, "lm": 106203456, "expert": 99356144}, "params_total": 355841072, "trainable": 269408048, "pure_bf16_no_optimizer": false, "batch": 32, "samples_per_s": 68.31, "peak_gb": 12.19, "infer_ms_b1": 393.21, "infer_ms_b16": 799.47}
+  nano expert_only batch 8: 19.4 samples/s
+  nano expert_only batch 16: 23.2 samples/s
+  nano expert_only batch 32: 25.8 samples/s
+  nano expert_only batch 64: 25.7 samples/s
+  nano expert_only batch 128: 24.5 samples/s
+{"variant": "nano", "regime": "expert_only", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 7077888, "embed": 56770560, "lm": 106203456, "expert": 99356144}, "params_total": 355841072, "trainable": 99356144, "pure_bf16_no_optimizer": false, "batch": 32, "samples_per_s": 25.8, "peak_gb": 4.63, "infer_ms_b1": 397.6, "infer_ms_b16": 817.42}
+  nano cached_expert_only batch 8: 54.0 samples/s
+  nano cached_expert_only batch 16: 97.5 samples/s
+  nano cached_expert_only batch 32: 146.7 samples/s
+  nano cached_expert_only batch 64: 164.6 samples/s
+  nano cached_expert_only batch 128: 154.6 samples/s
+{"variant": "nano", "regime": "cached_expert_only", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 7077888, "embed": 56770560, "lm": 106203456, "expert": 99356144}, "params_total": 355841072, "trainable": 99356144, "pure_bf16_no_optimizer": false, "batch": 64, "samples_per_s": 164.56, "peak_gb": 7.15, "infer_ms_b1": 396.09, "infer_ms_b16": 823.62}
+  micro16 full batch 8: 8.6 samples/s
+{"variant": "micro16", "regime": "full", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 157318080, "expert": 148348112}, "params_total": 498513296, "trainable": 498513296, "pure_bf16_no_optimizer": false, "batch": 8, "samples_per_s": 8.56, "peak_gb": 16.88, "infer_ms_b1": 234.95, "infer_ms_b16": 693.8}
+  micro16 ki batch 8: 7.7 samples/s
+{"variant": "micro16", "regime": "ki", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 157318080, "expert": 148348112}, "params_total": 498513296, "trainable": 498513296, "pure_bf16_no_optimizer": false, "batch": 8, "samples_per_s": 7.74, "peak_gb": 18.87, "infer_ms_b1": 235.5, "infer_ms_b16": 696.05}
+  micro16 cached_vision batch 8: 42.6 samples/s
+  micro16 cached_vision batch 16: 57.8 samples/s
+  micro16 cached_vision batch 32: 62.0 samples/s
+  micro16 cached_vision batch 64: 61.1 samples/s
+{"variant": "micro16", "regime": "cached_vision", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 157318080, "expert": 148348112}, "params_total": 498513296, "trainable": 412080272, "pure_bf16_no_optimizer": false, "batch": 32, "samples_per_s": 61.97, "peak_gb": 12.77, "infer_ms_b1": 236.19, "infer_ms_b16": 699.19}
+  micro16 expert_only batch 8: 20.7 samples/s
+  micro16 expert_only batch 16: 24.0 samples/s
+  micro16 expert_only batch 32: 24.5 samples/s
+  micro16 expert_only batch 64: 24.1 samples/s
+  micro16 expert_only batch 128: 23.6 samples/s
+{"variant": "micro16", "regime": "expert_only", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 157318080, "expert": 148348112}, "params_total": 498513296, "trainable": 148348112, "pure_bf16_no_optimizer": false, "batch": 32, "samples_per_s": 24.5, "peak_gb": 5.54, "infer_ms_b1": 231.99, "infer_ms_b16": 690.19}
+  micro16 cached_expert_only batch 8: 75.9 samples/s
+  micro16 cached_expert_only batch 16: 122.9 samples/s
+  micro16 cached_expert_only batch 32: 150.5 samples/s
+  micro16 cached_expert_only batch 64: 145.6 samples/s
+  micro16 cached_expert_only batch 128: 147.0 samples/s
+{"variant": "micro16", "regime": "cached_expert_only", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 157318080, "expert": 148348112}, "params_total": 498513296, "trainable": 148348112, "pure_bf16_no_optimizer": false, "batch": 32, "samples_per_s": 150.51, "peak_gb": 5.54, "infer_ms_b1": 236.76, "infer_ms_b16": 699.8}
+{"variant": "micro", "regime": "full", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 314635200, "expert": 294053072}, "params_total": 801535376, "trainable": 801535376, "pure_bf16_no_optimizer": false, "infer_ms_b1": 417.93, "infer_ms_b16": 921.88}
+{"variant": "micro", "regime": "ki", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 314635200, "expert": 294053072}, "params_total": 801535376, "trainable": 801535376, "pure_bf16_no_optimizer": false, "infer_ms_b1": 426.52, "infer_ms_b16": 935.3}
+  micro cached_vision batch 8: 21.3 samples/s
+  micro cached_vision batch 16: 28.8 samples/s
+{"variant": "micro", "regime": "cached_vision", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 314635200, "expert": 294053072}, "params_total": 801535376, "trainable": 715102352, "pure_bf16_no_optimizer": false, "batch": 16, "samples_per_s": 28.82, "peak_gb": 16.58, "infer_ms_b1": 414.27, "infer_ms_b16": 910.79}
+  micro expert_only batch 8: 16.2 samples/s
+  micro expert_only batch 16: 20.3 samples/s
+  micro expert_only batch 32: 21.5 samples/s
+  micro expert_only batch 64: 21.2 samples/s
+  micro expert_only batch 128: 20.5 samples/s
+{"variant": "micro", "regime": "expert_only", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 314635200, "expert": 294053072}, "params_total": 801535376, "trainable": 294053072, "pure_bf16_no_optimizer": false, "batch": 32, "samples_per_s": 21.49, "peak_gb": 8.65, "infer_ms_b1": 430.48, "infer_ms_b16": 915.88}
+  micro cached_expert_only batch 8: 38.2 samples/s
+  micro cached_expert_only batch 16: 57.3 samples/s
+  micro cached_expert_only batch 32: 76.5 samples/s
+  micro cached_expert_only batch 64: 74.8 samples/s
+  micro cached_expert_only batch 128: 74.6 samples/s
+{"variant": "micro", "regime": "cached_expert_only", "img_px": 512, "img_tokens_per_cam": 64, "prefix_tokens": 240, "params": {"vision": 86433024, "connector": 11796480, "embed": 94617600, "lm": 314635200, "expert": 294053072}, "params_total": 801535376, "trainable": 294053072, "pure_bf16_no_optimizer": false, "batch": 32, "samples_per_s": 76.53, "peak_gb": 8.92, "infer_ms_b1": 414.38, "infer_ms_b16": 904.31}
+  micro16_256px full batch 8: 26.0 samples/s
+  micro16_256px full batch 16: 31.3 samples/s
+  micro16_256px full batch 32: 33.9 samples/s
+{"variant": "micro16_256px", "regime": "full", "img_px": 256, "img_tokens_per_cam": 16, "prefix_tokens": 96, "params": {"vision": 85843200, "connector": 11796480, "embed": 94617600, "lm": 157318080, "expert": 148348112}, "params_total": 497923472, "trainable": 497923472, "pure_bf16_no_optimizer": false, "batch": 32, "samples_per_s": 33.89, "peak_gb": 18.52, "infer_ms_b1": 200.41, "infer_ms_b16": 282.27}
+  micro16_256px cached_vision batch 8: 53.0 samples/s
+  micro16_256px cached_vision batch 16: 94.8 samples/s
+  micro16_256px cached_vision batch 32: 130.6 samples/s
+  micro16_256px cached_vision batch 64: 136.7 samples/s
+  micro16_256px cached_vision batch 128: 131.2 samples/s
+{"variant": "micro16_256px", "regime": "cached_vision", "img_px": 256, "img_tokens_per_cam": 16, "prefix_tokens": 96, "params": {"vision": 85843200, "connector": 11796480, "embed": 94617600, "lm": 157318080, "expert": 148348112}, "params_total": 497923472, "trainable": 412080272, "pure_bf16_no_optimizer": false, "batch": 64, "samples_per_s": 136.66, "peak_gb": 12.31, "infer_ms_b1": 204.67, "infer_ms_b16": 286.02}
+  micro16_256px expert_only batch 8: 54.9 samples/s
+  micro16_256px expert_only batch 16: 72.0 samples/s
+  micro16_256px expert_only batch 32: 84.3 samples/s
+  micro16_256px expert_only batch 64: 87.7 samples/s
+  micro16_256px expert_only batch 128: 83.8 samples/s
+{"variant": "micro16_256px", "regime": "expert_only", "img_px": 256, "img_tokens_per_cam": 16, "prefix_tokens": 96, "params": {"vision": 85843200, "connector": 11796480, "embed": 94617600, "lm": 157318080, "expert": 148348112}, "params_total": 497923472, "trainable": 148348112, "pure_bf16_no_optimizer": false, "batch": 64, "samples_per_s": 87.68, "peak_gb": 5.66, "infer_ms_b1": 205.11, "infer_ms_b16": 285.83}
+Killed
+

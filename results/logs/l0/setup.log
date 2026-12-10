@@ -1,0 +1,376 @@
+installing uv
+downloading uv 0.13.10 x86_64-unknown-linux-gnu
+installing to ~/.local/bin
+  uv
+  uvx
+everything's installed!
+
+To add $HOME/.local/bin to your PATH, either restart your shell or run:
+
+    source $HOME/.local/bin/env (sh, bash, zsh)
+    source $HOME/.local/bin/env.fish (fish)
+== submodules
+Submodule 'RoboEval' (https://github.com/Robo-Eval/RoboEval.git) registered for path 'RoboEval'
+Submodule 'openpi' (https://github.com/Physical-Intelligence/openpi.git) registered for path 'openpi'
+Cloning into '~/code/learnrl/RoboEvalSolution/RoboEval'...
+Cloning into '~/code/learnrl/RoboEvalSolution/openpi'...
+Submodule path 'RoboEval': checked out 'c8b79598c9fb9021652128020517d1847abe4c95'
+Submodule path 'openpi': checked out 'c23745b5ad24e98f66967ea795a07b2588ed6c79'
+Submodule 'thirdparty/mujoco_menagerie' (https://github.com/helen9975/mujoco_menagerie.git) registered for path 'thirdparty/mujoco_menagerie'
+Cloning into '~/code/learnrl/RoboEvalSolution/RoboEval/thirdparty/mujoco_menagerie'...
+Submodule path 'thirdparty/mujoco_menagerie': checked out '375dbb94ef35645f7a02813f6dac44fbd95f0064'
+== patches
+applied: patches/openpi/01-latest-jax-stack.patch
+applied: patches/openpi/02-orbax-step-metadata.patch
+== training / inference env (.venv, python 3.12)
+Using CPython 3.12.15
+Creating virtual environment at: .venv
+Resolved 275 packages in 1ms
+   Building roboeval-solution @ file://~/code/learnrl/RoboEvalSolution
+   Building openpi-client @ file://~/code/learnrl/RoboEvalSolution/openpi/packages/openpi-client
+   Building openpi @ file://~/code/learnrl/RoboEvalSolution/openpi
+Downloading av (38.1MiB)
+Downloading scipy (33.6MiB)
+Downloading imageio-ffmpeg (28.1MiB)
+Downloading pandas (10.5MiB)
+Downloading pillow (6.6MiB)
+Downloading sympy (6.0MiB)
+Downloading lxml (5.0MiB)
+Downloading fonttools (4.8MiB)
+Downloading ml-dtypes (4.8MiB)
+Downloading cryptography (4.5MiB)
+Downloading uvloop (4.3MiB)
+Downloading tokenizers (3.2MiB)
+Downloading nvidia-curand (56.8MiB)
+Downloading jax-cuda13-plugin (7.9MiB)
+Downloading matplotlib (9.6MiB)
+Downloading grpcio (6.7MiB)
+Downloading jax (3.3MiB)
+Downloading hf-xet (4.3MiB)
+Downloading labmaze (4.6MiB)
+Downloading nvidia-cublas (403.5MiB)
+Downloading nvidia-nvvm (69.2MiB)
+Downloading nvidia-cuda-nvcc (45.5MiB)
+Downloading nvidia-cuda-cupti (10.2MiB)
+Downloading triton (236.5MiB)
+Downloading mujoco (7.0MiB)
+Downloading nvidia-cuda-nvrtc (86.0MiB)
+Downloading jaxlib (82.8MiB)
+Downloading tensorstore (20.6MiB)
+Downloading numpy (16.0MiB)
+Downloading dm-control (53.8MiB)
+Downloading polars-runtime-32 (54.6MiB)
+Downloading cmake (28.3MiB)
+Downloading nvidia-cusparselt-cu13 (162.3MiB)
+Downloading nvidia-nccl-cu13 (206.0MiB)
+Downloading nvidia-nvjitlink (40.5MiB)
+Downloading cuda-bindings (6.8MiB)
+Downloading pyarrow (47.8MiB)
+Downloading nvidia-cusolver (191.6MiB)
+Downloading nvidia-cusparse (139.2MiB)
+Downloading opencv-python-headless (47.7MiB)
+Downloading opencv-python (60.1MiB)
+Downloading jax-cuda13-pjrt (128.7MiB)
+Downloading nvidia-nvshmem-cu13 (57.6MiB)
+Downloading nvidia-cufft (204.2MiB)
+Downloading wandb (22.0MiB)
+Downloading transformers (12.2MiB)
+Downloading nvidia-cudnn-cu13 (527.5MiB)
+Downloading torch (528.9MiB)
+Downloading torchvision (7.1MiB)
+Downloading torchcodec (9.5MiB)
+ Downloaded torchvision
+Downloading pyopengl (3.0MiB)
+ Downloaded tokenizers
+ Downloaded torchcodec
+Downloading nvidia-cuda-runtime (2.1MiB)
+Downloading pydantic-core (2.0MiB)
+ Downloaded jax
+Downloading networkx (2.0MiB)
+ Downloaded pyopengl
+Downloading aiohttp (1.7MiB)
+ Downloaded hf-xet
+ Downloaded uvloop
+Downloading lerobot (1.6MiB)
+Downloading kiwisolver (1.4MiB)
+ Downloaded cryptography
+Downloading orbax-checkpoint (1.4MiB)
+ Downloaded labmaze
+ Downloaded ml-dtypes
+Downloading sentencepiece (1.3MiB)
+Downloading pygments (1.2MiB)
+ Downloaded fonttools
+ Downloaded lxml
+Downloading nvidia-cufile (1.2MiB)
+Downloading setuptools (1.0MiB)
+ Downloaded pydantic-core
+ Downloaded networkx
+ Downloaded nvidia-cuda-runtime
+ Downloaded kiwisolver
+ Downloaded aiohttp
+ Downloaded orbax-checkpoint
+ Downloaded pygments
+ Downloaded sympy
+ Downloaded setuptools
+ Downloaded lerobot
+ Downloaded sentencepiece
+ Downloaded nvidia-cufile
+ Downloaded pillow
+ Downloaded grpcio
+ Downloaded cuda-bindings
+ Downloaded mujoco
+   Building gpustat==1.1.1
+ Downloaded jax-cuda13-plugin
+      Built openpi-client @ file://~/code/learnrl/RoboEvalSolution/openpi/packages/openpi-client
+      Built openpi @ file://~/code/learnrl/RoboEvalSolution/openpi
+ Downloaded matplotlib
+      Built roboeval-solution @ file://~/code/learnrl/RoboEvalSolution
+      Built gpustat==1.1.1
+ Downloaded nvidia-cuda-cupti
+ Downloaded pandas
+ Downloaded transformers
+ Downloaded numpy
+ Downloaded torch
+ Downloaded tensorstore
+ Downloaded wandb
+ Downloaded imageio-ffmpeg
+ Downloaded cmake
+ Downloaded scipy
+ Downloaded av
+ Downloaded nvidia-nvjitlink
+ Downloaded nvidia-cuda-nvcc
+ Downloaded opencv-python-headless
+ Downloaded pyarrow
+ Downloaded dm-control
+ Downloaded polars-runtime-32
+ Downloaded nvidia-curand
+ Downloaded nvidia-nvshmem-cu13
+ Downloaded opencv-python
+ Downloaded nvidia-nvvm
+ Downloaded jaxlib
+ Downloaded nvidia-cuda-nvrtc
+ Downloaded jax-cuda13-pjrt
+ Downloaded nvidia-cusparse
+ Downloaded nvidia-cusparselt-cu13
+ Downloaded nvidia-cusolver
+ Downloaded nvidia-cufft
+ Downloaded nvidia-nccl-cu13
+ Downloaded triton
+ Downloaded nvidia-cublas
+ Downloaded nvidia-cudnn-cu13
+Prepared 196 packages in 2m 23s
+Installed 196 packages in 165ms
+ + absl-py==2.5.0
+ + aiofiles==25.1.0
+ + aiohappyeyeballs==2.7.1
+ + aiohttp==3.14.3
+ + aiosignal==1.4.0
+ + annotated-doc==0.0.5
+ + annotated-types==0.8.0
+ + anyio==4.14.2
+ + attrs==26.1.0
+ + augmax==0.4.1
+ + av==15.1.0
+ + beartype==0.19.0
+ + blessed==1.48.0
+ + certifi==2026.7.22
+ + cffi==2.1.1
+ + charset-normalizer==3.5.1
+ + chex==0.1.92
+ + click==8.4.2
+ + cloudpickle==3.1.2
+ + cmake==4.1.3
+ + contourpy==1.3.3
+ + cryptography==50.0.0
+ + cuda-bindings==13.4.4
+ + cuda-pathfinder==1.8.4
+ + cuda-toolkit==13.0.3.0
+ + cycler==0.12.1
+ + datasets==5.1.0
+ + decorator==5.3.1
+ + dill==0.4.1
+ + dm-control==1.0.41
+ + dm-env==1.6
+ + dm-tree==0.1.10
+ + docstring-parser==0.18.0
+ + draccus==0.11.6
+ + einops==0.8.2
+ + equinox==0.13.8
+ + etils==1.14.0
+ + farama-notifications==0.0.6
+ + filelock==3.32.3
+ + flatbuffers==25.12.19
+ + flax==0.12.10
+ + fonttools==4.63.0
+ + frozenlist==1.8.0
+ + fsspec==2026.2.0
+ + gcsfs==2026.2.0
+ + gitdb==4.0.12
+ + gitpython==3.1.59
+ + glfw==2.10.2
+ + google-api-core==2.34.0
+ + google-auth==2.56.3
+ + google-auth-oauthlib==1.4.0
+ + google-cloud-core==2.6.1
+ + google-cloud-storage==3.13.1
+ + google-cloud-storage-control==1.13.0
+ + google-crc32c==1.8.0
+ + google-resumable-media==2.10.1
+ + googleapis-common-protos==1.75.1
+ + gpustat==1.1.1
+ + grpc-google-iam-v1==0.14.5
+ + grpcio==1.83.0
+ + grpcio-status==1.83.0
+ + gym-aloha==0.1.4
+ + gymnasium==1.3.0
+ + h11==0.16.0
+ + hf-xet==1.6.0
+ + httpcore==1.0.9
+ + httpx==0.28.1
+ + huggingface-hub==1.33.0
+ + humanize==4.16.0
+ + idna==3.18
+ + imageio==2.37.4
+ + imageio-ffmpeg==0.6.0
+ + iniconfig==2.3.0
+ + jax==0.12.0.1
+ + jax-cuda13-pjrt==0.12.0.1
+ + jax-cuda13-plugin==0.12.0.1
+ + jaxlib==0.12.0.1
+ + jaxtyping==0.3.11
+ + jinja2==3.1.6
+ + jinxed==2.1.0
+ + joblib==1.5.3
+ + kiwisolver==1.5.0
+ + labmaze==1.0.6
+ + lerobot==0.6.1
+ + lxml==6.1.1
+ + markdown-it-py==4.2.0
+ + markupsafe==3.0.3
+ + matplotlib==3.11.1
+ + mdurl==0.1.2
+ + mergedeep==1.3.4
+ + ml-collections==1.0.0
+ + ml-dtypes==0.5.4
+ + mpmath==1.3.0
+ + msgpack==1.2.1
+ + mujoco==3.8.1
+ + multidict==6.7.1
+ + multiprocess==0.70.19
+ + mypy-extensions==1.1.0
+ + networkx==3.6.1
+ + numpy==2.5.4
+ + numpydantic==1.8.1
+ + nvidia-cublas==13.1.1.3
+ + nvidia-cuda-crt==13.4.92
+ + nvidia-cuda-cupti==13.0.85
+ + nvidia-cuda-nvcc==13.4.92
+ + nvidia-cuda-nvrtc==13.0.88
+ + nvidia-cuda-runtime==13.0.96
+ + nvidia-cudnn-cu13==9.24.0.43
+ + nvidia-cufft==12.0.0.61
+ + nvidia-cufile==1.15.1.6
+ + nvidia-curand==<private ip>
+ + nvidia-cusolver==12.0.4.66
+ + nvidia-cusparse==12.6.3.3
+ + nvidia-cusparselt-cu13==0.8.1
+ + nvidia-ml-py==13.610.43
+ + nvidia-nccl-cu13==2.30.7
+ + nvidia-nvjitlink==13.4.92
+ + nvidia-nvshmem-cu13==3.4.5
+ + nvidia-nvtx==13.0.85
+ + nvidia-nvvm==13.4.92
+ + oauthlib==3.3.1
+ + opencv-python==4.11.0.86
+ + opencv-python-headless==4.11.0.86
+ + openpi==0.1.0 (from file://~/code/learnrl/RoboEvalSolution/openpi)
+ + openpi-client==0.1.0 (from file://~/code/learnrl/RoboEvalSolution/openpi/packages/openpi-client)
+ + opt-einsum==3.4.0
+ + optax==0.2.8
+ + orbax-checkpoint==0.12.8
+ + packaging==25.0
+ + pandas==3.0.5
+ + pillow==12.3.0
+ + platformdirs==4.11.3
+ + pluggy==1.6.0
+ + polars==1.43.2
+ + polars-runtime-32==1.43.2
+ + prometheus-client==0.26.0
+ + propcache==0.5.2
+ + proto-plus==1.28.3
+ + protobuf==6.33.6
+ + psutil==7.2.2
+ + pyarrow==25.0.1
+ + pyasn1==0.6.4
+ + pyasn1-modules==0.4.2
+ + pycparser==3.0
+ + pydantic==2.13.4
+ + pydantic-core==2.46.4
+ + pygments==2.20.0
+ + pyopengl==3.1.10
+ + pyparsing==3.3.2
+ + pytest==9.1.1
+ + python-dateutil==2.9.0.post0
+ + pyyaml==6.0.3
+ + regex==2026.7.19
+ + requests==2.34.2
+ + requests-oauthlib==2.0.0
+ + rich==15.0.0
+ + roboeval-solution==0.1.0 (from file://~/code/learnrl/RoboEvalSolution)
+ + safetensors==0.8.0
+ + scipy==1.17.1
+ + sentencepiece==0.2.2
+ + sentry-sdk==2.68.0
+ + setuptools==80.10.2
+ + shellingham==1.5.4
+ + simplejson==4.1.1
+ + six==1.17.0
+ + smmap==5.0.3
+ + sympy==1.14.0
+ + tensorstore==0.1.85
+ + termcolor==3.3.0
+ + tokenizers==0.23.3
+ + toml==0.10.2
+ + toolz==1.1.0
+ + torch==2.14.1+cu130
+ + torchcodec==0.17.0+cu130
+ + torchvision==0.29.1+cu130
+ + tqdm==4.70.0
+ + tqdm-loggable==0.4.1
+ + transformers==5.20.2
+ + treescope==0.1.10
+ + triton==3.8.0
+ + typeguard==4.6.0
+ + typer==0.27.3
+ + typing-extensions==4.16.0
+ + typing-inspect==0.9.0
+ + typing-inspection==0.4.4
+ + tyro==1.0.15
+ + urllib3==2.7.0
+ + uvloop==0.23.0
+ + wadler-lindig==0.1.7
+ + wandb==0.24.2
+ + wcwidth==0.8.2
+ + websockets==17.0.1
+ + wrapt==2.3.0
+ + xxhash==4.0.2
+ + yarl==1.24.5
+ + zipp==4.1.0
+== simulator env (.venv-sim, python 3.10: roboeval + mujoco 3.3.3)
+Downloading uv (16.4MiB)
+ Downloaded uv
+Installed 1 package in 3ms
+sim env ok: mujoco 3.3.3 numpy 1.26.4
+
+Done. Useful environment:
+  export PATH=~/code/learnrl/RoboEvalSolution/.venv/lib/python3.12/site-packages/nvidia/cu13/bin:$PATH   # ptxas for Blackwell GPUs
+  export MUJOCO_GL=egl                                                                  # headless rendering
+Training:  .venv/bin/python scripts/train.py pi05_roboeval --exp_name <name>
+Rollouts:  .venv-sim/bin/python scripts/rollout.py --server ws://localhost:8765 --out ../runs/<name>
+Tests:     .venv/bin/python -m pytest -q tests/
+           .venv-sim/bin/python -m pytest -q tests/test_score_reward.py tests/test_metric_recorder.py tests/test_tasks.py tests/test_rollout.py
+
+real	3m29.550s
+user	0m37.171s
+sys	0m16.816s
+exit 0

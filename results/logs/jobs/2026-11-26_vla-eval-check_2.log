@@ -1,0 +1,92 @@
+2026-11-26 22:46:37,478	INFO job_manager.py:568 -- Runtime env is setting up.
+5314
+[2026-11-26T22:48:21Z] [node] ==== node (t+0s)
+[2026-11-26T22:48:21Z] [node] run harness_check2 | ckpt stub | 1 episodes/task | replan 8 | tasks all | workers 3 x 2
+[2026-11-26T22:48:21Z] [node] roborl <job working dir> (commit 8a4b3b3ad376ce76b9aa84a3d9aa8fe34da3005b) | scratch /mnt/local_storage/roborl_eval | dest s3://<bucket>/<prefix>/vla/eval/harness_check2/
+[2026-11-26T22:48:21Z] [node] host <host> | 1 vCPU | Python 3.12.12 at <ray session>/runtime_resources/pip/71b63c1e23feb1774e8e3d0585c3fcee8e162828/virtualenv/bin/python
+               total        used        free      shared  buff/cache   available
+Mem:              15           5           2           0           7           9
+Swap:              0           0           0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1    229G  4.7G  212G   3% /mnt/local_storage
+overlay         229G  4.7G  212G   3% /
+Thu Nov 26 22:48:21 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 615.71.09              KMD Version: 615.71.09     CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      Off |   00000000:31:00.0 Off |                    0 |
+| N/A   31C    P8             16W /   72W |       0MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+boto3                              1.29.7
+imageio-ffmpeg                     0.8.1
+matplotlib                         3.11.2
+msgpack                            1.0.7
+numpy                              1.26.4
+scipy                              1.11.4
+torch                              2.9.0
+transformers                       4.57.1
+uv                                 0.13.10
+websockets                         11.0.3
+[2026-11-26T22:48:22Z] [s3-check] ==== s3-check (t+1s)
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check2/status.json -> s3://<bucket>/<prefix>/vla/eval/harness_check2/status.json
+[2026-11-26T22:48:23Z] [apt] ==== apt (t+2s)
+debconf: delaying package configuration, since apt-utils is not installed
+[2026-11-26T22:48:39Z] [apt] git version 2.34.1
+[2026-11-26T22:48:39Z] [clone] ==== clone (t+18s)
+ c8b79598c9fb9021652128020517d1847abe4c95 RoboEval (corl2026-challenge)
+ 375dbb94ef35645f7a02813f6dac44fbd95f0064 RoboEval/thirdparty/mujoco_menagerie (shadow_hand_v1-291-g375dbb9)
+ c23745b5ad24e98f66967ea795a07b2588ed6c79 openpi (c23745b)
+ d1dc83afd89ded4379851257fe5d85632d31d5ec openpi/third_party/aloha (d1dc83a)
+ f78abd68ee283de9f9be3c8f7e2a9ad60246e95c openpi/third_party/libero (f78abd6)
+[2026-11-26T22:49:05Z] [patches] ==== patches (t+44s)
+[2026-11-26T22:49:05Z] [patches] applied: patches/openpi/01-latest-jax-stack.patch
+[2026-11-26T22:49:05Z] [patches] applied: patches/openpi/02-orbax-step-metadata.patch
+[2026-11-26T22:49:05Z] [sim-venv] ==== sim-venv (t+44s)
+[2026-11-26T22:49:05Z] [sim-venv] uv 0.13.10 (x86_64-unknown-linux-gnu)
+Downloading uv (16.4MiB)
+ Downloaded uv
+Installed 1 package in 4ms
+sim env ok: mujoco 3.3.3 numpy 1.26.4
+sim venv EGL renderer: NVIDIA L4/PCIe/SSE2 
+[2026-11-26T22:49:26Z] [checkpoint] ==== checkpoint (t+65s)
+[2026-11-26T22:49:26Z] [checkpoint] stub policy: no checkpoint
+[2026-11-26T22:49:26Z] [server] ==== server (t+65s)
+[2026-11-26T22:49:26Z] [server] server pid 11689; waiting up to 1500 s for ping + probe
+2026-11-26 22:49:26,530 vla.serve warmup batch 1: 0 ms
+2026-11-26 22:49:26,531 vla.serve warmup batch 2: 0 ms
+2026-11-26 22:49:26,531 vla.serve metadata {"server": "roborl/vla/serve.py", "config": "stub", "action_horizon": 30, "action_repr": "cumulative", "cameras": ["head", "left_wrist", "right_wrist"], "checkpoint": "stub", "policy_id": "stub", "policy": {"name": "stub", "kind": "zero motion, grippers open", "cameras": ["head", "left_wrist", "right_wrist"], "horizon": 30}, "ignored_request_fields": ["inpaint", "overrides"], "per_request_overrides": [], "max_candidates": 1, "defaults": {}}
+Traceback (most recent call last):
+  File "<job working dir>/vla/serve.py", line 379, in <module>
+    main()
+  File "<job working dir>/vla/serve.py", line 375, in main
+    asyncio.run(serve(batcher, meta, a.host, a.port, mp, a.stats_interval))
+  File "/home/ray/anaconda3/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/home/ray/anaconda3/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ray/anaconda3/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "<job working dir>/vla/serve.py", line 234, in serve
+    import websockets.asyncio.server as ws_server
+ModuleNotFoundError: No module named 'websockets.asyncio'
+[2026-11-26T22:49:32Z] [server] ERROR: server exited during start-up
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check2/status.json -> s3://<bucket>/<prefix>/vla/eval/harness_check2/status.json
+uploaded 3 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check2/logs -> s3://<bucket>/<prefix>/vla/eval/harness_check2/logs
+[2026-11-26T22:49:33Z] [final-upload] exit 1, status failed, 72 s total; results: s3://<bucket>/<prefix>/vla/eval/harness_check2/
+

@@ -1,0 +1,42 @@
+{
+ "server": "ws://localhost:8765",
+ "out": "../runs/l0_eval",
+ "tasks": [
+  "all"
+ ],
+ "episodes_per_task": 50,
+ "seed_start": 100000,
+ "repeats_per_seed": 1,
+ "workers": 8,
+ "envs_per_worker": 3,
+ "gpus": "1",
+ "resolution": 256,
+ "replan": 8,
+ "keep": 4,
+ "exec_speed": 1.0,
+ "gripper_threshold": 0.5,
+ "param_search": "",
+ "best": "configs/settings.json",
+ "ps_buffer": 2,
+ "ps_step_per_run": 500.0,
+ "ps_decay": 0.8,
+ "env_cache": 4,
+ "record": false,
+ "store_success_only": false,
+ "recover": "",
+ "recover_max": 0,
+ "inject": 0,
+ "recover_track": 0,
+ "recover_seed": 0,
+ "finalize": "",
+ "recover_policy": "",
+ "score_weights": "",
+ "record_cameras": [
+  "head",
+  "front",
+  "external",
+  "left_wrist",
+  "right_wrist"
+ ],
+ "scripted": ""
+}

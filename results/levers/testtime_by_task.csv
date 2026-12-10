@@ -1,0 +1,57 @@
+setting,task,n,ref,arm,d
+Noise temperature 0.3 (default 1.0),LiftPot,40,0.575,0.6,0.025
+Noise temperature 0.3 (default 1.0),LiftTray,40,0.525,0.675,0.15
+Noise temperature 0.3 (default 1.0),StackTwoBlocks,40,0.25,0.475,0.225
+Noise temperature 0.3 (default 1.0),StackBookShelf,40,0.4,0.55,0.15
+Noise temperature 0.3 (default 1.0),CubeHandover,40,0.425,0.175,-0.25
+Noise temperature 0.3 (default 1.0),PackBox,40,0.25,0.4,0.15
+Noise temperature 0.3 (default 1.0),PickSingleBook,40,0.625,0.875,0.25
+Noise temperature 0.3 (default 1.0),RotateValve,40,0.525,0.425,-0.1
+Actions played 1.3x faster (default 1.0x),LiftPot,40,0.575,0.5,-0.075
+Actions played 1.3x faster (default 1.0x),LiftTray,40,0.525,0.5,-0.025
+Actions played 1.3x faster (default 1.0x),StackTwoBlocks,40,0.25,0.2,-0.05
+Actions played 1.3x faster (default 1.0x),StackBookShelf,40,0.4,0.3,-0.1
+Actions played 1.3x faster (default 1.0x),CubeHandover,40,0.425,0.55,0.125
+Actions played 1.3x faster (default 1.0x),PackBox,40,0.25,0.325,0.075
+Actions played 1.3x faster (default 1.0x),PickSingleBook,40,0.625,0.625,0.0
+Actions played 1.3x faster (default 1.0x),RotateValve,40,0.525,0.575,0.05
+Replan every 4 actions (default 8),LiftPot,40,0.575,0.525,-0.05
+Replan every 4 actions (default 8),LiftTray,40,0.525,0.5,-0.025
+Replan every 4 actions (default 8),StackTwoBlocks,40,0.25,0.275,0.025
+Replan every 4 actions (default 8),StackBookShelf,40,0.4,0.45,0.05
+Replan every 4 actions (default 8),CubeHandover,40,0.425,0.425,0.0
+Replan every 4 actions (default 8),PackBox,40,0.25,0.475,0.225
+Replan every 4 actions (default 8),PickSingleBook,40,0.625,0.55,-0.075
+Replan every 4 actions (default 8),RotateValve,40,0.525,0.45,-0.075
+Replan every 16 actions (default 8),LiftPot,40,0.575,0.575,0.0
+Replan every 16 actions (default 8),LiftTray,40,0.525,0.55,0.025
+Replan every 16 actions (default 8),StackTwoBlocks,40,0.25,0.2,-0.05
+Replan every 16 actions (default 8),StackBookShelf,40,0.4,0.4,0.0
+Replan every 16 actions (default 8),CubeHandover,40,0.425,0.475,0.05
+Replan every 16 actions (default 8),PackBox,40,0.25,0.425,0.175
+Replan every 16 actions (default 8),PickSingleBook,40,0.625,0.525,-0.1
+Replan every 16 actions (default 8),RotateValve,40,0.525,0.425,-0.1
+5 flow steps (default 10),LiftPot,40,0.575,0.55,-0.025
+5 flow steps (default 10),LiftTray,40,0.525,0.6,0.075
+5 flow steps (default 10),StackTwoBlocks,40,0.25,0.3,0.05
+5 flow steps (default 10),StackBookShelf,40,0.4,0.3,-0.1
+5 flow steps (default 10),CubeHandover,40,0.425,0.45,0.025
+5 flow steps (default 10),PackBox,40,0.25,0.4,0.15
+5 flow steps (default 10),PickSingleBook,40,0.625,0.525,-0.1
+5 flow steps (default 10),RotateValve,40,0.525,0.55,0.025
+20 flow steps (default 10),LiftPot,40,0.575,0.5,-0.075
+20 flow steps (default 10),LiftTray,40,0.525,0.5,-0.025
+20 flow steps (default 10),StackTwoBlocks,40,0.25,0.225,-0.025
+20 flow steps (default 10),StackBookShelf,40,0.4,0.3,-0.1
+20 flow steps (default 10),CubeHandover,40,0.425,0.375,-0.05
+20 flow steps (default 10),PackBox,40,0.25,0.325,0.075
+20 flow steps (default 10),PickSingleBook,40,0.625,0.5,-0.125
+20 flow steps (default 10),RotateValve,40,0.525,0.525,0.0
+Gripper closes above 0.7 (default 0.5),LiftPot,40,0.575,0.5,-0.075
+Gripper closes above 0.7 (default 0.5),LiftTray,40,0.525,0.65,0.125
+Gripper closes above 0.7 (default 0.5),StackTwoBlocks,40,0.25,0.325,0.075
+Gripper closes above 0.7 (default 0.5),StackBookShelf,40,0.4,0.4,0.0
+Gripper closes above 0.7 (default 0.5),CubeHandover,40,0.425,0.45,0.025
+Gripper closes above 0.7 (default 0.5),PackBox,40,0.25,0.35,0.1
+Gripper closes above 0.7 (default 0.5),PickSingleBook,40,0.625,0.575,-0.05
+Gripper closes above 0.7 (default 0.5),RotateValve,40,0.525,0.525,0.0

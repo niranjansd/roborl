@@ -284,7 +284,7 @@ def timed(fn, iters):
 def bench(name, c: Cfg, regime, pure_bf16=False, batches=(8, 16, 32, 64, 128)):
     torch.manual_seed(0)
     # build straight on the GPU (and in bf16 for the π0.5 shape): building π0.5 in fp32 on the CPU needs 13.4 GB of
-    # host RAM, and the 16 GB L4 node's kernel killed the process doing exactly that (job prodjob_49vdhs1inw...)
+    # host RAM, and the 16 GB L4 node's kernel killed the process doing exactly that (in one of the benchmark jobs)
     torch.set_default_dtype(torch.bfloat16 if pure_bf16 else torch.float32)
     with torch.device(DEV):
         model = VLA(c)

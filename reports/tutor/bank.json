@@ -1,0 +1,433 @@
+{
+ "facts": "0. SETUP. Policy ('nano VLA'; VLA = vision-language-action model): a frozen SmolVLM2-256M vision-language model reads 3 camera images + the instruction; a 99M-parameter action expert, the only trained part, outputs 30 future actions × 14 numbers. Flow matching: 10 'flow steps' turn a 30×14 = 420-number standard-normal noise array into the chunk; 8 actions are played, then it replans. Training = behaviour cloning (BC: supervised learning of demonstrated actions) on 8 two-arm RoboEval tasks: 2,907 demos / 388,443 frames; 153 demos (19,655 frames) held out. Sample = one frame + its next 30 actions, drawn with replacement. Passes over the frames: 1M samples 2.6; 2.4M 6.2; 3M 7.7; 4.8M 12.4; 6M 15.4; 12M 30.9. AdamW, batch 64 (1M samples = 15,625 steps); learning rate (lr) warms up over 1,000 steps to peak 1e-4, then a cosine to a floor of 2.5% of peak at the last sample.\nTest: success (official task flag) on the same 320 simulated scenes (8 tasks × 40 layouts) for every checkpoint; stage progress = share of sub-goals reached. The 320 scenes are a validation set: every choice was made on them; no new-scene re-score has run. Paired change = success with minus without, same scenes; its 95% interval resamples scenes (scoring noise only). McNemar = exact test on disagreeing scenes.\nE(a) = 1M-sample baseline, lr decayed, 24.4% (best of its recipe's 3 runs, mean 21.8%). E(b) = 6M-sample run, decayed, 44.7%. E(c) = E(a) with the 1st-place solution's data mix. 12M run = E(b)'s recipe and seed for 12M samples: 53.4%, best. Pilot = first run, schedule set for 3M samples; scored at 1M samples (lr 78% of peak) and 3M.\nRL vs SL: only the 2 DSRL runs (one task) learned from reward, via a learned critic. The 15 trained checkpoints are supervised imitation on a fixed dataset; the simulator only scored them. The 7 run-time settings on E(b) learned nothing (same weights, like decoding settings).\n\n1. LENGTH. Finished checkpoints: 24.4% at 1M samples; 35.3% at 2.4M (E(b) at 2M + 0.4M cooldown); 33.1% at 3M (pilot); 39.1% at 4.8M (cooldown); 44.7% at 6M; 53.4% at 12M. 12M vs E(a): +29.1 [+22.5, +35.6]. A line in log2(samples) fitted before the 12M run to the 5 points up to 6M (+7.2 per doubling) predicted 50.0% (51.5% with the 3-run mean as the 1M point); 53.4% is +3.4 [−4.0, +10.8] above it: within noise. Slope through all 6: 8.0 points per doubling [6.3, 9.6], scoring noise only; 6 points from 4 training runs, so truly wider. 12M vs E(b): +8.8 [+1.2, +15.9], p = 0.027; ~half is CubeHandover (17 → 30 of 40). Without CubeHandover: 1M→12M +22.9 (not +29.1), slope 6.3. Position error E(a) → 12M: 44.4 → 38.3 mm (−14%) while success ×2.2. Untested: success is a threshold on precision (pilot failures: mostly grasps missed by 1–3 cm; cf. Schaeffer et al. 2023); fresh noise per sample acts like augmentation. Line says ~60% at 24M samples: not run.\n\n2. DECAY. Pilot at 1M samples (lr 78% of peak; same samples, same order as E(a)): 16.9% vs 24.4%: −7.5 [−12.8, −2.2], exact test on 86 disagreeing scenes p = 0.013; true cost perhaps ~5 (E(a) best of 3). Position error at 1M samples: E(a) 44.4 mm; pilot 46.5; E(b) at 1M (94% of peak) 46.3. Cooldown branch: lr to the floor as 1 − √(fraction done) over ~20% more samples. E(b) at 2M (77% of peak) + 0.4M cooldown: 35.3%; pilot decayed at its natural end, 3M: 33.1% (within noise). Cost measured only at 78% of peak. The 12M run's 8M checkpoint sits at 27% of peak; a cooldown from it gives a ~9.6M point (not run). Decay shape (cosine, linear, warmup-stable-decay) matters little per the literature; untested. Reading ('river valley'): high lr wanders in a noise cloud (SGD size ∝ lr/batch; Adam ~lr/√batch); decay shrinks it.\n\n3. SELECTION. Held-out flow-matching loss = squared error of the predicted denoising direction at a random noise level, vs the held-out demo. Position error = hand position at the 8th action of a fully generated chunk vs the demo's. 15 checkpoints, 104 orderable pairs (2 tie at 21.6%). Loss orders 29 of 104 as success does (10 of 64 pairs >7 points apart); position error 89 of 104 (63 of 64). 12M run: worst loss (0.719; low 0.304 at 2.25M samples), best success. E(b) ends at 40.09 mm; 12M 38.34 mm (38.2–38.5 from 9M to 12M). E(b) vs 4.8M: 0.1 mm and 5.6 points apart; one run's consecutive readings move up to 1.4 mm. Peak lr 3e-4: nominally best 1M-sample loss (0.290 vs 0.297–0.302) and position error (by 0.2 mm), success 21.6%. Untested guess: rising loss = committing to training demos. Rule: position error only to separate short from long training.\n\n4. NOISE. Two checkpoints each scored twice on the same 160 scenes flipped 36% and 26% of outcomes; at 36% a paired change on 320 scenes has a 95% interval of ~±6.6 points. Training: E(a)'s recipe 3 times: 24.4%, 21.6% (same seed), 19.4% (new seed); SD 2.5. New seed −5.0 [−10.6, +0.6]; same seed −2.8 [−8.1, +2.5]: GPU arithmetic makes same-seed runs drift apart within 0.25M samples. E(c): +3.1 [−3.1, +9.4], then −1.2 [−6.9, +4.4] on a new-seed rerun; two-run mean +3.5 over the 3-run mean, under the +4.5 bar set before: not adopted. 40 scenes per task: only ~20-point per-task differences count; DSRL's frozen policy re-scored on 40 LiftTray scenes moved 7.5–15 points. Each 95% interval: 2.5% false-gain chance; 7 settings: ~16% (1 − 0.975⁷), either direction ~30%; they share one E(b) scoring. One run per setting resolves only effects ≥~7 points. The 12M run was one pre-planned run, so less exposed to selection. Rule: predictions and bars written before runs; a gain counts only if it repeats on new scenes.\n\n5. OPTIMISER (one 1M-sample run each vs E(a)). Peak lr 3e-5 (π0 family's value at batch 64, tuned to fine-tune ~3B pretrained models; ours trains from scratch): 14.4%, −10.0 [−15.3, −4.7], −7.4 vs the mean, below all 3 runs. 3e-4: 21.6%, −2.8 [−8.4, +3.1], ≈ the mean, stable; 12M kept 1e-4. EMA (moving average of weights) 0.999 on the same-seed rerun: 20.0% vs its last weights 21.6%: −1.6 [−6.9, +3.8]; it averages the last ~1,000 of 15,625 steps, when lr is under 4% of peak. Weight decay 0.5 (default 0): −3.8 [−9.4, +1.9], inside the recipe's spread; summed dose 0.4 of the decay's time constant. Untested: stronger decay later in training; which π0 difference matters.\n\n6. RUN-TIME (E(b) vs its defaults). Noise temperature (factor on starting noise, default 1.0) 0.3: 52.2%, +7.5 [+0.6, +14.7], McNemar p = 0.053; +15 to +25 on 5 tasks, −25 on CubeHandover; stage progress +1.2; only one of 7 excluding zero; unconfirmed. Rule: re-score the 12M run at 0.3 and 1.0 on 320 new scenes (≤$4.2); adopt if the one-sided 90% interval on new scenes alone is above zero (~+4.5 or more); pooling is not a test. 1.3× speed: +0.0 [−7.2, +6.9]; successes in 89 steps not 112; 68 gained, 68 lost; 165 of 177 failures still time out (default 164): stuck, not slow. Replan every 4 / 16 actions (default 8): +0.9, +0.0. Flow steps 5 / 20 (default 10): +1.2 [−5.6, +8.1], −4.1 [−10.9, +2.8]. Gripper threshold 0.7 (default 0.5): +2.5.\n\n7. DSRL v1 (diffusion steering via RL; Wagenmaker et al. 2025). Policy frozen; an actor picks its input noise (all 420 numbers), learning via a critic Q(state, noise) trained by soft actor-critic (SAC), off-policy from ~72k stored transitions; targets bootstrap from the critic; min of two critics; terminals stored correctly. LiftTray, from the pilot at 3M samples; 3,000 attempts; tests every 500 on 40 scenes. Max return 3.33 (progress 1 + success bonus 2.33). Warm-up (first 100 attempts, random noise): 57% success, 82% stages; actor's choice: ~9%. Tests 0–32.5% (5% at the end); policy alone 52.5–60%. Critic rose to 57.5, ended 45.6; transitions earned 0.36: ~125× too high. Readings: optimiser's curse / reward-model over-optimisation (Gao et al. 2022); bootstrapping feeds errors back. 420 dimensions as cause: suspected.\n\n8. DSRL v2. Only change: one 14-number vector repeated over 30 steps (the DSRL paper's format for π0). Random noise in it, before learning: 0% success, 8% stages (v1 format 57%, 82%); zero noise 55%. Noise length: standard draw ≈ √420 ≈ 20.5; zero 0; temperature 0.3 ≈ 6. Repeated numbers are still standard normal; 30 identical rows never occur in independent draws. Tests: 0% success in all 6; stages 26% → 55%, below the policy alone (70–83%, 45–60% success); critic ~5× high (0.4 vs 0.08 earned). Pre-set rule (critic within 3×, last round ≥52.5%) failed: DSRL stops. Untested: why shrinking is tolerated but correlating is not; why it works for π0. Next: advantage-weighted imitation (1st-place method: regress toward data actions weighted by advantage; never searches a critic): not built, nothing measured.\n\nNOT MEASURED. Success past 12M samples (24M ~$35, over the $25 per-job cap); temperature 0.3 on new scenes; plain regression to one chunk and uniform flow time at 1M samples (~$5); whether RL can improve this policy; exact training noise (~$2.5 per rerun); run-time settings beyond E(b); DSRL beyond LiftTray. All in simulation.",
+ "figures": {
+  "scoreboard": "Each lever's paired change in success with its 95% interval (training changes vs E(a), weight averaging vs its own last weights, run-time settings vs E(b)) against the ±6.6-point grey band that scoring noise alone can produce, with retrain-only rows as hollow circles.",
+  "length_curve": "Success of every finished checkpoint against training samples on a log scale, with the line fitted to the five points up to 6M samples and extended to 12M before that run (said 50%, got 53.4%), plus the same for the seven tasks other than CubeHandover.",
+  "selection": "Success of the fifteen checkpoints against held-out flow-matching loss (orders 29 of 104 pairs as success does) and against held-out hand-position error at the 8th generated action (orders 89 of 104).",
+  "heldout_12M": "Held-out flow-matching loss (lowest 0.304 at 2.25M samples, ending at 0.719) and held-out position error (falling to about 38.3 mm, flat from about 9M samples) over training for E(b) and the 12M run.",
+  "testtime": "Change in E(b)'s success for each of seven run-time settings against its defaults, with the range predicted before each; only noise temperature 0.3 excludes zero (+7.5, p = 0.053).",
+  "dsrl_critic": "DSRL v1's critic prediction climbing to 57.5 and ending at 45.6 on a log scale, against the 0.36 actually earned and the 3.33 maximum, over 3,000 LiftTray training attempts.",
+  "dsrl_v1v2": "LiftTray stage progress in DSRL v1's and v2's test rounds, with each run's random-noise warm-up (v1 82%, v2 8% of stages) and the imitation policy alone (70–83% of stages)."
+ },
+ "subskills": [
+  {
+   "id": "rl_vs_sl",
+   "name": "RL or imitation",
+   "about": "Only the two DSRL runs learned from reward; the 15 checkpoints were supervised imitation and the 7 run-time settings learned nothing.",
+   "level4": "Given any experiment, names its training signal and supervised analogue unprompted, says what makes DSRL RL and what it cannot do, and names the feedback loops RL has that behaviour cloning lacks."
+  },
+  {
+   "id": "length",
+   "name": "Training length",
+   "about": "About +8 points of success per doubling of training samples, 24.4% at 1M samples to 53.4% at 12M, predicted in advance despite a rising held-out loss.",
+   "level4": "Predicts from the fitted line with honest uncertainty (scoring vs training noise, one task's share, 4 runs behind 6 points) and explains why 30.9 passes did not hurt as overfitting would."
+  },
+  {
+   "id": "decay",
+   "name": "Learning-rate schedule",
+   "about": "A checkpoint is finished only once its learning rate has decayed; the same 1M samples left at 78% of peak scored 7.5 points less (perhaps ~5).",
+   "level4": "Spots unfinished-decay confounds in any comparison, designs cooldown branches or stoppable schedules, and relates decay to EMA and to the lr/batch noise cloud."
+  },
+  {
+   "id": "selection",
+   "name": "Choosing checkpoints",
+   "about": "Held-out flow-matching loss ordered checkpoints worse than chance; the position error of a fully generated chunk tracked success, but only coarsely.",
+   "level4": "Picks a yardstick that scores the executed output, knows its resolution (1.4 mm jitter; 0.1 mm vs 5.6 points), and explains when an averaged loss and the decision metric part ways."
+  },
+  {
+   "id": "noise",
+   "name": "Noise floor",
+   "about": "Scoring noise (about ±6.6 points on a paired change over 320 scenes) and retraining noise (19.4–24.4% for one recipe) bound what one run can show.",
+   "level4": "Sizes the noise before reading a difference, accounts for many tries, best-of-n and validation-set reuse, and writes the adoption bar and the new-scene check before the run."
+  },
+  {
+   "id": "optimiser",
+   "name": "Optimiser settings",
+   "about": "No optimiser change beat the 1M-sample recipe: peak lr 3e-5 cost 10 points, 3e-4 tied, EMA and weight decay showed no measurable change.",
+   "level4": "Explains each result by mechanism (budget-limited small steps, EMA equal to decay at the floor, a weak weight-decay dose) and says which results would or would not transfer to a new model."
+  },
+  {
+   "id": "runtime",
+   "name": "Run-time sampling",
+   "about": "On fixed weights, noise temperature 0.3 gave +7.5 (unconfirmed); speed, replanning, flow steps and gripper threshold changed nothing measurable.",
+   "level4": "Reads run-time results with the right caveats (best of 7, one checkpoint, per-task trade-offs), links temperature to the truncation trick, and tells stuck time-outs from slow ones by the data."
+  },
+  {
+   "id": "dsrl",
+   "name": "DSRL",
+   "about": "DSRL v1's actor exploited a critic that ended ~125× too optimistic; v2's repeated 14-number noise broke the frozen policy before any learning.",
+   "level4": "Explains overestimation through the optimiser's curse and bootstrapping, separates marginal from joint input statistics, spots confounds between v1 and v2, and says what advantage-weighted imitation fixes and risks."
+  }
+ ],
+ "questions": [
+  {
+   "id": "D1",
+   "subskill": "noise",
+   "difficulty": 3,
+   "kind": "apply",
+   "question": "A new recipe trained on 1M samples (2.6 passes over the data) scores 28.8% against 24.4% for E(a), the 1M-sample baseline, on the same 320 test scenes, with one training run each. Would you adopt it? What exactly would you need to see first?",
+   "key": "Not yet. +4.4 is inside the ±6.6-point scoring noise on a paired change over 320 scenes, and retraining E(a)'s recipe unchanged spread 19.4–24.4% (vs its 21.8% mean the gap is +7.0, but the new recipe's single run may be lucky too). Precedent: E(c) went +3.1, then −1.2 on a rerun. Need: a second run judged against a bar set in advance (e.g. two-run mean +4.5 over the three-run mean), then a gain that repeats on new scenes. Wrong answer: 'adopt, it is 18% better'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "D2",
+   "subskill": "decay",
+   "difficulty": 3,
+   "kind": "apply",
+   "question": "You want an extra point on the length curve cheaply. The 12M run (12M samples, 30.9 passes, cosine set for 12M) saved a checkpoint at 8M samples, with its learning rate still at 27% of peak. Can you score that checkpoint as it is and plot it at 8M? If not, what do you do instead, and where does the point land?",
+   "key": "Not as it is: expect it below the line, because an unfinished decay cost 7.5 points (perhaps ~5) at 1M samples. That cost was measured at 78% of peak; the cost at 27% is not measured (likely smaller, still a confound). Instead branch a short cooldown from it (learning rate to the floor over ~20% more samples), which gives a finished model at roughly 9.6M samples, not 8M. Wrong answer: plotting the raw checkpoint at 8M, or calling 27% of peak 'close enough'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "D3",
+   "subskill": "selection",
+   "difficulty": 3,
+   "kind": "predict",
+   "question": "Train a plain regression model that outputs one 30-action chunk directly with a squared-error loss: no noise, no flow. Would its held-out mean squared error track task success across checkpoints better than the flow-matching loss did (29 of 104 pairs ordered as success does)? What could still mislead you?",
+   "key": "A reasoned answer either way can be correct. For: its held-out MSE scores a generated chunk directly, as position error does (89 of 104 pairs), not a denoising direction averaged over random noise levels (29 of 104). Caveats: it averages all 30 actions x 14 numbers while only 8 are played; and a regression to the mean of several demonstrated modes can give an average chunk that belongs to no mode and fails, so a lower MSE is not automatically a better policy. Not measured: plain regression is an open ~$5 experiment. Wrong answer: 'yes, so we can drop the simulator'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "D4",
+   "subskill": "dsrl",
+   "difficulty": 3,
+   "kind": "explain",
+   "question": "The next RL candidate is advantage-weighted imitation: regress toward the actions already in the data, each weighted by how much better than expected it did. Why should its critic not be exploited the way DSRL v1's was (45.6 predicted vs 0.36 earned)? What can fail instead?",
+   "key": "No actor searches the critic for its maximum: it only reweights actions already in the data and takes no argmax over the critic, so v1's mechanism (an optimiser's curse on the critic's upward errors) is absent. The critic itself can still be biased; design choices not yet made, such as clipping the weights or advantages from observed returns (e.g. GAE, which bootstraps less), limit how much that matters. Risks: weights near uniform collapse it toward plain BC; weights pile onto a few frames; it cannot find actions absent from the data. Not built or measured. Wrong answer: 'nothing can fail'.",
+   "figure": "dsrl_critic",
+   "transfer": true
+  },
+  {
+   "id": "rl_vs_sl-1",
+   "subskill": "rl_vs_sl",
+   "difficulty": 1,
+   "kind": "flaw",
+   "question": "A colleague writes: 'The 12M run is our RL result: it interacted with the simulator for 12M samples and lifted success from 24.4% to 53.4%.' Correct the sentence. What were the 12M samples, where did the simulator enter, and which experiments in the study actually learned from reward?",
+   "key": "The 12M samples are draws, with replacement, from a fixed dataset of 388,443 human-demo frames (30.9 passes): behaviour cloning, supervised generative regression with no reward. The simulator only scored checkpoints on the 320 scenes; it never updated weights. Only the two DSRL runs on LiftTray learned from the simulator's reward, through a critic. Wrong answer: treating evaluation in a simulator, or the word 'samples', as RL interaction.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "rl_vs_sl-2",
+   "subskill": "rl_vs_sl",
+   "difficulty": 2,
+   "kind": "explain",
+   "question": "DSRL never changes the imitation policy's weights: a small actor only chooses its 420 input-noise numbers. A friend says: 'So it is just a fancy decoding setting, like noise temperature 0.3, not RL.' What makes DSRL RL and temperature not? What can DSRL never do that changing the policy's weights could?",
+   "key": "DSRL's actor is trained from the simulator's reward for its own chosen noise, state by state, through a learned critic (SAC): learning from reward on its own behaviour. Temperature is one hand-set number, the same in every state, one of 7 settings scored on fixed scenes; nothing is learned. Limit: DSRL can only select among chunks the frozen policy can already produce; it cannot teach new motions. Wrong answers: 'not RL because the weights are frozen' or 'RL because it runs in a simulator'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "rl_vs_sl-3",
+   "subskill": "rl_vs_sl",
+   "difficulty": 3,
+   "kind": "connect",
+   "question": "In behaviour cloning, the model's errors never change its training data or its targets. Name the two feedback loops DSRL v1 had that behaviour cloning lacks, and show where each appears in v1's numbers: critic prediction 45.6 at the end, 0.36 earned per stored transition, maximum 3.33, success 57% in the random-noise warm-up and ~9% once the actor chose the noise.",
+   "key": "(1) The actor picks the noise the critic rates highest, so it steers toward the critic's upward errors (optimiser's curse, like reward-model over-optimisation), and its choices become the transitions the critic trains on. (2) The critic's targets are built from its own predictions (bootstrapping), so errors feed back, like self-training on pseudo-labels. Evidence: prediction ~125× the 0.36 earned and far above the 3.33 maximum; success fell from 57% to ~9% once the actor chose. Wrong answer: naming only 'distribution shift'.",
+   "figure": "dsrl_critic",
+   "transfer": true
+  },
+  {
+   "id": "rl_vs_sl-4",
+   "subskill": "rl_vs_sl",
+   "difficulty": 4,
+   "kind": "connect",
+   "question": "You pick, from the 15 imitation checkpoints, the one with the best success on the 320 scenes, then its best run-time setting the same way. Someone calls this 'RL by selection: we optimised success with the simulator's reward.' Is that fair? What does it share with RL, what does it lack, and what bias does it bring?",
+   "key": "Partly fair: it is black-box selection on a reward-like score, an outer-loop search like a hyperparameter sweep. It lacks what makes RL: no update from rewards for the policy's own actions in states, no credit assignment. Bias: the maximum of noisy scores is biased upward (optimiser's curse): ±6.6 points of scoring noise on a paired change; best of 7 settings gives a false gain ~16% of the time; the 320 scenes become a validation set, so new scenes are needed. Wrong answer: a flat yes or no that ignores the selection bias.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "length-1",
+   "subskill": "length",
+   "difficulty": 2,
+   "kind": "predict",
+   "question": "The slope through all six finished checkpoints is 8.0 points of success per doubling of training samples [6.3, 9.6], and the 12M run (30.9 passes) scored 53.4%. Predict success for a 24M-sample run. Give at least two reasons it could land well below your number.",
+   "key": "About 60–62% (the study's line says ~60%). Reasons: the interval covers scoring noise only; the six points come from four training runs; about half the last doubling was one task (CubeHandover 17 → 30 of 40), and without it the slope is 6.3; curves can bend or saturate; one 24M run carries ±6.6 points of scoring noise on a paired change and ~2.5 points of training noise. Not measured: the run (~$35) is over the $25 per-job cap. Wrong answer: quoting 60% as a confident or measured result.",
+   "figure": "length_curve",
+   "transfer": true
+  },
+  {
+   "id": "length-2",
+   "subskill": "length",
+   "difficulty": 2,
+   "kind": "flaw",
+   "question": "In the 12M run the held-out flow-matching loss was lowest (0.304) at 2.25M samples and ended at 0.719 at 12M (30.9 passes). A supervised reviewer says: 'Textbook overfitting: early-stop near 2.25M samples.' Using the study's numbers (finished checkpoints: 35.3% at 2.4M samples, 53.4% at 12M), roughly what would early stopping have cost, and why does early stopping on this loss fail here?",
+   "key": "Roughly 18 points: the finished checkpoint nearest 2.25M samples is the 2.4M cooldown at 35.3%, vs 53.4% at 12M. The loss orders only 29 of 104 checkpoint pairs as success does, while position error kept falling (44.4 → 38.3 mm). Also the raw 2.25M checkpoint is mid-cosine, learning rate near peak, so not a finished model. Wrong answer: agreeing that a rising validation loss means the policy got worse.",
+   "figure": "heldout_12M",
+   "transfer": true
+  },
+  {
+   "id": "length-3",
+   "subskill": "length",
+   "difficulty": 3,
+   "kind": "flaw",
+   "question": "A teammate reports: 'Success scales at 8.0 points per doubling, 95% interval [6.3, 9.6], so the slope is pinned to about ±1.7.' List what this interval leaves out, and say in which direction using E(a) (24.4%, best of three runs whose mean is 21.8%) as the 1M-sample point biases the slope.",
+   "key": "It resamples scenes only, so it covers scoring noise, not training noise (reruns spread 19.4–24.4%, SD 2.5); the six points come from four runs, with 2.4M and 4.8M branched from E(b), so not independent; all share the same 320 scenes; CubeHandover carries part (slope 6.3 without it). A high 1M point flattens the slope: with the three-run mean the line predicted 51.5% at 12M instead of 50.0%, i.e. steeper. Wrong answer: 'a 95% interval is a 95% interval'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "length-4",
+   "subskill": "length",
+   "difficulty": 4,
+   "kind": "explain",
+   "question": "From E(a) to the 12M run, held-out hand-position error improved only 14% (44.4 → 38.3 mm) while success rose 2.2× (24.4% → 53.4%). Propose a model in which both are true, then name an observation that would contradict it.",
+   "key": "Threshold on precision: a scene succeeds only if errors stay under a tolerance (pilot failures were mostly grasps missed by 1–3 cm), so when many scenes sit near the threshold a small shift in error moves many past it, as a smooth gain looks sudden under a pass/fail metric (Schaeffer et al. 2023). Untested. The study already hints at one: at 1.3x speed 165 of 177 failures still time out and scenes gained equal scenes lost, so failures look stuck, not near-misses; credit it. Contradicting evidence: the remaining failures are not near-misses (e.g. stuck far from the goal), or a graded measure such as stage progress jumps as much as success. Wrong answer: 'so position error is the wrong metric'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "decay-1",
+   "subskill": "decay",
+   "difficulty": 1,
+   "kind": "apply",
+   "question": "The pilot at 1M samples (2.6 passes; learning rate still 78% of peak) scored 16.9%. The baseline recipe, decay finished, was trained three times: 24.4% (E(a)), 21.6% and 19.4%. Compute the cost of the unfinished decay against each run and against their mean. Which number would you report, and why is −7.5 biased?",
+   "key": "−7.5, −4.7, −2.5; against the 21.8% mean, −4.9, i.e. ~5. Report ~5 with its spread: −7.5 uses E(a), the best of three, so selecting the highest baseline inflates it (regression to the mean); the pilot is a single run too. Direction is supported by position error (44.4 mm decayed vs 46.5 mm pilot). Wrong answer: '−7.5 is exact because it is paired and p = 0.013' (pairing removes scene difficulty, not training noise).",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "decay-2",
+   "subskill": "decay",
+   "difficulty": 2,
+   "kind": "apply",
+   "question": "Your next run targets 24M samples, but the budget may force a stop at an unknown point. With the usual cosine set for the full run, what goes wrong if you stop early? How would you design the schedule so any stopping point yields a finished model, and what does the evidence say about the cost of changing the schedule's shape?",
+   "key": "Stopping mid-cosine leaves an unfinished decay (78% of peak cost 7.5 points, perhaps ~5, at 1M samples). Fix: warmup-stable-decay (constant learning rate, then a short decay branch from any saved checkpoint), or keep the cosine and branch cooldowns over ~20% more samples (E(b)'s 2M checkpoint + 0.4M cooldown scored 35.3%, near the pilot's naturally decayed 33.1% at 3M). Shapes ending near zero land close together in the literature; untested here. A weight average (EMA) is a plausible stand-in for decay, untested here. Wrong answer: 'just score the raw mid-cosine checkpoint'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "decay-3",
+   "subskill": "decay",
+   "difficulty": 3,
+   "kind": "connect",
+   "question": "EMA 0.999 changed nothing on a finished 1M-sample run (−1.6 [−6.9, +3.8] against its own last weights). Predict whether the same EMA would help the pilot's 1M-sample checkpoint, taken with the learning rate still at 78% of peak, and explain using what the study learned about decay.",
+   "key": "Plausibly yes, partly: averaging the iterates that wander in the high-learning-rate noise cloud approximates the skipped decay (both shrink the cloud). On the finished run it did nothing because the last ~1,000 of 15,625 steps ran under 4% of peak, so the weights barely moved and the average equalled the last weights. Caveat: a ~1,000-step window may average too little to recover 5–7.5 points. Not measured. Wrong answer: 'EMA did not help, so it will not help here'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "decay-4",
+   "subskill": "decay",
+   "difficulty": 4,
+   "kind": "flaw",
+   "question": "A reviewer objects: the pilot (schedule set for 3M samples) and E(a) (set for 1M) differ over the whole run, not just at the end; the pilot spent more steps at a high learning rate. So the −7.5 could be 'damage from too much high-rate training', not 'an unfinished decay'. What evidence in the study favours the decay reading, and what remains unresolved?",
+   "key": "Favouring decay: a cooldown cashes in high-rate progress: E(b)'s 2M checkpoint (77% of peak) plus a 0.4M-sample cooldown scored 35.3%, against the pilot's naturally decayed 33.1% at 3M, so high-rate training is not lost, just not settled ('river valley'). Neutral: E(b) at 1M (94% of peak) has the pilot's worse position error (46.3 and 46.5 mm vs 44.4 decayed), which fits both readings. Unresolved: single runs with ~2.5 points of training noise; a cooldown from the pilot's 1M checkpoint, never run, would separate them. Wrong answer: accepting the objection unchallenged.",
+   "figure": "length_curve",
+   "transfer": true
+  },
+  {
+   "id": "selection-1",
+   "subskill": "selection",
+   "difficulty": 2,
+   "kind": "apply",
+   "question": "A 16th checkpoint arrives with held-out flow-matching loss 0.30 (like the baseline recipe's 1M-sample runs, 0.297–0.302) and held-out position error 40.0 mm (E(b), at 44.7% success, ends at 40.09 mm). Which number do you trust to place its success, roughly where, and how far can you trust it?",
+   "key": "Trust position error: it orders 89 of 104 pairs as success does (the loss 29). 40.0 mm sits with E(b) and the 4.8M checkpoint (39.1%), so roughly 39–45%, well above the 1M-sample runs. But position error cannot rank close checkpoints: E(b) and 4.8M are 0.1 mm and 5.6 points apart, and one run's readings move up to 1.4 mm. The simulator must settle it. Wrong answer: 'the loss looks like a 1M-sample run, so about 22%'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "selection-2",
+   "subskill": "selection",
+   "difficulty": 1,
+   "kind": "connect",
+   "question": "In classification, validation cross-entropy can rise while validation accuracy keeps improving. Map that story onto this policy: what plays 'accuracy', what plays the 'confidently wrong held-out example', and why does the flow-matching loss behave like cross-entropy rather than like accuracy?",
+   "key": "Accuracy: the one chunk the policy actually generates after all 10 flow steps (position error, success). Confidently wrong example: held-out frames where the demonstrator did something different from what the model has committed to. The flow-matching loss is a squared error on the denoising direction, averaged over random noise levels and taken against that one demonstrator's action, so firm commitment is penalised there, as overconfidence is in cross-entropy. The commitment mechanism is a guess, untested. Wrong answer: 'the loss rose because the model got worse'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "selection-3",
+   "subskill": "selection",
+   "difficulty": 3,
+   "kind": "flaw",
+   "question": "The 12M run logged held-out position error every 0.25M samples. From 9M to 12M samples the readings sit between 38.2 and 38.5 mm, and the lowest is not the last. A teammate proposes deploying the checkpoint with the lowest reading. Give two independent reasons this is a poor pick.",
+   "key": "(1) The readings are noise at this scale: a 0.3 mm range is far inside one run's reading-to-reading movement (up to 1.4 mm), and 0.1 mm separated checkpoints 5.6 points apart; the minimum of noisy readings selects noise (optimiser's curse). (2) Any checkpoint before the end is not fully decayed (learning rate roughly 17% down to 2.5% of peak over 9M–12M); the cost was measured only at 78% of peak (7.5 points, perhaps ~5), so at these rates it is unmeasured and likely small, but the end or a cooldown branch is the finished pick. Close checkpoints can be ranked only in the simulator. Wrong answer: 'position error tracks success, so take the minimum'.",
+   "figure": "heldout_12M",
+   "transfer": true
+  },
+  {
+   "id": "selection-4",
+   "subskill": "selection",
+   "difficulty": 3,
+   "kind": "connect",
+   "question": "At 1M samples, peak learning rate 3e-4 had the best held-out loss (0.290, vs 0.297–0.302 for the baseline recipe's runs) and the best position error (by 0.2 mm), yet scored 21.6%, the baseline recipe's three-run mean. Does this contradict 'position error tracks success'? What does it tell you about each yardstick's resolution?",
+   "key": "No contradiction. Position error tracks success across large gaps (63 of 64 pairs more than 7 points apart); 0.2 mm is far inside the up-to-1.4 mm a run's consecutive readings move, and the 1M-sample runs differ by less than scoring noise (±6.6). The loss lead may be real for the loss but the loss does not track success anyway. Use position error only to separate short from long training. Wrong answer: 'position error failed here, so neither number is useful'.",
+   "figure": "selection",
+   "transfer": true
+  },
+  {
+   "id": "noise-1",
+   "subskill": "noise",
+   "difficulty": 2,
+   "kind": "apply",
+   "question": "You want to test a change you expect to add about +2 points of success. A colleague says: 'Fix the random seed in both runs so only the change differs; then one run each is enough.' Using the study's same-seed rerun, explain why not, and say what one run per arm can resolve.",
+   "key": "E(a)'s same-seed rerun drifted apart within 0.25M samples (the GPU's arithmetic order) and landed 2.8 points lower [−8.1, +2.5], comparable to a new seed (−5.0). Fixing the seed does not remove training noise (SD ~2.5 points), and scoring noise remains (±6.6 on a paired change over 320 scenes). One run per arm resolves only effects of ~7 points or more; +2 needs many runs and more scenes. Wrong answer: 'the same seed makes it a controlled experiment'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "noise-2",
+   "subskill": "noise",
+   "difficulty": 2,
+   "kind": "apply",
+   "question": "Each 95% interval has a 2.5% chance of showing a false gain. The study tried 7 run-time settings on one checkpoint. Your team plans 20 more settings on the same checkpoint and the same 320 scenes. Roughly how likely is at least one false gain by luck alone, and what would you commit to before running them?",
+   "key": "1 − 0.975^20 is about 40% (either direction, 1 − 0.95^20, about 64%); approximate, since all share one baseline scoring and are correlated. Commit in advance: predictions, an adoption bar, and confirmation of any winner on new scenes alone (as for temperature 0.3: one-sided 90% interval above zero, about +4.5 or more), or a multiplicity correction. The 320 scenes are a validation set. Wrong answer: '5%', or 'adopt whatever has p < 0.05'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "noise-3",
+   "subskill": "noise",
+   "difficulty": 3,
+   "kind": "flaw",
+   "question": "A recipe change leaves overall success flat across 320 scenes but gains +15 points on one task, measured on that task's 40 scenes. A teammate wants to adopt the change for that task alone. What is wrong with the inference?",
+   "key": "With 40 scenes per task only differences of about 20 points count; DSRL's frozen policy, re-scored on the same 40 LiftTray scenes with nothing changed, moved 7.5–15 points. Picking the best of 8 tasks after the fact adds multiple-comparison bias, and flat overall success means other tasks fell. Temperature 0.3 showed how per-task effects split (+15 to +25 on five tasks, −25 on CubeHandover). Needs a per-task hypothesis stated in advance and new scenes. Wrong answer: '+15 is a big effect'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "noise-4",
+   "subskill": "noise",
+   "difficulty": 4,
+   "kind": "connect",
+   "question": "On the same 320 scenes used for every choice, the 12M run beat E(b) by +8.8 [+1.2, +15.9], p = 0.027, and noise temperature 0.3 beat E(b)'s defaults by +7.5 [+0.6, +14.7], p = 0.053. Should both be treated as unconfirmed for the same reason? Argue both sides.",
+   "key": "Not the same reason: temperature 0.3 is the best of 7 settings tried, so selection inflates it (~16% chance of one false gain); the 12M run was one pre-planned run whose result was predicted in advance (line 50.0–51.5%, got 53.4%), so far less exposed. But: the recipe was still chosen on these scenes, the interval omits training noise (SD ~2.5), and about half the gain is one task (CubeHandover 17 → 30 of 40). The length trend (+29.1 vs E(a)) is robust; the exact +8.8 less so. Wrong answer: 'both p < 0.06, equally solid'.",
+   "figure": "scoreboard",
+   "transfer": true
+  },
+  {
+   "id": "optimiser-1",
+   "subskill": "optimiser",
+   "difficulty": 1,
+   "kind": "explain",
+   "question": "At a fixed budget of 1M samples (15,625 steps), peak learning rate 3e-5 scored 14.4% (−10.0 against E(a)) while 3e-4 scored 21.6%, level with the baseline recipe's three-run mean. Why does going down hurt and going up not, given that the cosine ends at 2.5% of peak?",
+   "key": "At a fixed step budget a 3.3× smaller step travels less far: under-trained, below all three baseline runs. A larger step makes more progress but wanders in a larger noise cloud; the cosine decay to 2.5% of peak shrinks the cloud at the end, so the extra noise costs nothing measurable. Result: a plateau from 1e-4 to 3e-4 with a cliff below, like any step-size sweep; 3e-4 trained stably. Wrong answer: 'the higher learning rate overfits more'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "optimiser-2",
+   "subskill": "optimiser",
+   "difficulty": 2,
+   "kind": "predict",
+   "question": "EMA 0.999 matched the last weights on a finished 1M-sample run (−1.6 [−6.9, +3.8]). Predict the effect of EMA 0.999 on the finished 12M-sample run (batch 64), and of EMA 0.9999 on the same run. When would you expect EMA to matter, as it often does in image diffusion training?",
+   "key": "0.999 averages ~1,000 steps; at the end of a 12M run (187,500 steps) those are in the cosine's tail near the 2.5% floor, so again about the last weights: no change expected. 0.9999 averages ~10,000 steps, still mostly at low learning rate: a small effect at most. EMA matters when the learning rate stays high at the end (constant or unfinished schedules), where it stands in for decay. All untested here. Wrong answer: 'EMA always helps diffusion models'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "optimiser-3",
+   "subskill": "optimiser",
+   "difficulty": 3,
+   "kind": "flaw",
+   "question": "Weight decay 0.5 (default 0) on a 1M-sample run scored −3.8 [−9.4, +1.9] against E(a). A teammate concludes: 'Regularising the weights does not help, so the rising held-out loss in long runs is not overfitting we can fix.' Find at least two flaws.",
+   "key": "(1) Weak dose: AdamW's decay scales with the learning rate, and under the cosine the summed decay was only 0.4 of its time constant. (2) Wrong regime: at 1M samples (2.6 passes) the held-out loss has not started rising (lowest near 2.25M in the 12M run); memorising sets in later, and stronger decay later is untested. (3) −3.8 is inside the recipe's spread and scoring noise: no effect resolved either way. (4) The rising loss does not track success anyway. Wrong answer: accepting the conclusion.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "optimiser-4",
+   "subskill": "optimiser",
+   "difficulty": 4,
+   "kind": "apply",
+   "question": "Your next project fine-tunes a ~3B-parameter, robot-pretrained model at batch 64. This study found peak learning rate 1e-4 beat 3e-5 by 10 points at 1M samples. Do you carry 1e-4 over? What did the study not separate, and how would you choose?",
+   "key": "No. The study's 99M expert trains from scratch, while 3e-5 (the π0 family's value, already rescaled to batch 64) was tuned for fine-tuning ~3B pretrained models. The study did not test which difference, size or pretraining, explains its result, and a high rate can wreck pretrained features. Choose with a short sweep in the new setting, finishing each schedule's decay, expecting a plateau with a cliff on one side. Wrong answer: 'use 1e-4, it won by 10 points'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "runtime-1",
+   "subskill": "runtime",
+   "difficulty": 1,
+   "kind": "explain",
+   "question": "164 of E(b)'s 177 failures end by running out of time. With actions played 1.3× faster, successes took 89 steps instead of 112, yet success stayed at 44.7%: 68 scenes gained, 68 lost, and 165 of 177 failures still timed out. What are the time-outs, and what result would have pointed the other way?",
+   "key": "Mostly stuck, not slow successes. Had they been slow, speeding up would have turned many time-outs into successes with few losses: a clearly positive change and fewer time-outs. Instead gains and losses cancelled (+0.0 [−7.2, +6.9]) and time-outs did not fall. So the fix lies in the policy, not in faster execution or longer limits. Wrong answer: 'more time or speed would fix most failures'.",
+   "figure": null,
+   "transfer": false
+  },
+  {
+   "id": "runtime-2",
+   "subskill": "runtime",
+   "difficulty": 2,
+   "kind": "predict",
+   "question": "Noise temperature 0.3 (scaling the flow's starting noise toward its centre) gave E(b) +7.5 points overall: +15 to +25 on five tasks, −25 on CubeHandover, and stage progress only +1.2. Using the GAN truncation trick, explain the trade, and predict what temperature 0.1 would do overall and on CubeHandover.",
+   "key": "Truncation trades variety for typical, higher-quality samples: more chunks near the mode, so scenes a typical chunk solves finish more often, but failing scenes get no further (stage progress +1.2). Why CubeHandover lost 25 is untested (one guess: it needs varied retries); a per-task change on 40 scenes needs ~20 points to clear noise, so the +15s do not. At 0.1: plausibly more of both effects; zero noise still worked on LiftTray (55%). Untested. Wrong answer: 'lower is always better'.",
+   "figure": "testtime",
+   "transfer": true
+  },
+  {
+   "id": "runtime-3",
+   "subskill": "runtime",
+   "difficulty": 3,
+   "kind": "flaw",
+   "question": "A teammate writes: 'Flow steps don't matter: 5 steps gave +1.2 [−5.6, +8.1] and 20 steps gave −4.1 [−10.9, +2.8] on E(b). Let's use 5 steps everywhere and halve inference cost.' What does the evidence support, and what is over-claimed?",
+   "key": "Supported: no change beyond roughly ±7 points on E(b), so 5 steps is a defensible cost choice if a few points of risk are acceptable. Over-claimed: 'don't matter'. No measurable effect is not no effect (intervals ~±7); tested on one checkpoint only, the 12M run untested; one of 7 settings, sharing one baseline scoring. Wrong answers: 'proven no effect', or 'the −4.1 shows more steps hurt'.",
+   "figure": "testtime",
+   "transfer": true
+  },
+  {
+   "id": "runtime-4",
+   "subskill": "runtime",
+   "difficulty": 4,
+   "kind": "apply",
+   "question": "The planned re-score runs the 12M run at temperature 0.3 and at 1.0 on 320 new scenes. Result: +3.0 points, one-sided 90% lower bound −1.0. Pooling with the original 320 scenes would push the bound above zero. Do you adopt 0.3? Is pooling a valid test?",
+   "key": "Do not adopt: the rule set in advance needs the one-sided 90% interval above zero on new scenes alone (about +4.5 or more); +3.0 is reported as unresolved, with the pooled number only as the best estimate. Pooling is not a test: the old scenes are where 0.3 was picked as best of 7 (+7.5, p = 0.053), so they carry selection bias, and a smaller second estimate is the expected regression to the mean. The checkpoint also changed (E(b) → 12M). Wrong answer: 'pool to get significance'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "dsrl-1",
+   "subskill": "dsrl",
+   "difficulty": 1,
+   "kind": "explain",
+   "question": "DSRL v1's critic ended predicting 45.6, when no attempt can earn more than 3.33 and the stored transitions had earned 0.36 on average. It used the standard guard of taking the minimum of two critics. Why did that guard not stop the runaway?",
+   "key": "The minimum of two critics corrects noise where the two disagree, but the actor searches 420 input dimensions for noise both rate high: regions off the ~72k-point data where they extrapolate alike (optimiser's curse; reward-model over-optimisation, Gao et al. 2022). Bootstrapped targets feed the inflated values back. A prediction above the 3.33 maximum proves the error. A bug was ruled out: each attempt's last transition is stored as terminal. Wrong answer: 'value leaked between attempts'.",
+   "figure": "dsrl_critic",
+   "transfer": true
+  },
+  {
+   "id": "dsrl-2",
+   "subskill": "dsrl",
+   "difficulty": 2,
+   "kind": "predict",
+   "question": "DSRL v2 repeated one 14-number noise vector over all 30 steps, and the frozen policy fell from 57% to 0% success before any learning. Predict what a 'block' format would do: 3 independent 14-number vectors, each repeated over 10 consecutive steps (42 numbers for the actor). How would you check cheaply before running RL?",
+   "key": "Likely still broken or badly degraded: 10 identical rows per block is a joint pattern independent noise essentially never produces, so the input stays outside what the flow was trained on (marginals right, joint wrong). Untested. Cheap check: score the frozen policy with random noise in the new format, as v2's 100-attempt warm-up did (0% success, 8% of stages vs 57%, 82%), with zero noise as a control. Wrong answer: 'fewer repeats, so it is fine'.",
+   "figure": "dsrl_v1v2",
+   "transfer": true
+  },
+  {
+   "id": "dsrl-3",
+   "subskill": "dsrl",
+   "difficulty": 3,
+   "kind": "flaw",
+   "question": "DSRL v2 cut the actor's choice from 420 numbers to 14, and its critic ended only ~5× too high (0.4 predicted vs 0.08 earned) instead of v1's ~125×. A teammate says this confirms that 420 dimensions caused v1's runaway. What is wrong with that inference?",
+   "key": "Confounded: v2's format also broke the frozen policy (0% success, 8% of stages before learning), so returns were tiny and nearly flat, leaving little for the actor to exploit; ratios of small numbers are noisy too. v2 still overestimated ~5×. One task, one run each. The dimension hypothesis stays a suspicion; testing it needs a low-dimensional choice that keeps the policy's input in distribution. Wrong answer: 'yes, v2 confirmed it'.",
+   "figure": null,
+   "transfer": true
+  },
+  {
+   "id": "dsrl-4",
+   "subskill": "dsrl",
+   "difficulty": 4,
+   "kind": "flaw",
+   "question": "Suppose that before v2 you checked the repeated noise: every number is standard normal, and its 420-number length averages about √420 ≈ 20.5, like training noise. Zero noise (length 0) and temperature 0.3 (length about 6) both worked. Why does this check miss the break, and what check would have caught it?",
+   "key": "It checked marginals and scale, which match (expected squared length 30 × 14 = 420), not the joint: 30 identical rows lie in a 14-dimensional subspace that independent draws essentially never visit. Zero and shrunk noise are off in length but sit near the centre the flow was trained through (a plausible, untested reason). Catch it by behaviour: score the frozen policy on random noise in the new format before RL (v2's warm-up: 0% vs 57%), or test correlation across steps. Wrong answer: 'the scale was wrong'.",
+   "figure": null,
+   "transfer": true
+  }
+ ],
+ "captions": {
+  "scoreboard": "Each change's effect on success, with its 95% interval.",
+  "length_curve": "Success of each finished checkpoint against training samples (log scale), with the line fitted before the 12M run.",
+  "selection": "Success of the fifteen checkpoints against two held-out measures.",
+  "heldout_12M": "Held-out flow-matching loss and held-out position error over training, for E(b) and the 12M run.",
+  "testtime": "Change in E(b)'s success for each of seven run-time settings.",
+  "dsrl_critic": "DSRL v1's critic prediction against the return actually earned, over training (log scale).",
+  "dsrl_v1v2": "LiftTray stage progress in DSRL v1's and v2's test rounds."
+ }
+}

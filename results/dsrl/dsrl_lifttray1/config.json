@@ -1,0 +1,89 @@
+{
+ "cfg": {
+  "task": "LiftTray",
+  "variation": "PositionAndOrientation",
+  "max_steps": 200,
+  "latent": "full",
+  "b_w": 1.5,
+  "success_bonus": 2.3333333333333335,
+  "gamma": 0.99,
+  "hidden": 1024,
+  "layers": 3,
+  "n_critics": 2,
+  "lr_actor": 0.0001,
+  "lr_critic": 0.0003,
+  "lr_alpha": 0.0003,
+  "init_alpha_x_d": 1.0,
+  "target_entropy": 0.0,
+  "tau": 0.005,
+  "batch": 256,
+  "utd": 10.0,
+  "buffer": 200000,
+  "warmup_episodes": 100,
+  "train_episodes": 3000,
+  "train_minutes": 366.0,
+  "eval_every": 500,
+  "eval_seed_start": 200000,
+  "eval_seeds": 40,
+  "round0_arms": "base,zero",
+  "final_arms": "actor,base",
+  "train_seed_start": 2000000,
+  "seed": 0,
+  "log_every": 500,
+  "curve_every": 50
+ },
+ "latent_dim": 420,
+ "obs_dim": 1759,
+ "device": "cuda",
+ "max_batch": 32,
+ "server": {
+  "server": "roborl/vla/dsrl.py",
+  "config": "dsrl",
+  "action_horizon": 30,
+  "action_repr": "cumulative",
+  "cameras": [
+   "head",
+   "left_wrist",
+   "right_wrist"
+  ],
+  "checkpoint": "/mnt/local_storage/roborl_dsrl/ckpt/dsrl_lifttray1",
+  "policy_id": "/mnt/local_storage/roborl_dsrl/ckpt/dsrl_lifttray1",
+  "policy": {
+   "name": "nano_bc1",
+   "samples": 3000000,
+   "step": 46875,
+   "commit": "798a309c3d9c438dd584493134ae93a44d04ec2a-dirty",
+   "vlm": "HuggingFaceTB/SmolVLM2-256M-Video-Instruct",
+   "cameras": [
+    "head",
+    "left_wrist",
+    "right_wrist"
+   ],
+   "action_horizon": 30,
+   "flow_steps": 10
+  },
+  "ignored_request_fields": [
+   "inpaint",
+   "overrides"
+  ],
+  "per_request_overrides": [],
+  "max_candidates": 1,
+  "defaults": {}
+ },
+ "commit": "1fb9715d7b940136c82883ea8c25aef3966d8cc1",
+ "argv": [
+  "<job working dir>/vla/dsrl.py",
+  "--ckpt",
+  "/mnt/local_storage/roborl_dsrl/ckpt/dsrl_lifttray1",
+  "--out",
+  "/mnt/local_storage/roborl_dsrl/out/dsrl_lifttray1",
+  "--device",
+  "cuda",
+  "--port",
+  "8765",
+  "--host",
+  "127.0.0.1",
+  "--train-minutes",
+  "366.0"
+ ]
+}

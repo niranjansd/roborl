@@ -1,0 +1,151 @@
+2026-11-26 22:52:01,549	INFO job_manager.py:568 -- Runtime env is setting up.
+5304
+[2026-11-26T22:53:42Z] [node] ==== node (t+0s)
+[2026-11-26T22:53:42Z] [node] run harness_check3 | ckpt stub | 1 episodes/task | replan 8 | tasks all | workers 3 x 2
+[2026-11-26T22:53:42Z] [node] roborl <job working dir> (commit 6b1fa1d7bbe37d3c1e5990a25524cf74b705518a) | scratch /mnt/local_storage/roborl_eval | dest s3://<bucket>/<prefix>/vla/eval/harness_check3/
+[2026-11-26T22:53:42Z] [node] host <host> | 1 vCPU | Python 3.12.12 at <ray session>/runtime_resources/pip/5767215fe63f38306efe0bedae896eaed1cb0c0e/virtualenv/bin/python
+               total        used        free      shared  buff/cache   available
+Mem:              15           3           3           0           8          11
+Swap:              0           0           0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1    229G  4.7G  212G   3% /mnt/local_storage
+overlay         229G  4.7G  212G   3% /
+Thu Nov 26 22:53:42 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 615.71.09              KMD Version: 615.71.09     CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      Off |   00000000:31:00.0 Off |                    0 |
+| N/A   33C    P8             16W /   72W |       0MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+boto3                              1.29.7
+imageio-ffmpeg                     0.8.1
+matplotlib                         3.11.2
+msgpack                            1.0.7
+numpy                              1.26.4
+scipy                              1.11.4
+torch                              2.9.0
+transformers                       4.57.1
+uv                                 0.13.10
+websockets                         15.0.1
+[2026-11-26T22:53:44Z] [s3-check] ==== s3-check (t+2s)
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check3/status.json -> s3://<bucket>/<prefix>/vla/eval/harness_check3/status.json
+[2026-11-26T22:53:44Z] [apt] ==== apt (t+2s)
+debconf: delaying package configuration, since apt-utils is not installed
+[2026-11-26T22:54:04Z] [apt] git version 2.34.1
+[2026-11-26T22:54:04Z] [clone] ==== clone (t+22s)
+ c8b79598c9fb9021652128020517d1847abe4c95 RoboEval (corl2026-challenge)
+ 375dbb94ef35645f7a02813f6dac44fbd95f0064 RoboEval/thirdparty/mujoco_menagerie (shadow_hand_v1-291-g375dbb9)
+ c23745b5ad24e98f66967ea795a07b2588ed6c79 openpi (c23745b)
+ d1dc83afd89ded4379851257fe5d85632d31d5ec openpi/third_party/aloha (d1dc83a)
+ f78abd68ee283de9f9be3c8f7e2a9ad60246e95c openpi/third_party/libero (f78abd6)
+[2026-11-26T22:54:32Z] [patches] ==== patches (t+50s)
+[2026-11-26T22:54:32Z] [patches] applied: patches/openpi/01-latest-jax-stack.patch
+[2026-11-26T22:54:32Z] [patches] applied: patches/openpi/02-orbax-step-metadata.patch
+[2026-11-26T22:54:32Z] [sim-venv] ==== sim-venv (t+50s)
+[2026-11-26T22:54:32Z] [sim-venv] uv 0.13.10 (x86_64-unknown-linux-gnu)
+Downloading uv (16.4MiB)
+ Downloaded uv
+Installed 1 package in 3ms
+sim env ok: mujoco 3.3.3 numpy 1.26.4
+sim venv EGL renderer: NVIDIA L4/PCIe/SSE2 
+[2026-11-26T22:54:52Z] [checkpoint] ==== checkpoint (t+70s)
+[2026-11-26T22:54:52Z] [checkpoint] stub policy: no checkpoint
+[2026-11-26T22:54:52Z] [server] ==== server (t+70s)
+[2026-11-26T22:54:52Z] [server] server pid 11692; waiting up to 1500 s for ping + probe
+[2026-11-26T22:54:53Z] [server] server up after 1 s
+2026-11-26 22:54:53,146 vla.serve warmup batch 1: 1 ms
+2026-11-26 22:54:53,147 vla.serve warmup batch 2: 0 ms
+2026-11-26 22:54:53,147 vla.serve metadata {"server": "roborl/vla/serve.py", "config": "stub", "action_horizon": 30, "action_repr": "cumulative", "cameras": ["head", "left_wrist", "right_wrist"], "checkpoint": "stub", "policy_id": "stub", "policy": {"name": "stub", "kind": "zero motion, grippers open", "cameras": ["head", "left_wrist", "right_wrist"], "horizon": 30}, "ignored_request_fields": ["inpaint", "overrides"], "per_request_overrides": [], "max_candidates": 1, "defaults": {}}
+2026-11-26 22:54:53,179 websockets.server server listening on 0.0.0.0:8765
+2026-11-26 22:54:53,179 vla.serve serving on 0.0.0.0:8765 (cameras ['head', 'left_wrist', 'right_wrist'], horizon 30, max batch 32)
+2026-11-26 22:54:53,185 websockets.server connection open
+server metadata: {"server": "roborl/vla/serve.py", "config": "stub", "action_horizon": 30, "action_repr": "cumulative", "cameras": ["head", "left_wrist", "right_wrist"], "checkpoint": "stub", "policy_id": "stub", "policy": {"name": "stub", "kind": "zero motion, grippers open", "cameras": ["head", "left_wrist", "right_wrist"], "horizon": 30}, "ignored_request_fields": ["inpaint", "overrides"], "per_request_overrides": [], "max_candidates": 1, "defaults": {}, "probe": {"infer_ms": 0.6394009999723949, "actions_model": [30, 14], "actions_env": [30, 14]}}
+[2026-11-26T22:54:53Z] [rollout] ==== rollout (t+71s)
+2026-11-26 22:54:53,388 8 jobs over 3 workers x 2 env slots
+2026-11-26 22:54:54,073 w1 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-11-26 22:54:54,075 w1 No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+2026-11-26 22:54:54,086 w1 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-11-26 22:54:54,119 w0 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-11-26 22:54:54,121 w0 No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+2026-11-26 22:54:54,129 w2 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-11-26 22:54:54,131 w2 No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+2026-11-26 22:54:54,132 w1 MUJOCO_GL=egl, attempting to import specified OpenGL backend.
+2026-11-26 22:54:54,134 w0 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-11-26 22:54:54,135 w1 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-11-26 22:54:54,145 w2 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-11-26 22:54:54,173 w1 MuJoCo library version is: 3.3.3
+2026-11-26 22:54:54,194 w0 MUJOCO_GL=egl, attempting to import specified OpenGL backend.
+2026-11-26 22:54:54,198 w0 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-11-26 22:54:54,203 w2 MUJOCO_GL=egl, attempting to import specified OpenGL backend.
+2026-11-26 22:54:54,207 w2 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-11-26 22:54:54,224 w0 MuJoCo library version is: 3.3.3
+2026-11-26 22:54:54,230 w2 MuJoCo library version is: 3.3.3
+2026-11-26 22:55:26,298 1/8 episodes, success 0.000, 1.9 eps/min, 12 env steps/s
+2026-11-26 22:55:27,967 2/8 episodes, success 0.000, 3.5 eps/min, 21 env steps/s
+2026-11-26 22:55:32,446 3/8 episodes, success 0.000, 4.7 eps/min, 29 env steps/s
+2026-11-26 22:55:38,451 4/8 episodes, success 0.000, 5.4 eps/min, 29 env steps/s
+2026-11-26 22:55:39,509 5/8 episodes, success 0.000, 6.6 eps/min, 37 env steps/s
+2026-11-26 22:55:40,160 6/8 episodes, success 0.000, 7.8 eps/min, 45 env steps/s
+2026-11-26 22:55:42,128 7/8 episodes, success 0.000, 8.7 eps/min, 48 env steps/s
+2026-11-26 22:55:51,752 8/8 episodes, success 0.000, 8.3 eps/min, 54 env steps/s
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+LiftPot                     1  0.000  0.000  10.00  0.000  1.00  0.87  1.00
+LiftTray                    1  0.000  0.000  10.00  0.000  1.00  0.91  1.00
+StackTwoBlocks              1  0.000  0.000  20.00  0.000  1.00  0.80  1.00
+StackSingleBookShelf        1  0.000  0.000  40.00  0.000  1.00  0.81  1.00
+CubeHandover                1  0.000  0.000  20.00  0.000  1.00  0.82  1.00
+PackBox                     1  0.000  0.000  20.00  0.000  0.85  0.85  1.00
+PickSingleBookFromTable     1  0.000  0.000  15.00  0.000  1.00  0.84  1.00
+RotateValve                 1  0.000  0.000  20.00  0.000  1.00  0.85  1.00
+OVERALL                        0.000  0.000         0.000  0.98  0.84  1.00
+[2026-11-26T22:55:52Z] [rollout] rollout.py exit 0 (0 complete, 2 cut short, 124 hit ROLLOUT_MAX_MIN=20)
+[2026-11-26T22:55:52Z] [rollout] stopping server (pid 11692)
+[2026-11-26T22:55:53Z] [export] ==== export (t+131s)
+8 episodes in 3 store(s), tasks ['LiftPot', 'LiftTray', 'StackTwoBlocks', 'StackSingleBookShelf', 'CubeHandover', 'PackBox', 'PickSingleBookFromTable', 'RotateValve'], cameras ['head', 'front', 'left_wrist', 'right_wrist']
+video: H.264 MP4 via <ray session>/runtime_resources/pip/5767215fe63f38306efe0bedae896eaed1cb0c0e/virtualenv/lib/python3.12/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v9.0.2
+sheet /mnt/local_storage/roborl_eval/out/harness_check3/videos/contact_LiftPot.png
+sheet /mnt/local_storage/roborl_eval/out/harness_check3/videos/contact_LiftTray.png
+sheet /mnt/local_storage/roborl_eval/out/harness_check3/videos/contact_StackTwoBlocks.png
+sheet /mnt/local_storage/roborl_eval/out/harness_check3/videos/contact_StackSingleBookShelf.png
+sheet /mnt/local_storage/roborl_eval/out/harness_check3/videos/contact_CubeHandover.png
+sheet /mnt/local_storage/roborl_eval/out/harness_check3/videos/contact_PackBox.png
+sheet /mnt/local_storage/roborl_eval/out/harness_check3/videos/contact_PickSingleBookFromTable.png
+sheet /mnt/local_storage/roborl_eval/out/harness_check3/videos/contact_RotateValve.png
+done: 8 video(s), 8 contact sheet(s) -> /mnt/local_storage/roborl_eval/out/harness_check3/videos
+[2026-11-26T22:56:11Z] [export] export exit 0; 17 files, 3.4M
+[2026-11-26T22:56:11Z] [upload] ==== upload (t+149s)
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check3/rollout/summary.json -> s3://<bucket>/<prefix>/vla/eval/harness_check3/summary.json
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check3/rollout/episodes.jsonl -> s3://<bucket>/<prefix>/vla/eval/harness_check3/episodes.jsonl
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check3/rollout/args.json -> s3://<bucket>/<prefix>/vla/eval/harness_check3/args.json
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check3/server_metadata.json -> s3://<bucket>/<prefix>/vla/eval/harness_check3/server_metadata.json
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check3/run_info.json -> s3://<bucket>/<prefix>/vla/eval/harness_check3/run_info.json
+uploaded 17 file(s), 3.5 MB: /mnt/local_storage/roborl_eval/out/harness_check3/videos -> s3://<bucket>/<prefix>/vla/eval/harness_check3/videos
+uploaded 51 file(s), 1.6 MB: /mnt/local_storage/roborl_eval/out/harness_check3/rollout/stores -> s3://<bucket>/<prefix>/vla/eval/harness_check3/stores
+LiftPot                  n   1 err  0  success 0.000  tp 0.000  score 0.000
+LiftTray                 n   1 err  0  success 0.000  tp 0.000  score 0.000
+StackTwoBlocks           n   1 err  0  success 0.000  tp 0.000  score 0.000
+StackSingleBookShelf     n   1 err  0  success 0.000  tp 0.000  score 0.000
+CubeHandover             n   1 err  0  success 0.000  tp 0.000  score 0.000
+PackBox                  n   1 err  0  success 0.000  tp 0.000  score 0.000
+PickSingleBookFromTable  n   1 err  0  success 0.000  tp 0.000  score 0.000
+RotateValve              n   1 err  0  success 0.000  tp 0.000  score 0.000
+OVERALL {'score': 0.0, 'outcome': 0.0, 'safety': 0.98125, 'efficiency': 0.842511186385459, 'coordination': 1.0} | partial: None
+[2026-11-26T22:56:16Z] [done] uploaded to s3://<bucket>/<prefix>/vla/eval/harness_check3/
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check3/status.json -> s3://<bucket>/<prefix>/vla/eval/harness_check3/status.json
+uploaded 5 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/harness_check3/logs -> s3://<bucket>/<prefix>/vla/eval/harness_check3/logs
+[2026-11-26T22:56:17Z] [final-upload] exit 0, status complete, 155 s total; results: s3://<bucket>/<prefix>/vla/eval/harness_check3/
+

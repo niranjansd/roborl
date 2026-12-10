@@ -1,0 +1,60 @@
+# Results: nano VLA training and evaluation records
+
+Text records of every nano-VLA training run and eval sweep (frozen SmolVLM2-256M + a 99.3M flow-matching action expert, behaviour cloning on the RoboEval demos). Checkpoints, rollout videos and stores are not here.
+Regenerate with `reports/results/export.py`; infra names are replaced by placeholders such as `<bucket>`.
+
+- `training/<run>/`: final-checkpoint `config.json` (training args, model shape, data split) and `metrics.jsonl` (held-out flow loss, position/rotation error, gripper accuracy, logged during training).
+- `eval/<eval>/`: `summary.json` (per-task success and challenge score), `episodes.jsonl` (one line per episode), `status.json`. `*_eval40` sweeps are the lever study's 320 scenes (8 tasks x 40 seeds); `nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes.
+- `dsrl/<run>/`: DSRL (RL over the flow's starting noise) config, learner log, eval log, episodes, curve.
+- `levers/`: the lever study's computed tables (paired changes with intervals, length curve, test-time settings).
+- `reports/`: the experiment write-ups (Small-VLA pilot, end to end, lever study, learning-rate schedules, lessons) exported from the lab notebook, with their figures in `reports/fig/`.
+- `logs/jobs/`: stdout of each training / eval job, `<date>_<job name>.log` (training steps with loss, lr, throughput; eval progress and per-task tables). `logs/l0/`: evaluating the released 1st-place checkpoint (L0).
+
+## Eval sweeps
+
+Success = mean over tasks of the episode success rate; score = the challenge's combined score (outcome, safety, efficiency, coordination).
+
+| eval | tasks | episodes | success | score |
+|---|---:|---:|---:|---:|
+| `nano_12M_cos_eval40` | 8 | 320 | 53.4% | 0.522 |
+| `nano_bc1_1M` | 8 | 160 | 16.9% | 0.178 |
+| `nano_bc1_1M_eval40` | 8 | 320 | 16.9% | 0.182 |
+| `nano_bc1_3M` | 8 | 160 | 38.8% | 0.374 |
+| `nano_bc1_3M_eval40` | 8 | 320 | 33.1% | 0.332 |
+| `nano_ea_1M_cos_eval40` | 8 | 320 | 24.4% | 0.246 |
+| `nano_ea_1M_cos_s1_eval40` | 8 | 320 | 19.4% | 0.207 |
+| `nano_eb_6M_cos_eval40` | 8 | 320 | 44.7% | 0.440 |
+| `nano_eb_6M_grip07_eval40` | 8 | 320 | 47.2% | 0.462 |
+| `nano_eb_6M_replan16_eval40` | 8 | 320 | 44.7% | 0.443 |
+| `nano_eb_6M_replan4_eval40` | 8 | 320 | 45.6% | 0.446 |
+| `nano_eb_6M_speed13_eval40` | 8 | 320 | 44.7% | 0.429 |
+| `nano_eb_6M_steps20_eval40` | 8 | 320 | 40.6% | 0.397 |
+| `nano_eb_6M_steps5_eval40` | 8 | 320 | 45.9% | 0.447 |
+| `nano_eb_6M_temp03_eval40` | 8 | 320 | 52.2% | 0.526 |
+| `nano_eb_cool2M_eval40` | 8 | 320 | 35.3% | 0.353 |
+| `nano_eb_cool4M_eval40` | 8 | 320 | 39.1% | 0.398 |
+| `nano_ec_1M_winner_eval40` | 8 | 320 | 27.5% | 0.275 |
+| `nano_ec_1M_winner_s1_eval40` | 8 | 320 | 23.1% | 0.237 |
+| `nano_ema_1M_ema_eval40` | 8 | 320 | 20.0% | 0.209 |
+| `nano_ema_1M_eval40` | 8 | 320 | 21.6% | 0.219 |
+| `nano_lr3e4_1M_eval40` | 8 | 320 | 21.6% | 0.232 |
+| `nano_lr3e5_1M_eval40` | 8 | 320 | 14.4% | 0.160 |
+| `nano_wd05_1M_eval40` | 8 | 320 | 20.6% | 0.221 |
+
+## Training runs
+
+| run | samples | checkpoints | batch | lr | min held-out loss | final held-out loss |
+|---|---:|---:|---:|---:|---:|---:|
+| `nano_12M_cos` | 12M | 6 | 64 | 0.000100 | 0.304 | 0.719 |
+| `nano_bc1` | 3M | 4 | 64 | 0.000100 | 0.298 | 0.316 |
+| `nano_ea_1M_cos` | 1M | 2 | 64 | 0.000100 | 0.299 | 0.299 |
+| `nano_ea_1M_cos_s1` | 1M | 2 | 64 | 0.000100 | 0.297 | 0.297 |
+| `nano_eb_6M_cos` | 6M | 6 | 64 | 0.000100 | 0.301 | 0.437 |
+| `nano_eb_cool2M` | 0.4M | 1 | 64 | 0.000077 | 0.303 | 0.303 |
+| `nano_eb_cool4M` | 0.8M | 2 | 64 | 0.000027 | 0.360 | 0.394 |
+| `nano_ec_1M_winner` | 1M | 2 | 64 | 0.000100 | 0.302 | 0.302 |
+| `nano_ec_1M_winner_s1` | 1M | 2 | 64 | 0.000100 | 0.301 | 0.301 |
+| `nano_ema_1M` | 1M | 4 | 64 | 0.000100 | 0.300 | 0.300 |
+| `nano_lr3e4_1M` | 1M | 2 | 64 | 0.000300 | 0.290 | 0.290 |
+| `nano_lr3e5_1M` | 1M | 2 | 64 | 0.000030 | 0.319 | 0.319 |
+| `nano_wd05_1M` | 1M | 2 | 64 | 0.000100 | 0.297 | 0.297 |
