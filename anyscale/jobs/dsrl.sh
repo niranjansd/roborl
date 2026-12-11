@@ -11,6 +11,12 @@
 #       --env JOB_HOURS=6.5 \
 #       -- bash anyscale/jobs/dsrl.sh vla/runs/nano_bc1/ckpt_003000k <run name> [dsrl.py flags]
 #
+# DSRL v3 (experiment E2: clipped targets, 10-critic REDQ ensemble with a pessimistic actor, a noise budget, utd 5; the
+# reasons are in vla/dsrl.py's docstring) is v1 plus these flags after the run name:
+#       --q-clip --n-critics 10 --target-subset 2 --actor-pessimism 1.0 --shift-rms 0.5 --utd 5
+# The chunk length comes from the checkpoint; --replan k (<= it, default 8) sets the actions run per decision, and the
+# env workers take it from the server.
+#
 # Arguments: <ckpt>      the BC checkpoint dir (config.json, expert.pt): a path under $ROBORL_S3 (as above: the bucket
 #                        stays out of the command line), or a full s3:// URI (file:// only with RES_DIR)
 #            <run name>  [A-Za-z0-9._-]+; results go to $ROBORL_S3/vla/dsrl/<run name>/ (refused if it exists)
@@ -32,6 +38,10 @@
 # plan for 700-1,300/h. 3,000 training episodes + 7 evaluation rounds (360 episodes) then take ~2.7-5 h; the
 # wall-clock cap (JOB_HOURS x 60 - setup - RESERVE_MIN) ends training earlier if it is slower. Worst case at
 # --hours 6.5: $1.006 x 6.6 h = $6.64; expected ~$3-5.5. status.json reports the measured rates every minute.
+# Measured in v1 (dsrl_lifttray1): 9.0 ms per gradient step on the L4, 5.9 decisions/s, 3,000 episodes + 7 rounds in
+# 3.8 h. v3's ensemble costs ~3.4x v1's FLOPs per step (3.1x the time on 3 CPU threads), estimated ~15-30 ms per step
+# on the L4, at half the steps per transition: ~75-155 ms of updates per transition against v1's ~90 ms, so v3 should
+# take ~4-5.5 h for the same episodes; the wall-clock cap ends training earlier if not.
 #
 # Stages (each logged with a UTC timestamp): node info -> S3 check -> GL libs -> clone RoboEvalSolution @ 05b530d ->
 # patches -> .venv-sim (= eval_vla.sh's stages, unchanged) -> checkpoint -> DSRL server (vla/dsrl.py on the GPU; waits
@@ -284,6 +294,12 @@ until ROBOEVAL_SOLUTION=$RES python $PYI "$ROOT/vla/serve.py" --ping "ws://127.0
   sleep 5
 done
 log "server up after $(( $(date +%s) - t0 )) s"
+python - "$OUT/server_metadata.json" <<'EOF' || true
+import json, sys
+m = json.load(open(sys.argv[1]))
+m = m.get("metadata", m)
+print(f"server: chunk length {m.get('action_horizon')}, {m.get('replan', 8)} actions executed per decision")
+EOF
 grep -v '^\s*$' "$OUT/logs/server.log" | tail -n 5
 uploader &
 UPLOADER_PID=$!

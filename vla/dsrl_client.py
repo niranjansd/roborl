@@ -9,8 +9,9 @@ are RoboEvalSolution's scripts/rollout.py (pinned commit 05b530d), the code anys
   * env      rollout.make_interface(policy cameras, 256 px) + the official roboeval.challenge.submission.make_env, reused
              across episodes (rollout.EnvPool); reset(seed=job seed); the sim speedups (bit-exact) as rollout.py installs
   * episode  rollout.Slot, unchanged: per policy call it sends {proprio 36, grippers 2, images head / left_wrist /
-             right_wrist uint8 256 px, task_id, episode_step}, executes actions_env[:8] (replan 8, keep 0, exec_speed 1:
-             the model's actions exactly), grippers binarised at 0.5; ends on success, then fail (terminated), then
+             right_wrist uint8 256 px, task_id, episode_step}, executes actions_env[:replan] (replan = the server's
+             metadata "replan", 8 by default and for servers that do not send it; keep 0, exec_speed 1: the model's
+             actions exactly), grippers binarised at 0.5; ends on success, then fail (terminated), then
              unhealthy (truncated), then the budget (BUDGET_SECONDS x 20 = 200 steps for LiftTray); the official
              per-episode metrics (roboeval.challenge.results / scoring) at the end
   * flags    the sub-goal flags are read from the env's own evaluator (env._evaluator._stage_flags, what rollout.py
@@ -115,6 +116,19 @@ def make_slot_class(rollout):
     return DsrlSlot
 
 
+def resolve_replan(meta: dict, cli: int | None) -> int:
+    """Actions executed per decision: the server's (its rewards, transitions and decision count assume it); --replan
+    only for servers that do not say, or to check it; 8 (the evaluation's) when neither does."""
+    server = meta.get("replan")
+    if server is not None and cli is not None and int(cli) != int(server):
+        raise SystemExit(f"--replan {cli} but the DSRL server runs replan {server}")
+    replan = int(server if server is not None else (cli if cli is not None else 8))
+    horizon = meta.get("action_horizon")
+    if not 1 <= replan <= int(horizon or replan):
+        raise SystemExit(f"replan {replan} outside [1, the chunk length {horizon}]")
+    return replan
+
+
 def worker_main(wid: int, args) -> None:
     rollout = import_rollout(args.roboeval_solution)
     rollout.die_with_parent()
@@ -128,14 +142,18 @@ def worker_main(wid: int, args) -> None:
     speedups.install_shared_gl()
     speedups.install()
     speedups.install_lazy_render()
-    # the Slot reads these (rollout.py's CLI): replan 8, keep 0, exec_speed 1.0, gripper threshold 0.5, no recording
-    rargs = argparse.Namespace(record=False, replan=args.replan, keep=0, exec_speed=1.0,
-                               gripper_threshold=args.gripper_threshold, scripted="", _score_weights=None,
-                               store_success_only=False)
     DsrlSlot = make_slot_class(rollout)
     inbox: queue.Queue = queue.Queue()
     proxies = [Proxy(rollout.PolicyClient(args.server, inbox=inbox, tag=s)) for s in range(args.envs_per_worker)]
     meta = proxies[0].metadata
+    replan = resolve_replan(meta, args.replan)
+    if wid == 0:
+        log.info("executing %d of each %s-step chunk per decision", replan, meta.get("action_horizon", "?"))
+    # the Slot reads these (rollout.py's CLI): replan (the server's), keep 0, exec_speed 1.0, gripper threshold 0.5,
+    # no recording
+    rargs = argparse.Namespace(record=False, replan=replan, keep=0, exec_speed=1.0,
+                               gripper_threshold=args.gripper_threshold, scripted="", _score_weights=None,
+                               store_success_only=False)
     iface = rollout.make_interface(meta["cameras"], args.resolution)
     pool = rollout.EnvPool(iface, capacity=args.envs_per_worker)
     slots = [DsrlSlot(s, rargs, proxies[s]) for s in range(args.envs_per_worker)]
@@ -235,7 +253,8 @@ def main():
     p.add_argument("--envs-per-worker", type=int, default=3)
     p.add_argument("--gpus", default="0", help="EGL render devices, round-robin over workers ('' = default device)")
     p.add_argument("--resolution", type=int, default=256)
-    p.add_argument("--replan", type=int, default=8, help="actions executed per policy call (the evaluation's 8)")
+    p.add_argument("--replan", type=int, default=None,
+                   help="actions executed per policy call (default: the server's metadata, else the evaluation's 8)")
     p.add_argument("--gripper-threshold", type=float, default=0.5)
     p.add_argument("--roboeval-solution", default=None, help="RoboEvalSolution checkout (default: the cwd)")
     a = p.parse_args()

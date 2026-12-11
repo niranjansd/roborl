@@ -2,9 +2,11 @@
 
 Wagenmaker et al. 2025, "Steering Your Diffusion Policy with Latent Space Reinforcement Learning" (arXiv 2506.15799).
 The behaviour-cloned VLA (vla/model.py + vla/policy.py) is frozen. It turns an observation and a starting noise
-w [30, 14] into an action chunk by 10 Euler steps of its flow. Here an RL actor pi(w | s) chooses w instead of drawing
-it from N(0, I), and soft actor-critic learns that actor in the noise space (DSRL-SAC): the flow is part of the
-environment, the "action" is w. The robot only ever executes chunks the BC model produces, from a different noise.
+w [H, 14] into an action chunk by 10 Euler steps of its flow (H = the checkpoint's chunk length,
+config["expert"]["horizon"], 30 when absent; every number below is for H = 30). Here an RL actor pi(w | s) chooses w
+instead of drawing it from N(0, I), and soft actor-critic learns that actor in the noise space (DSRL-SAC): the flow is
+part of the environment, the "action" is w. The robot only ever executes chunks the BC model produces, from a
+different noise.
 
 Process layout (and why). Two processes, as in our evaluation (anyscale/jobs/eval_vla.sh):
   * this server (torch venv, GPU): the frozen VLA, the DSRL actor and critics, the replay buffer, the SAC learner, and
@@ -22,7 +24,8 @@ Episode semantics = the evaluation's (see vla/dsrl_client.py): official make_env
 head + left_wrist + right_wrist RGB at 256 px, 36-dim proprioception + 2 gripper values, the reply's actions_env[:8]
 executed (cumulative chunk -> per-step deltas by action_repr.to_env, as serve.py), grippers binarised at 0.5, termination
 success > fail > unhealthy > budget (200 steps = 10 s at 20 Hz), the official metrics; the sub-goal flags from the env's
-evaluator. One "decision" = one policy call = 8 env steps; an episode has at most 25.
+evaluator. One "decision" = one policy call = --replan env steps (8, <= H; the client takes it from the server's
+metadata); an episode has at most ceil(200 / replan) = 25.
 
 Every choice, and why (the defaults of Cfg below; each is a --flag):
   latent space   w in [-b, b]^420: the whole 30 x 14 chunk's starting noise in the policy's normalised action space,
@@ -86,6 +89,35 @@ Every choice, and why (the defaults of Cfg below; each is a --flag):
                  i.e. the VLM prefix (~225 tokens x 30 LM layers) plus 10 expert steps for 256 samples per gradient step,
                  and needs the image tokens of every stored state (~220 kB each, ~16 GB). The paper used DSRL-SAC for
                  all its pi0 (VLA) experiments too.
+  chunk length   H from the checkpoint (E5's models predict H = 20 ... 1); latent d = H x 14 ("full"); --replan of the
+                 H actions run per decision. H = 30 with replan 8 is bit-identical to the code before H was read.
+
+v3 (experiment E2; flags --q-clip --n-critics 10 --target-subset 2 --actor-pessimism 1 --shift-rms 0.5 --utd 5; every
+default above stays v1, so v1 still reproduces). v1 (dsrl_lifttray1) failed by exploiting its own critic: its Q on
+replayed transitions rose to 57 and ended at 45.6, while the most an episode can earn is 1 + 7/3 = 3.33 and the stored
+transitions had earned 0.36 on average (~125x too high, despite the min of two critics), and test success fell from
+52.5-60% to 0-32.5%; its actor's noise stayed as large as a N(0, I) draw (mean |w| ~0.9) but structured. Each change
+cuts one link of that failure. (1) --q-clip clips every TD target to [0, R_max], R_max = 1 + success_bonus, the largest
+undiscounted return an episode can earn (rewards are >= 0: flags only latch on), so the bootstrap, whose targets are
+built from the critic's own predictions, can no longer feed an inflated value back into itself; learner.jsonl logs the
+share of raw targets above / below the range (y_hi, y_lo; logged with the flag off too, i.e. what v1 would have
+clipped). (2) An ensemble of 10 critics, batched as one network (stacked weights, one bmm per layer): the TD target is
+the min over a random pair of the 10 target critics, drawn per batch (REDQ, Chen et al. 2021: the pair's min removes
+the overestimation, the random pair keeps it from being as pessimistic as the min of 10), and the actor maximises the
+ensemble mean minus --actor-pessimism (1) standard deviations, so noise the critics disagree on, i.e. noise far from
+the data where v1's actor found its errors, scores lower (v1's min of two is the same idea with a two-sample spread).
+(3) A budget on how far the actor moves the noise: the deterministic noise w_det = b tanh(mu) must have
+mean over dims of w_det^2 <= rho^2 (rho = --shift-rms 0.5, half the RMS of a N(0, I) draw), in expectation over the
+batch, enforced like SAC's temperature by a learned Lagrange multiplier lambda = exp(log lambda) (Adam, lr 3e-4,
+from 1): the actor loss gains lambda (mean w_det^2 - rho^2), and lambda grows while the budget is violated and shrinks
+while it is slack, down to a floor (--shift-lambda-min 0.01): in log space it would otherwise fall without bound over a
+long slack spell (e-fold per ~3.3k updates) and then need as many updates to climb back once the actor pushes out
+(from the floor, ~14k updates to reach 0.7). Why a budget: lesson 8, the frozen flow tolerates noise shrunk toward zero
+(zero noise: 55% success) but not structured noise of full size (v2's repeated noise: 0%), so the actor is held in the
+shrunk region the generator handles (while lambda is still ~1 the penalty also pulls the noise toward zero, which is
+safe for the same reason); the training noise adds the actor's exploration spread on top. lambda and the measured RMS
+(w_det_rms; also for v1) are logged. (4) --utd 5 (the DSRL code's simulation setting) instead of 10: it pays for 5x the critics, and
+halves the gradient steps the actor takes against each new critic error.
 
 Outputs under --out (anyscale/jobs/dsrl.sh uploads them to $ROBORL_S3/vla/dsrl/<run>/ every few minutes):
   config.json, episodes.jsonl (every episode: mode, arm, round, seed, success, termination, steps, progress, return,
@@ -134,7 +166,7 @@ from vla.action_repr import ACTION_DIM, TASK_TO_ID, to_env  # noqa: E402
 from vla.serve import GRIPPER_DIM, PROPRIO_DIM, as_hwc, import_msgpack_numpy  # noqa: E402
 
 log = logging.getLogger("vla.dsrl")
-HORIZON = 30
+HORIZON = 30  # the chunk length of checkpoints whose config has no expert.horizon (everything before E5)
 N_CAMS, CAM_TOKENS, VLM_WIDTH, STATE_DIM = 3, 64, 576, 30
 OBS_DIM = N_CAMS * VLM_WIDTH + STATE_DIM + 1  # pooled image features, robot state, clock
 LOG_STD_MIN, LOG_STD_MAX = -20.0, 2.0  # SB3's SAC actor
@@ -173,10 +205,45 @@ class Cfg:
     seed: int = 0
     log_every: int = 500            # updates between learner.jsonl lines
     curve_every: int = 50           # training episodes between curve.png redraws
+    replan: int = 8                 # chunk actions executed per decision (<= horizon); the client reads it from us
+    # v3 (all off by default = v1; see the docstring)
+    q_clip: bool = False            # clip TD targets to [0, 1 + success_bonus]
+    target_subset: int = 0          # TD target = min over a random subset of this many target critics (REDQ); 0 = all
+    actor_pessimism: float = -1.0   # actor maximises mean - k * std over the critics; < 0: min over them (v1)
+    shift_rms: float = 0.0          # budget rho: mean over dims of (b tanh(mu))^2 <= rho^2 (Lagrangian); 0 = off
+    shift_lambda0: float = 1.0      # initial Lagrange multiplier of the budget
+    shift_lambda_min: float = 0.01  # its floor: in log space it would decay without bound while the budget is slack
+    lr_lambda: float = 3e-4         # Adam on log lambda (as the temperature)
+    horizon: int = HORIZON          # the chunk length H: set from the checkpoint (config["expert"]["horizon"]), no flag
 
     @property
     def d(self) -> int:
-        return HORIZON * ACTION_DIM if self.latent == "full" else ACTION_DIM
+        return self.horizon * ACTION_DIM if self.latent == "full" else ACTION_DIM
+
+    @property
+    def r_max(self) -> float:
+        """The largest undiscounted return of an episode: all stage progress (1) plus the success bonus."""
+        return 1.0 + self.success_bonus
+
+    @property
+    def max_decisions(self) -> int:
+        return math.ceil(self.max_steps / self.replan)
+
+
+NOT_FLAGS = ("horizon",)  # Cfg fields that come from the checkpoint, not the command line
+
+
+def ckpt_horizon(ckpt) -> int:
+    """The chunk length H of a BC checkpoint (config.json's expert.horizon; checkpoints before E5 have none: 30)."""
+    config = json.loads((Path(ckpt) / "config.json").read_text())
+    return int((config.get("expert") or {}).get("horizon", HORIZON))  # = vla.common.config_horizon
+
+
+def check_horizon(policy, cfg: Cfg) -> None:
+    """The loaded policy generates the chunk length the config says (VLAPolicy.horizon; 30 before E5's code)."""
+    h = int(getattr(policy, "horizon", HORIZON))
+    if h != cfg.horizon:
+        raise SystemExit(f"the policy generates {h}-step chunks but its config.json says {cfg.horizon}")
 
 
 # ── networks ─────────────────────────────────────────────────────────────────
@@ -196,21 +263,23 @@ class Actor(nn.Module):
         h = self.trunk(obs)
         return self.mu(h), self.log_std(h).clamp(LOG_STD_MIN, LOG_STD_MAX)
 
-    def sample(self, obs, generator=None):
-        """-> (a = tanh(u) [B, d], log pi(a | s) [B]) with the tanh change of variables (as SB3, without the b scale)."""
+    def sample(self, obs, generator=None, return_mu: bool = False):
+        """-> (a = tanh(u) [B, d], log pi(a | s) [B]) with the tanh change of variables (as SB3, without the b scale);
+        with return_mu also the pre-tanh mean mu [B, d] of the same forward pass (deterministic noise: b tanh(mu))."""
         mu, ls = self(obs)
         eps = torch.randn(mu.shape, device=mu.device, generator=generator)
         u = mu + ls.exp() * eps
         logp = (-0.5 * eps.pow(2) - ls - 0.5 * math.log(2 * math.pi)).sum(-1)
         logp = logp - (2 * (math.log(2) - u - F.softplus(-2 * u))).sum(-1)  # log(1 - tanh(u)^2), stable
-        return torch.tanh(u), logp
+        return (torch.tanh(u), logp, mu) if return_mu else (torch.tanh(u), logp)
 
     def mode(self, obs):
         return torch.tanh(self(obs)[0])
 
 
 class EnsembleLinear(nn.Module):
-    """E independent Linear layers applied as one batched matmul ([E, B, i] -> [E, B, o]); nn.Linear's init."""
+    """E independent Linear layers applied as one batched matmul ([E, B, i] -> [E, B, o]); nn.Linear's init.
+    idx (a LongTensor of members) runs only those members, with their own weights ([len(idx), B, i] in)."""
 
     def __init__(self, E: int, i: int, o: int):
         super().__init__()
@@ -218,8 +287,10 @@ class EnsembleLinear(nn.Module):
         self.w = nn.Parameter(torch.empty(E, i, o).uniform_(-bound, bound))
         self.b = nn.Parameter(torch.empty(E, 1, o).uniform_(-bound, bound))
 
-    def forward(self, x):
-        return torch.baddbmm(self.b, x, self.w)
+    def forward(self, x, idx=None):
+        if idx is None:
+            return torch.baddbmm(self.b, x, self.w)
+        return torch.baddbmm(self.b[idx], x, self.w[idx])
 
 
 class EnsembleLayerNorm(nn.Module):
@@ -227,12 +298,15 @@ class EnsembleLayerNorm(nn.Module):
         super().__init__()
         self.weight, self.bias = nn.Parameter(torch.ones(E, 1, h)), nn.Parameter(torch.zeros(E, 1, h))
 
-    def forward(self, x):
-        return F.layer_norm(x, x.shape[-1:]) * self.weight + self.bias
+    def forward(self, x, idx=None):
+        if idx is None:
+            return F.layer_norm(x, x.shape[-1:]) * self.weight + self.bias
+        return F.layer_norm(x, x.shape[-1:]) * self.weight[idx] + self.bias[idx]
 
 
 class Critics(nn.Module):
-    """E Q networks Q_e(s, a), a = w / b in [-1, 1]^d -> [E, B]."""
+    """E Q networks Q_e(s, a), a = w / b in [-1, 1]^d -> [E, B], batched: every layer is one bmm over stacked weights
+    (no Python loop over members). idx -> only those members, [len(idx), B] (REDQ's target subset)."""
 
     def __init__(self, E: int, obs_dim: int, d: int, hidden: int, layers: int):
         super().__init__()
@@ -243,9 +317,14 @@ class Critics(nn.Module):
         mods.append(EnsembleLinear(E, k, 1))
         self.E, self.net = E, nn.Sequential(*mods)
 
-    def forward(self, obs, a):
+    def forward(self, obs, a, idx=None):
         x = torch.cat([obs, a], -1)
-        return self.net(x.unsqueeze(0).expand(self.E, *x.shape)).squeeze(-1)
+        if idx is None:
+            return self.net(x.unsqueeze(0).expand(self.E, *x.shape)).squeeze(-1)
+        h = x.unsqueeze(0).expand(len(idx), *x.shape)
+        for m in self.net:
+            h = m(h) if isinstance(m, nn.Tanh) else m(h, idx)
+        return h.squeeze(-1)
 
 
 class Replay:
@@ -278,57 +357,115 @@ class SAC:
         self.opt_actor = torch.optim.Adam(self.actor.parameters(), lr=cfg.lr_actor, **fused)
         self.opt_critic = torch.optim.Adam(self.critic.parameters(), lr=cfg.lr_critic, **fused)
         self.opt_alpha = torch.optim.Adam([self.log_alpha], lr=cfg.lr_alpha)
+        # v3's noise budget: Lagrange multiplier lambda = exp(log_lam), learned like the temperature
+        self.log_lam = self.opt_lam = None
+        if cfg.shift_rms > 0:
+            self.log_lam = torch.tensor(math.log(cfg.shift_lambda0), device=device, requires_grad=True)
+            self.opt_lam = torch.optim.Adam([self.log_lam], lr=cfg.lr_lambda)
+        self.subset_gen = torch.Generator().manual_seed(cfg.seed + 2)  # REDQ's target subsets (CPU; v1 never draws)
         self.updates = 0
         self._stats = None
 
+    STAT_KEYS = ("critic_loss", "actor_loss", "alpha", "entropy_per_dim", "q", "q_target", "abs_a_pi",  # v1's
+                 "q_std", "q_pi", "q_pi_std", "q_pi_obj", "q_target_raw", "y_hi", "y_lo", "w_det_rms", "w_over",
+                 "lam")
+
+    def target_subset(self):
+        """REDQ: the target critics of this batch, a random subset of target_subset members (None = all of them)."""
+        c = self.cfg
+        if 0 < c.target_subset < c.n_critics:
+            return torch.randperm(c.n_critics, generator=self.subset_gen)[:c.target_subset].to(self.device)
+        return None
+
+    def td_target(self, r, s2, done, alpha):
+        """-> (y the regression target [B], y before clipping [B]). y = r + gamma (1 - done) (min_e Q'_e(s2, a2)
+        - alpha log pi(a2 | s2)), a2 ~ pi(s2), the min over all target critics or REDQ's random subset; with q_clip, y
+        is clipped to [0, r_max]: no return outside that range is achievable."""
+        c = self.cfg
+        with torch.no_grad():
+            a2, logp2 = self.actor.sample(s2)
+            q_next = self.critic_t(s2, a2, self.target_subset()).min(0).values - alpha * logp2
+            y_raw = r + (1 - done) * c.gamma * q_next
+            return (y_raw.clamp(0.0, c.r_max) if c.q_clip else y_raw), y_raw
+
+    def actor_q(self, q_all):
+        """What the actor maximises, from the critics' Q of its own noise [E, B] -> [B]: the min over the critics (v1)
+        or, with actor_pessimism k >= 0, the ensemble mean - k * std (unbiased std over the E members)."""
+        k = self.cfg.actor_pessimism
+        return q_all.min(0).values if k < 0 else q_all.mean(0) - k * q_all.std(0)
+
     def update(self, batch) -> None:
-        """One SAC gradient step in SB3's order: temperature, critics, actor, target networks."""
+        """One SAC gradient step in SB3's order: temperature, critics, actor (+ the budget's multiplier), targets."""
         c = self.cfg
         s, a, r, s2, done = batch
-        a_pi, logp = self.actor.sample(s)
+        a_pi, logp, mu = self.actor.sample(s, return_mu=True)
         alpha_loss = -(self.log_alpha * (logp.detach() + c.target_entropy)).mean()
         self.opt_alpha.zero_grad(set_to_none=True)
         alpha_loss.backward()
         self.opt_alpha.step()
         alpha = self.log_alpha.detach().exp()
-        with torch.no_grad():
-            a2, logp2 = self.actor.sample(s2)
-            q_next = self.critic_t(s2, a2).min(0).values - alpha * logp2
-            y = r + (1 - done) * c.gamma * q_next
+        y, y_raw = self.td_target(r, s2, done, alpha)
         q = self.critic(s, a)
         critic_loss = 0.5 * (q - y).pow(2).mean(1).sum()
         self.opt_critic.zero_grad(set_to_none=True)
         critic_loss.backward()
         self.opt_critic.step()
         self.critic.requires_grad_(False)  # the actor loss needs dQ/da only
-        q_pi = self.critic(s, a_pi).min(0).values
+        q_all = self.critic(s, a_pi)
+        q_pi = self.actor_q(q_all)
         self.critic.requires_grad_(True)
         actor_loss = (alpha * logp - q_pi).mean()
+        w_ms = (c.b_w * torch.tanh(mu)).pow(2).mean(1)  # per state: mean over dims of the deterministic noise^2
+        loss, lam, viol = actor_loss, None, None
+        if self.log_lam is not None:  # Lagrangian of E[mean w_det^2] <= rho^2
+            lam = self.log_lam.detach().exp()
+            viol = w_ms.mean() - c.shift_rms ** 2
+            loss = actor_loss + lam * viol
         self.opt_actor.zero_grad(set_to_none=True)
-        actor_loss.backward()
+        loss.backward()
         self.opt_actor.step()
+        if self.log_lam is not None:  # gradient descent on -log_lam * violation: up while violated, down while slack
+            lam_loss = -(self.log_lam * viol.detach())
+            self.opt_lam.zero_grad(set_to_none=True)
+            lam_loss.backward()
+            self.opt_lam.step()
+            if c.shift_lambda_min > 0:
+                with torch.no_grad():
+                    self.log_lam.clamp_(min=math.log(c.shift_lambda_min))
         with torch.no_grad():
             tp, sp = list(self.critic_t.parameters()), list(self.critic.parameters())
             torch._foreach_lerp_(tp, sp, c.tau)
+            zero = torch.zeros((), device=q.device)
             st = torch.stack([critic_loss, actor_loss, alpha, -logp.mean() / c.d, q.mean(), y.mean(),
-                              a_pi.abs().mean()])
+                              a_pi.abs().mean(),
+                              q.std(0).mean(), q_all.mean(), q_all.std(0).mean(), q_pi.mean(), y_raw.mean(),
+                              (y_raw > c.r_max).float().mean(), (y_raw < 0).float().mean(), w_ms.mean().sqrt(),
+                              (w_ms > c.shift_rms ** 2).float().mean() if c.shift_rms > 0 else zero,
+                              lam if lam is not None else zero])
             self._stats = st if self._stats is None else self._stats + st
         self.updates += 1
 
     def pop_stats(self, n: int) -> dict:
-        """Means of the last n updates' statistics (one GPU sync)."""
+        """Means of the last n updates' statistics (one GPU sync). v1's keys first; then q_std (spread of the critics
+        on replayed noise), q_pi / q_pi_std (their mean / spread on the actor's noise), q_pi_obj (what the actor
+        maximises), q_target_raw (the target before clipping), y_hi / y_lo (share of raw targets above r_max / below 0,
+        i.e. where q_clip binds), w_det_rms (RMS of the deterministic noise b tanh(mu)), w_over (share of states over
+        the budget), lam (the budget's multiplier; 0 = off)."""
         if self._stats is None or n == 0:
             return {}
         v = (self._stats / n).tolist()
         self._stats = None
-        keys = ("critic_loss", "actor_loss", "alpha", "entropy_per_dim", "q", "q_target", "abs_a_pi")
-        return dict(zip(keys, v))
+        return dict(zip(self.STAT_KEYS, v))
 
     def state_dict(self) -> dict:
-        return {"actor": self.actor.state_dict(), "critic": self.critic.state_dict(),
-                "critic_target": self.critic_t.state_dict(), "log_alpha": self.log_alpha.detach().cpu(),
-                "opt_actor": self.opt_actor.state_dict(), "opt_critic": self.opt_critic.state_dict(),
-                "opt_alpha": self.opt_alpha.state_dict(), "updates": self.updates}
+        sd = {"actor": self.actor.state_dict(), "critic": self.critic.state_dict(),
+              "critic_target": self.critic_t.state_dict(), "log_alpha": self.log_alpha.detach().cpu(),
+              "opt_actor": self.opt_actor.state_dict(), "opt_critic": self.opt_critic.state_dict(),
+              "opt_alpha": self.opt_alpha.state_dict(), "updates": self.updates,
+              "subset_gen": self.subset_gen.get_state()}
+        if self.log_lam is not None:
+            sd.update(log_lam=self.log_lam.detach().cpu(), opt_lam=self.opt_lam.state_dict())
+        return sd
 
     def load_state_dict(self, sd: dict) -> None:
         self.actor.load_state_dict(sd["actor"])
@@ -340,6 +477,12 @@ class SAC:
         self.opt_critic.load_state_dict(sd["opt_critic"])
         self.opt_alpha.load_state_dict(sd["opt_alpha"])
         self.updates = int(sd["updates"])
+        if "subset_gen" in sd:
+            self.subset_gen.set_state(sd["subset_gen"])
+        if self.log_lam is not None and "log_lam" in sd:
+            with torch.no_grad():
+                self.log_lam.copy_(sd["log_lam"].to(self.device))
+            self.opt_lam.load_state_dict(sd["opt_lam"])
 
 
 def make_obs(policy, enc: dict, t_frac: torch.Tensor) -> torch.Tensor:
@@ -354,10 +497,10 @@ def make_obs(policy, enc: dict, t_frac: torch.Tensor) -> torch.Tensor:
 
 
 def expand_latent(cfg: Cfg, w: torch.Tensor) -> torch.Tensor:
-    """Latent [B, d] -> the flow's starting noise [B, 30, 14]."""
+    """Latent [B, d] -> the flow's starting noise [B, H, 14]."""
     if cfg.latent == "full":
-        return w.view(-1, HORIZON, ACTION_DIM)
-    return w[:, None, :].expand(-1, HORIZON, ACTION_DIM)
+        return w.view(-1, cfg.horizon, ACTION_DIM)
+    return w[:, None, :].expand(-1, cfg.horizon, ACTION_DIM)
 
 
 def seeded_normal(shape, *keys) -> torch.Tensor:
@@ -552,6 +695,10 @@ class Learner:
         self.active.pop(jid)
         self.conn_job.pop(conn, None)
         job, err = ep.job, req.get("error")
+        if err is None and req.get("steps") and ep.k != math.ceil(int(req["steps"]) / c.replan):
+            # one decision per `replan` env steps from step 0: a mismatch means the client executes another length
+            self.stats["decision_mismatch"] += 1
+            log.warning("seed %s: %d decisions for %s steps at replan %d", job["seed"], ep.k, req["steps"], c.replan)
         if err is None:
             r = float(req["progress"]) - ep.last_progress + (c.success_bonus if req.get("success") else 0.0)
             ep.rewards.append(r)
@@ -669,7 +816,7 @@ class Learner:
         obs = make_obs(self.policy, enc, t_frac)
         # the latent of each request (a = w / b in [-1, 1]^d for the actor's space; base / zero arms set w directly)
         a_unit = torch.zeros(B, cfgd, device=self.device)
-        noise = torch.zeros(B, HORIZON, ACTION_DIM, device=self.device)
+        noise = torch.zeros(B, c.horizon, ACTION_DIM, device=self.device)
         use_actor, eval_actor = [], collections.defaultdict(list)
         with torch.no_grad():
             for i, (conn, req, fut, _, _, _, ep) in enumerate(ok):
@@ -683,7 +830,7 @@ class Learner:
                 elif job["arm"] == "actor":  # the round's frozen snapshot, deterministic: w = b * tanh(mean)
                     eval_actor[job["round"]].append(i)
                 elif job["arm"] == "base":  # the base policy exactly: unclipped N(0, I) over the full chunk
-                    noise[i] = seeded_normal((HORIZON, ACTION_DIM), 7, job["round"], job["seed"], ep.k)
+                    noise[i] = seeded_normal((c.horizon, ACTION_DIM), 7, job["round"], job["seed"], ep.k)
                 elif job["arm"] != "zero":
                     raise ValueError(f"unknown arm {job['arm']}")
             if use_actor:
@@ -697,6 +844,8 @@ class Learner:
         actions = self.policy.decode(enc, noise)
         if not np.isfinite(actions).all():
             raise RuntimeError("the flow returned non-finite actions")
+        if actions.shape[1] != c.horizon:
+            raise RuntimeError(f"the flow returned chunks of {actions.shape[1]} steps, the checkpoint says {c.horizon}")
         env = [to_env(a) for a in actions]
         dt = time.monotonic() - t_a
         for i, (conn, req, fut, _, _, _, ep) in enumerate(ok):
@@ -771,7 +920,12 @@ class Learner:
               "infer_ms_per_batch": 1000 * self.stats["infer_s"] / max(1, self.stats["batches"]),
               "update_ms": 1000 * self.stats["update_s"] / max(1, self.sac.updates),
               "infer_share": self.stats["infer_s"] / max(1.0, el), "update_share": self.stats["update_s"] / max(1.0, el),
-              "train_lost": self.stats["train_lost"], "utc": time.strftime("%FT%TZ", time.gmtime())}
+              "train_lost": self.stats["train_lost"], "decision_mismatch": self.stats["decision_mismatch"],
+              "utc": time.strftime("%FT%TZ", time.gmtime())}
+        if self.learner_hist:  # the last learner.jsonl line's headline numbers (critic level, clipping, budget)
+            st["learner_last"] = {k: round(v, 5) for k, v in self.learner_hist[-1].items() if k in (
+                "updates", "q", "q_std", "q_pi", "q_pi_std", "q_target_raw", "y_hi", "y_lo", "alpha", "w_det_rms",
+                "lam")}
         (self.out / "status.json").write_text(json.dumps(st, indent=1))
         return st
 
@@ -815,8 +969,13 @@ class Learner:
             ax = axes[1]
             if self.learner_hist:
                 u = [s["updates"] for s in self.learner_hist]
-                for key in ("alpha", "entropy_per_dim", "q", "critic_loss"):
+                keys = ["alpha", "entropy_per_dim", "q", "critic_loss", "w_det_rms"]
+                keys += ["lam"] if self.cfg.shift_rms > 0 else []
+                keys += ["q_std"] if self.cfg.n_critics > 2 else []
+                for key in keys:
                     ax.plot(u, [s[key] for s in self.learner_hist], label=key)
+                if self.cfg.q_clip:
+                    ax.axhline(self.cfg.r_max, color="grey", ls="--", lw=1, label="r_max (q clip)")
                 ax.set_yscale("symlog", linthresh=1e-4)  # alpha starts at 1/420
                 ax.legend(fontsize=8)
             ax.set_xlabel("gradient steps")
@@ -942,6 +1101,7 @@ def selftest(a, cfg: Cfg):
     import tempfile
 
     policy = load(a)
+    check_horizon(policy, cfg)
     rng = np.random.default_rng(0)
     B = 2
     imgs = {c: rng.integers(0, 255, (B, 256, 256, 3), dtype=np.uint8) for c in policy.cameras}
@@ -949,10 +1109,13 @@ def selftest(a, cfg: Cfg):
     task = np.full(B, TASK_TO_ID[cfg.task])
     ref = policy.predict(imgs, prop, grip, task, generator=torch.Generator(device=a.device).manual_seed(5))
     enc = policy.encode(imgs, prop, grip, task)
-    noise = torch.randn(B, HORIZON, ACTION_DIM, device=a.device, generator=torch.Generator(device=a.device).manual_seed(5))
+    noise = torch.randn(B, cfg.horizon, ACTION_DIM, device=a.device,
+                        generator=torch.Generator(device=a.device).manual_seed(5))
     got = policy.decode(enc, noise)
     err = float(np.abs(ref - got).max())
-    print(f"selftest: encode+decode vs predict, same noise: max |diff| {err:.2e}")
+    print(f"selftest: chunk length {cfg.horizon} (checkpoint), replan {cfg.replan}; encode+decode vs predict, same "
+          f"noise: max |diff| {err:.2e}")
+    assert got.shape == (B, cfg.horizon, ACTION_DIM), got.shape
     assert err < 1e-5, err
     other = policy.decode(enc, torch.zeros_like(noise))
     print(f"selftest: zero noise vs N(0, I) noise: mean |diff| {float(np.abs(other - got).mean()):.3f} (should be > 0)")
@@ -973,18 +1136,114 @@ def selftest(a, cfg: Cfg):
         a_det = L.sac.actor.mode(obs)
         assert a_det.shape == (B, small.d) and a_det.abs().max() <= 1
         w = expand_latent(small, small.b_w * a_det)
-        assert w.shape == (B, HORIZON, ACTION_DIM)
+        assert w.shape == (B, small.horizon, ACTION_DIM)
         L.start_round(["actor"], actor=None)
         sd = torch.load(Path(td) / "ckpt" / "learner.pt", map_location="cpu", weights_only=False)
         L2 = SAC(small, a.device)
         L2.load_state_dict(sd["sac"])
         assert torch.equal(L2.actor.mode(obs), L.sac.actor.mode(obs))
+        if L.sac.log_lam is not None:
+            assert torch.equal(L2.log_lam, L.sac.log_lam)
         L.train_hist = [{"success": i % 2, "progress": 0.5, "return": 1.0, "actor_decisions": 0} for i in range(120)]
         L.plot()
         print(f"selftest: checkpoint round-trip ok; curve.png {'written' if (Path(td) / 'curve.png').exists() else 'skipped (no matplotlib)'}")
     print(f"selftest: McNemar p(3, 10) = {mcnemar_p(3, 10):.4f} (exact: 0.0923)")
     assert abs(mcnemar_p(3, 10) - 0.0923) < 1e-3
+    selftest_v3(a.device)
     print("selftest OK")
+
+
+def selftest_v3(device):
+    """v3's mechanisms and the chunk length on synthetic data (no policy): the ensemble and REDQ's subset, the clipped
+    target, the pessimistic actor objective, the budget's multiplier, latent sizes for other H."""
+    torch.manual_seed(0)
+    v3 = Cfg(hidden=32, batch=64, n_critics=10, target_subset=2, actor_pessimism=1.0, q_clip=True, shift_rms=0.5)
+    B, d = v3.batch, v3.d
+    s, s2 = torch.randn(B, OBS_DIM, device=device), torch.randn(B, OBS_DIM, device=device)
+    act = torch.rand(B, d, device=device) * 2 - 1
+    # (1) ensemble: one batched network of 10 independent members; a subset runs exactly those members
+    sac = SAC(v3, device)
+    q_all = sac.critic(s, act)
+    sub = torch.tensor([7, 2], device=device)
+    q_sub = sac.critic(s, act, sub)
+    assert q_all.shape == (10, B) and q_sub.shape == (2, B), (q_all.shape, q_sub.shape)
+    assert torch.allclose(q_sub, q_all[sub], atol=1e-5), (q_sub - q_all[sub]).abs().max()
+    assert float(q_all.detach().std(0).mean()) > 1e-3  # independently initialised members disagree
+    picks = [tuple(sorted(sac.target_subset().tolist())) for _ in range(500)]
+    assert all(len(set(p)) == 2 for p in picks) and set(itertools.chain(*picks)) == set(range(10))
+    print(f"selftest v3: critics {tuple(q_all.shape)}, subset {tuple(q_sub.shape)} = those members exactly; "
+          f"500 REDQ draws: {len(set(picks))} of 45 distinct pairs, all 10 members used")
+    # (2) the TD target: min over the drawn pair of target critics, then clipped to [0, r_max]
+    r = torch.tensor([10.0, -10.0, 0.3], device=device).repeat_interleave(B // 3 + 1)[:B]  # above, below, inside
+    done = (torch.arange(B, device=device) % 3 == 0).float()
+    alpha = sac.log_alpha.detach().exp()
+    cuda = str(device).startswith("cuda")
+    g_state, rng = sac.subset_gen.get_state(), torch.get_rng_state()
+    rng_cuda = torch.cuda.get_rng_state(device) if cuda else None
+    y, y_raw = sac.td_target(r, s2, done, alpha)
+    sac.subset_gen.set_state(g_state)  # replay the same draws by hand
+    torch.set_rng_state(rng)
+    if cuda:
+        torch.cuda.set_rng_state(rng_cuda, device)
+    with torch.no_grad():
+        a2, logp2 = sac.actor.sample(s2)
+        pair = sac.target_subset()
+        want = r + (1 - done) * v3.gamma * (sac.critic_t(s2, a2)[pair].min(0).values - alpha * logp2)
+    assert torch.allclose(y_raw, want, atol=1e-5), (y_raw - want).abs().max()
+    assert float(y.min()) >= 0 and float(y.max()) <= v3.r_max and (y_raw > v3.r_max).any() and (y_raw < 0).any()
+    inside = (y_raw >= 0) & (y_raw <= v3.r_max)
+    assert torch.equal(y[inside], y_raw[inside])
+    y1, _ = SAC(dataclasses.replace(v3, q_clip=False), device).td_target(r, s2, done, alpha)
+    assert float(y1.max()) > v3.r_max  # off: no clipping (v1)
+    print(f"selftest v3: TD target = min of target critics {pair.tolist()}; clipped to [0, {v3.r_max:.3f}] "
+          f"(raw {float(y_raw.min()):.2f} .. {float(y_raw.max()):.2f}; {float((~inside).float().mean()):.0%} clipped)")
+    # (3) the actor's objective: mean - k std over the members (k = 1), the min when k < 0 (v1)
+    qa = torch.tensor([[1.0, 0.0, 2.0, 3.0], [1.0, 2.0, 2.0, 1.0], [1.0, 1.0, 2.0, 2.0]])
+    want = torch.tensor([1.0, 0.0, 2.0, 1.0])  # means 1, 1, 2, 2; unbiased stds 0, 1, 0, 1
+    assert torch.allclose(sac.actor_q(qa), want), sac.actor_q(qa)
+    assert torch.equal(SAC(dataclasses.replace(v3, actor_pessimism=-1.0), device).actor_q(qa), qa.min(0).values)
+    assert torch.allclose(SAC(dataclasses.replace(v3, actor_pessimism=2.0), device).actor_q(qa),
+                          torch.tensor([1.0, -1.0, 2.0, 0.0]))
+    print("selftest v3: actor objective = ensemble mean - 1 std (same mean, more disagreement -> lower); "
+          "min when pessimism < 0")
+    # (4) the budget's multiplier: up while violated, down while slack; and the actor feels it
+    buf = Replay(512, OBS_DIM, d, device)
+    for i in range(256):
+        buf.add(torch.randn(OBS_DIM), torch.rand(d) * 2 - 1, float(i % 4 == 0), torch.randn(OBS_DIM), i % 9 == 0)
+    gen = torch.Generator(device=device).manual_seed(3)
+    for rho, way in ((0.05, "violated"), (1.45, "slack")):
+        torch.manual_seed(0)
+        sl = SAC(dataclasses.replace(v3, shift_rms=rho), device)
+        rms0 = float((v3.b_w * torch.tanh(sl.actor(s)[0])).pow(2).mean().sqrt())
+        lam = [float(sl.log_lam.exp())]
+        for _ in range(40):
+            sl.update(buf.sample(v3.batch, generator=gen))
+            lam.append(float(sl.log_lam.exp()))
+        st = sl.pop_stats(40)
+        rms1 = float((v3.b_w * torch.tanh(sl.actor(s)[0])).pow(2).mean().sqrt())
+        steps = np.diff(lam)
+        print(f"selftest v3: budget rho {rho} ({way}; w_det RMS {rms0:.3f} -> {rms1:.3f}): lambda "
+              f"{lam[0]:.4f} -> {lam[-1]:.4f} over 40 updates; y_hi {st['y_hi']:.2f} w_over {st['w_over']:.2f}")
+        if way == "violated":
+            assert (steps > 0).all() and st["w_over"] == 1.0, (lam, st)
+        else:
+            assert (steps < 0).all() and st["w_over"] == 0.0, (lam, st)
+            assert rms1 < rho
+    fl = SAC(dataclasses.replace(v3, shift_rms=1.45, shift_lambda0=0.0101, shift_lambda_min=0.01), device)
+    for _ in range(40):
+        fl.update(buf.sample(v3.batch, generator=gen))
+    assert abs(float(fl.log_lam.exp()) - 0.01) < 1e-6, float(fl.log_lam.exp())
+    print(f"selftest v3: slack budget from lambda 0.0101 stops at the floor: {float(fl.log_lam.exp()):.4f}")
+    off = SAC(Cfg(hidden=32), device)
+    assert off.log_lam is None and off.pop_stats(0) == {}
+    # (5) other chunk lengths (E5): the latent, the noise shape and the decision count follow H and replan
+    for H, rp in ((30, 8), (10, 5), (5, 2), (1, 1)):
+        c = Cfg(horizon=H, replan=rp)
+        w = expand_latent(c, torch.zeros(2, c.d))
+        assert c.d == 14 * H and w.shape == (2, H, ACTION_DIM)
+        assert expand_latent(dataclasses.replace(c, latent="repeat"), torch.zeros(2, ACTION_DIM)).shape == (2, H, 14)
+        print(f"selftest: H {H:2d}, replan {rp}: latent {c.d} dims, <= {c.max_decisions} decisions per episode")
+    assert Cfg().max_decisions == 25 and Cfg().d == 420
 
 
 def main():
@@ -998,13 +1257,25 @@ def main():
     p.add_argument("--max-batch", type=int, default=32)
     p.add_argument("--roboeval-solution", default=None, help="RoboEvalSolution checkout (for openpi_client)")
     p.add_argument("--selftest", action="store_true")
-    for f in dataclasses.fields(Cfg):
-        p.add_argument("--" + f.name.replace("_", "-"), type=type(f.default), default=f.default,
-                       help=f"Cfg.{f.name} (default {f.default})")
+    flags = [f for f in dataclasses.fields(Cfg) if f.name not in NOT_FLAGS]
+    for f in flags:
+        if isinstance(f.default, bool):  # --q-clip / --no-q-clip
+            p.add_argument("--" + f.name.replace("_", "-"), action=argparse.BooleanOptionalAction, default=f.default,
+                           help=f"Cfg.{f.name} (default {f.default})")
+        else:
+            p.add_argument("--" + f.name.replace("_", "-"), type=type(f.default), default=f.default,
+                           help=f"Cfg.{f.name} (default {f.default})")
     a = p.parse_args()
-    cfg = Cfg(**{f.name: getattr(a, f.name) for f in dataclasses.fields(Cfg)})
+    cfg = Cfg(**{f.name: getattr(a, f.name) for f in flags}, horizon=ckpt_horizon(a.ckpt))
     if cfg.latent not in ("full", "repeat"):
         p.error("--latent: full or repeat")
+    if not 1 <= cfg.replan <= cfg.horizon:
+        p.error(f"--replan {cfg.replan}: must be in [1, the checkpoint's chunk length {cfg.horizon}]")
+    if cfg.n_critics < 2 or not 0 <= cfg.target_subset <= cfg.n_critics:
+        p.error("--n-critics >= 2 and 0 <= --target-subset <= --n-critics")
+    if not (0 <= cfg.shift_rms < cfg.b_w and 0 <= cfg.shift_lambda_min <= cfg.shift_lambda0 and cfg.shift_lambda0 > 0):
+        p.error("--shift-rms in [0, b_w) (|w| < b_w always), 0 <= --shift-lambda-min <= --shift-lambda0, "
+                "--shift-lambda0 > 0")
     train_seeds = range(cfg.train_seed_start, cfg.train_seed_start + cfg.train_episodes)
     eval_seeds = range(cfg.eval_seed_start, cfg.eval_seed_start + cfg.eval_seeds)
     if set(train_seeds) & set(eval_seeds) or set(train_seeds) & set(range(1000, 1050)):
@@ -1018,12 +1289,19 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     mp = import_msgpack_numpy(a.roboeval_solution)
     policy = load(a)
-    meta = {"server": "roborl/vla/dsrl.py", "config": "dsrl", "action_horizon": HORIZON, "action_repr": "cumulative",
-            "cameras": list(policy.cameras), "checkpoint": str(Path(a.ckpt).resolve()),
+    check_horizon(policy, cfg)
+    meta = {"server": "roborl/vla/dsrl.py", "config": "dsrl", "action_horizon": cfg.horizon, "replan": cfg.replan,
+            "action_repr": "cumulative", "cameras": list(policy.cameras), "checkpoint": str(Path(a.ckpt).resolve()),
             "policy_id": str(Path(a.ckpt).resolve()), "policy": json.loads(json.dumps(policy.metadata(), default=str)),
             "ignored_request_fields": ["inpaint", "overrides"], "per_request_overrides": [], "max_candidates": 1,
             "defaults": {}}
+    log.info("chunk length %d (checkpoint), %d executed per decision, <= %d decisions per episode, latent %d dims; "
+             "v3: q_clip %s (r_max %.3f), %d critics, target subset %s, actor %s, noise budget %s, utd %g",
+             cfg.horizon, cfg.replan, cfg.max_decisions, cfg.d, cfg.q_clip, cfg.r_max, cfg.n_critics,
+             cfg.target_subset or "all", "min" if cfg.actor_pessimism < 0 else f"mean - {cfg.actor_pessimism:g} std",
+             f"rms <= {cfg.shift_rms:g}" if cfg.shift_rms > 0 else "off", cfg.utd)
     (out / "config.json").write_text(json.dumps({"cfg": dataclasses.asdict(cfg), "latent_dim": cfg.d, "obs_dim": OBS_DIM,
+                                                 "max_decisions": cfg.max_decisions, "r_max": cfg.r_max,
                                                  "device": a.device, "max_batch": a.max_batch, "server": meta,
                                                  "commit": os.environ.get("GIT_COMMIT"), "argv": sys.argv}, indent=1))
     learner = Learner(cfg, policy, a.device, out, a.max_batch)
