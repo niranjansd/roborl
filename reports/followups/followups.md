@@ -344,11 +344,24 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
 
 ## Next (decisions for you)
 
-1. **Raise the total cloud cap from $200 to about $250?**
+1. **Raise the total cloud cap from $200 to about $250, for a reduced E5 RL phase?**
    - **What's left:** the ledger stands at $197.15 of $200, counted at each job's worst-case cap. Actual spend over all jobs since 2026-11-26 is about $135; every job has finished.
-   - **What the extra ~$50 buys:**
-     - the RL test (E2's DSRL v4) on each chunk-length model: 5 jobs × about $5 (one-action and 0.1 s chunks need more decisions per attempt, so they run slower);
-     - the executed-length controls (k = 2 for H = 30, 20, 10, and H = 2 at k = 1): about $17.
+   - **Corrected cost of the RL test.** An RL attempt costs more the more decisions it has. The scoring runs give the ratio: per episode, the 0.25 s and 0.1 s models take 3.4× the 1.5 s model's time, and one action 7×. So 3,000 attempts, as in E2, would cost about:
+
+     | Chunk | Actual (estimate) |
+     |---|---:|
+     | 1 s | $4 |
+     | 0.5 s | $6 |
+     | 0.25 s | $13 |
+     | 0.1 s | $13 |
+     | one action | $26, over the $25 per-job cap |
+
+   - **Recommended: 1 s, 0.5 s and 0.25 s only, about $23.**
+     - The 0.1 s and one-action models score 0 of 40 on LiftTray, so RL would start without a single success.
+     - The probe already shows that one of their decisions reaches the next sub-goal 0–2% of the time.
+   - **Plus the executed-length controls** (k = 2 for H = 30, 20, 10, and H = 2 at k = 1): about $17.
+   - **Together:** about $40 actual and $45 at worst-case caps, hence $250. All five chunk lengths would need about $300 and a per-job exception for the one-action run.
+   - **The code is ready.** The RL now runs on every chunk length; a local end-to-end check passed on the one-action model.
 2. **Optional, about $6 each:**
    - the temperature checks in E1 (2M checkpoint at temperature 0.3; 12M at 1.5);
    - a second RL run on the 12M and 2M checkpoints, to measure differences between RL runs in E2.

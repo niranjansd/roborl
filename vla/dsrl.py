@@ -1330,7 +1330,7 @@ def selftest_v4(a, cfg: Cfg, policy, img: dict, prop, grip):
                 n_seen.append(L.buf.n)
             fut = Future()
             L.handle_control(0, {"type": "dsrl_end", "ep": job["job_id"], "progress": 1.0, "success": True,
-                                 "termination": "success", "steps": 3 * c.replan + 2, "error": None,
+                                 "termination": "success", "steps": 3 * c.replan + min(2, c.replan), "error": None,
                                  "summary": {"tp": 1.0}}, fut)
             assert L.buf.n == 4 and L.transitions == 4 and L.stats["decision_mismatch"] == 0
             if mode == "td":  # stored as they happen (the k-th request stores decision k-1's transition)
