@@ -149,9 +149,9 @@ def fig_reach(rows):
     labels = [f"{h / 20:g} s\nruns {kmap[h]}" for h in Hs]
     for axx in (ax, bx):
         axx.set_xticks(x, labels, fontsize=12.5)
-        axx.set_xlabel("predicted chunk length (k = steps one decision executes)")
+        axx.set_xlabel("predicted chunk (runs k = steps per decision)")
     ax.set_ylabel("spread of hand positions after\none decision (mm, 128 noises)")
-    ax.set_yscale("log")
+    ax.set_ylim(0, None)
     ax.legend(frameon=False, fontsize=13, loc="upper right")
     ax.set_title("How far apart one decision can put the hands", fontsize=14, color=INK2)
     bx.set_ylabel("noises whose one decision reaches\nthe next sub-goal (%)")
@@ -160,8 +160,8 @@ def fig_reach(rows):
     r30 = agg([r for r in rows if r["stage"] == "pregrasp"], "reach_k")
     msg = ""
     if (30, "pregrasp") in r30 and (1, "pregrasp") in r30:
-        msg = (f"pre-grasp: {r30[(30, 'pregrasp')][0]:.0f} mm for the 1.5 s chunk (runs 8) vs "
-               f"{r30[(1, 'pregrasp')][0]:.1f} mm for one action; 36 states (12 episodes x 3 stages), ±1 s.e.")
+        msg = (f"pre-grasp: {r30[(30, 'pregrasp')][0]:.0f} mm after one decision of the 1.5 s chunk vs "
+               f"{r30[(1, 'pregrasp')][0]:.0f} mm for one action; 12 states per stage, 128 noises, ±1 s.e.")
     title(fig, "Shorter chunks shrink what one RL decision can change", msg)
     finish(fig, "fig_e5_probe_reach.png")
 
@@ -173,27 +173,30 @@ def fig_cont(crows):
     kmap = {m[2]: m[3] for m in MODELS}
     x = np.arange(len(Hs))
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(13, 5.5))
-    eff, suc, calls = [], [], []
+    suc, calls = [], []
     for h in Hs:
         rr = [r for r in crows if r["H"] == h]
-        e = np.array([r["between"] - r["within"] / 2 for r in rr])
-        eff.append((e.mean(), e.std(ddof=1) / np.sqrt(len(e)) if len(e) > 1 else 0))
-        suc.append(np.mean([r["success"] for r in rr]))
+        v = np.array([r["success"] for r in rr])
+        suc.append((100 * v.mean(), 100 * v.std(ddof=1) / np.sqrt(len(v)) if len(v) > 1 else 0))
         calls.append(np.mean([r["calls"] for r in rr]))
-    ax.bar(x, [e[0] for e in eff], yerr=[e[1] for e in eff], color="#257de0", width=0.6)
-    ax.axhline(0, color=INK2, lw=1)
-    ax.set_ylabel("outcome variance set by the\nfirst decision (success²)")
-    ax.set_title("The first decision's grip on the outcome", fontsize=14, color=INK2)
+    ax.bar(x, [m for m, _ in suc], yerr=[e for _, e in suc], color="#257de0", width=0.6,
+           error_kw=dict(ecolor=INK2, lw=1.5))
+    for xi, (m, e) in zip(x, suc):
+        ax.annotate(f"{m:.0f}%", (xi, m + e), xytext=(0, 4), textcoords="offset points", ha="center", fontsize=12.5)
+    ax.set_ylim(0, 100)
+    ax.set_ylabel("task success when the model\ntakes over (%)")
+    ax.set_title("Finishing from the same mid-task states", fontsize=14, color=INK2)
     bx.bar(x, calls, color=GREY, width=0.6)
-    for xi, c, s in zip(x, calls, suc):
-        bx.annotate(f"{c:.0f}", (xi, c), xytext=(0, 4), textcoords="offset points", ha="center", fontsize=12)
-    bx.set_ylabel("decisions to finish the episode\n(from pre-grasp / pre-lift)")
-    bx.set_title("Decisions an RL agent must credit", fontsize=14, color=INK2)
+    for xi, c in zip(x, calls):
+        bx.annotate(f"{c:.0f}", (xi, c), xytext=(0, 4), textcoords="offset points", ha="center", fontsize=12.5)
+    bx.set_ylabel("decisions taken to finish")
+    bx.set_title("Decisions an RL agent would have to credit", fontsize=14, color=INK2)
     for axx in (ax, bx):
         axx.set_xticks(x, [f"{h / 20:g} s\nruns {kmap[h]}" for h in Hs], fontsize=12.5)
     n_states = len({(r['seed'], r['stage']) for r in crows})
-    title(fig, "With short chunks, one decision barely moves the outcome, and there are many more of them",
-          f"{n_states} pre-grasp / pre-lift states, 4 first noises x 2 continuation seeds each; ±1 s.e. over states")
+    ratio = calls[-1] / calls[0]
+    title(fig, f"From the same mid-task states, short chunks finish as often, but take up to {ratio:.0f}× more decisions",
+          f"{n_states} LiftTray states (pre-grasp and pre-lift), 8 runs each (4 first noises × 2 seeds); ±1 s.e. over states")
     finish(fig, "fig_e5_probe_outcome.png")
 
 

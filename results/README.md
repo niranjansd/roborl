@@ -48,7 +48,10 @@ Success = mean over tasks of the episode success rate; score = the challenge's c
 | `nano_ema_1M_ema_eval40` | 8 | 320 | 20.0% | 0.209 |
 | `nano_ema_1M_eval40` | 8 | 320 | 21.6% | 0.219 |
 | `nano_h10_1M_eval40_k5` | 8 | 320 | 15.6% | 0.168 |
+| `nano_h1_1M_eval40_k1` | 8 | 320 | 6.2% | 0.077 |
 | `nano_h20_1M_eval40_k10` | 8 | 320 | 18.1% | 0.192 |
+| `nano_h2_1M_eval40_k2` | 8 | 320 | 6.2% | 0.085 |
+| `nano_h5_1M_eval40_k2` | 8 | 320 | 12.8% | 0.137 |
 | `nano_lr3e4_1M_eval40` | 8 | 320 | 21.6% | 0.232 |
 | `nano_lr3e5_1M_eval40` | 8 | 320 | 14.4% | 0.160 |
 | `nano_wd05_1M_eval40` | 8 | 320 | 20.6% | 0.221 |

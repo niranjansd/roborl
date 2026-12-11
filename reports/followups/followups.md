@@ -13,12 +13,9 @@
   - We read that as "run the RL test (E2's protocol) and the noise probe (E3's) on each chunk length".
   - The probe is done locally at no cost.
   - The RL runs on each chunk length would take the cloud spend past the $200 cap, so they wait for your decision.
-- **Status (2026-12-11, 16:30 UTC).**
-  - **Done:** E1, E2, E3; E5 training of all five chunk lengths, and the scores of two of them.
-  - **Running:**
-    - three E5 scores (0.25 s, 0.1 s, one action), due by about 19:00 UTC;
-    - the E5 noise probe and its closed-loop continuations, local CPU.
-  - **Waiting for you:** two decisions at the end ("Next").
+- **Status (2026-12-11, 22:30 UTC).**
+  - **Done:** E1, E2, E3, and E5's imitation half (five trainings, their scores, the noise probe).
+  - **Waiting for you:** E5's RL half needs a decision on the budget; see "Next".
 
 **Findings.**
 - **E1: held-out flow loss ranks checkpoints backwards. The model gets better by committing, not by becoming more accurate.**
@@ -48,11 +45,22 @@
   - **Before the lift, in episodes that failed, the behaviour is mostly missing.** In 4–5 of 6 such states, no noise lifts the tray within one decision. That is a limit of what the generator can express, not of exploration.
   - **More imitation training narrows the fan of trajectories 3×.** The average noise gets better; the best noise does not. That matches E1 and E2.
   - **The raw noise is a poor coordinate for learning.** From the noise alone, a classifier tells good noises from bad only weakly (AUC 0.60–0.67). From the chunk the noise produces, it does so well (AUC 0.94).
-- **E5 (partial): at 1M samples, shorter chunks have not helped so far.**
-  - 1.5 s chunk, three trainings: 19–24%.
-  - 1 s chunk: 18.1%.
-  - 0.5 s chunk: 15.6%.
-  - Per predicted step, shorter chunks are more accurate, but they need many more decisions per episode. The probe so far shows that one short decision moves the hands much less.
+- **E5: at 1M samples, every shorter chunk does worse, and there is no intermediate optimum between one action and 1.5 s.**
+  - Success by chunk length:
+
+    | Chunk | Success |
+    |---|---:|
+    | 1.5 s (three trainings) | 19–24% |
+    | 1 s | 18.1% |
+    | 0.5 s | 15.6% |
+    | 0.25 s | 12.8% |
+    | 0.1 s | 6.3% |
+    | one action (0.05 s) | 6.3% |
+
+  - **Predicted length matters on its own.** Executing the same 2 steps per decision, the model that predicts 0.25 s ahead scores twice the one that predicts 0.1 s (12.8% vs 6.3%).
+  - **Short chunks lose on the way in, not at the finish.** On LiftTray, the 0.1 s and one-action models never succeed from the start (0 of 40). Put in the same mid-task states as the 1.5 s model, they finish as often (40–43% vs 45%).
+  - **For RL, short chunks mean small decisions.** One decision's chance of reaching the next sub-goal falls from about 50% (1–1.5 s chunks) to 0–2% at pre-grasp (0.25 s and shorter). Episodes need 4–9× more decisions.
+  - So the hypothesis's cost is real: a heavier exploration and credit-assignment job. Its benefit, more flexibility, did not show up in imitation.
 
 ## Setup
 
@@ -262,26 +270,62 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
 | 1.5 s (H = 30), 3 trainings | 8 (0.4 s) | 19.4 / 21.6 / 24.4% | 42 | 44 mm | 86 mm |
 | 1 s (H = 20) | 10 (0.5 s) | 18.1% | 34 | 45 mm | 74 mm |
 | 0.5 s (H = 10) | 5 (0.25 s) | 15.6% | 69 | 45 mm | 53 mm |
-| 0.25 s (H = 5) | 2 (0.1 s) | *scoring* | | 33 mm | 33 mm |
-| 0.1 s (H = 2) | 2 (0.1 s) | *scoring* | | 15 mm | 15 mm |
-| one action (H = 1) | 1 (0.05 s) | *scoring* | | 7.6 mm | 7.6 mm |
+| 0.25 s (H = 5) | 2 (0.1 s) | 12.8% | 179 | 33 mm | 33 mm |
+| 0.1 s (H = 2) | 2 (0.1 s) | 6.3% | 180 | 15 mm | 15 mm |
+| one action (H = 1) | 1 (0.05 s) | 6.3% | 376 | 7.6 mm | 7.6 mm |
 
 ![Offline error by chunk length, and decisions per episode](/api/file?path=/home/lebeast/data/learnrl/reports/followups/e5/fig_e5_offline.png)
 
-**So far.**
+**Results.**
 - **Per-step accuracy doesn't depend on chunk length.** Position error at step 8 is the same for H = 30, 20 and 10 (44–45 mm). Shorter chunks score lower error only because they predict less far ahead.
 - **Held-out flow loss rises as chunks get shorter:** 0.30 (H = 30) → 0.58 (H = 1). That is not a quality signal; it is a different task (no neighbouring steps to lean on), and E1 already showed the loss is a poor guide.
-- **Success has not improved so far:** 18.1% at 1 s and 15.6% at 0.5 s, against the reference's 19–24% at 1M samples.
-- **Caveat: one training per length.** A difference of up to about 7 points is within run-to-run noise.
+- **Success falls steadily as the chunk shortens:** 18.1% at 1 s, 15.6% at 0.5 s, 12.8% at 0.25 s, and 6.3% at both 0.1 s and one action, against the reference's 19–24% at 1.5 s.
+  - **Caveat: one training per length.** One step on its own is within run-to-run noise (about 7 points).
+  - **The trend over six lengths is not noise:** from 1.5 s to 0.1 s it drops 15 points.
+  - **Most tasks follow it** (figure below). LiftTray and RotateValve fall hardest: from 28% and 31% at 1.5 s to 0–8% at 0.1 s and one action. PackBox is the exception; it holds at 15–23% down to 0.1 s.
+- **Predicted vs executed length.** The 0.25 s and 0.1 s models both execute 2 steps before replanning, so they differ only in how far they predict.
+  - Predicting further ahead doubles success (12.8% vs 6.3%).
+  - In imitation, the longer prediction acts as a useful auxiliary target even when most of it is thrown away.
+  - The planned controls (all lengths at k = 2) would separate the two effects fully.
 
-**The RL side (probe, partial).**
-- We ran the E3 probe on each chunk-length model, each at its own executed length k: the same states, the same noises, and the H = 30 1M model as reference.
-- **What one decision can change shrinks fast with k:** at pre-grasp, the hands spread about 41 mm after one 8-step decision of the 1.5 s model, against about 9 mm after one action.
-- **Per unit time, diversity is not higher:** after one step (0.05 s) all models spread about 9 mm.
-- So a shorter chunk hands RL many more, smaller decisions, without more variety per second: a heavier credit-assignment job.
-- The closed-loop continuations measure how much of the episode's outcome the first decision sets, for each chunk length. They are still running.
+![Per-task success by chunk length](/api/file?path=/home/lebeast/data/learnrl/reports/followups/e5/fig_e5_per_task.png)
 
-![What one decision can change, by chunk length (partial)](/api/file?path=/home/lebeast/data/learnrl/reports/followups/e5/fig_e5_probe_reach.png)
+**The RL side (probe).**
+- We ran the E3 probe on each chunk-length model, each at its own executed length k:
+  - the same 36 states;
+  - 128 noises each;
+  - the 1.5 s model trained on the same 1M samples as reference.
+- **What one decision can change shrinks with k.** At pre-grasp, the 128 noises put the hands:
+  - 44 mm apart after one decision of the 1.5 s model;
+  - 60 mm after one decision of the 1 s model (10 steps);
+  - 17–20 mm after one 2-step decision;
+  - 11 mm after one action.
+- **Per unit time, diversity is not higher.** After the first step (0.05 s), every model's noises spread 9–11 mm.
+- **One decision's chance of reaching the next sub-goal collapses:**
+
+  | Chunk | Pre-grasp | Pre-lift |
+  |---|---:|---:|
+  | 1 s | 53% | 42% |
+  | 1.5 s | 47% | 37% |
+  | 0.5 s | 18% | 32% |
+  | 0.25 s | 2% | 13% |
+  | 0.1 s | 2% | 16% |
+  | one action | 0% | 4% |
+
+  - Whatever a short-chunk agent achieves, it achieves through long sequences of decisions. An RL agent must learn to credit across those.
+- So a shorter chunk hands RL many more, smaller decisions without more variety per second: the exploration and credit-assignment burden the hypothesis predicted.
+
+![What one decision can change, by chunk length](/api/file?path=/home/lebeast/data/learnrl/reports/followups/e5/fig_e5_probe_reach.png)
+
+**Closed loop from the same states.** Each model took over at 12 of the states, 6 pre-grasp and 6 pre-lift: 4 first noises × 2 continuation seeds, run to the end of the episode.
+- **Every chunk length finishes about as often:** 40–57%, with no trend (±13 points per model).
+  - Yet from the start of the episode, the 0.1 s and one-action models never complete LiftTray (0 of 40); the 1.5 s models do in 28%.
+  - So the short chunks lose in getting to the grasp. Once there, they can finish.
+  - A likely reason, not tested here: the usual case for chunking, that a short-horizon policy can switch between demonstrated ways of approaching from one decision to the next.
+- **They need up to 9× more decisions to do it:** 7 for the 1.5 s chunk, 27–31 at 2 steps, 61 at one action.
+- **How much of the outcome the first decision sets is too small to measure** at any length with this design (4 noises × 2 seeds per state). The variance it explains is within ±0.03 of zero for every model.
+
+![Continuations from the same states](/api/file?path=/home/lebeast/data/learnrl/reports/followups/e5/fig_e5_probe_outcome.png)
 
 ## What it adds up to
 
@@ -291,11 +335,17 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
   - The sample spread does mark the transition, and it is cheap to measure offline.
 - **The two limits are both real.** Where the policy almost works, the good behaviour is inside the generator, and DSRL finds it (pre-grasp, E2's gains). Where the policy fails late, the generator cannot produce what is needed in one decision; no noise search fixes that.
 - **The noise is an awkward action space for RL.** Near-unpredictable from the noise, easy from the chunk (E3). A critic over the chunk, or DSRL's noise-aliased variant, is the natural next step.
+- **As motor "tokens", longer chunks win at this scale (E5).**
+  - From 1.5 s down to one action, imitation gets steadily worse, and the loss is in reaching the critical states, not in finishing from them.
+  - One RL decision gets steadily weaker, and episodes need up to 9× more of them.
+  - The tokenisation analogy holds in one respect: predicting a longer chunk helps even when only its start is used, much as predicting more future tokens shapes a language model's representation.
+  - The hoped-for compositional benefit of short chunks did not show at 1M samples.
+  - Whether a longer chunk than 1.5 s, or more training, changes this is open.
 
 ## Next (decisions for you)
 
 1. **Raise the total cloud cap from $200 to about $250?**
-   - **What's left:** the ledger stands at $197.15 of $200, counted at each job's worst-case cap. Actual spend over all jobs since 2026-11-26 is about $140, even with the three running jobs counted at their full cap.
+   - **What's left:** the ledger stands at $197.15 of $200, counted at each job's worst-case cap. Actual spend over all jobs since 2026-11-26 is about $135; every job has finished.
    - **What the extra ~$50 buys:**
      - the RL test (E2's DSRL v4) on each chunk-length model: 5 jobs × about $5 (one-action and 0.1 s chunks need more decisions per attempt, so they run slower);
      - the executed-length controls (k = 2 for H = 30, 20, 10, and H = 2 at k = 1): about $17.
@@ -312,7 +362,7 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
   | E1 evals | 2 | $10.26 | about $8.0 |
   | E2 DSRL v3 | 3 | $19.92 | about $13.4 |
   | E2 DSRL v4 | 3 | $15.39 | about $11.3 |
-  | E5 | 5 | $27.99 | about $5.5 so far for the two finished jobs; three still running |
+  | E5 | 5 | $27.99 | about $21.5 |
 
 - **Local work:** E1's offline analysis, E3 and the E5 probe ran on the local CPU, at no cloud cost.
 - **Code** (repo `roborl`):

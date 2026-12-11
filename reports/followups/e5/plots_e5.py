@@ -135,8 +135,10 @@ def fig_success(df: pd.DataFrame):
         x = r.H / HZ
         ax.errorbar(x, 100 * r.success, yerr=[[100 * (r.success - lo)], [100 * (hi - r.success)]], fmt="o",
                     color=BLUE, ms=11, mec="white", mew=1.5, elinewidth=1.2, capsize=0, zorder=4)
-        ax.annotate(f"{100 * r.success:.0f}%\nruns {int(r.k)} of {int(r.H)}", (x, 100 * lo), xytext=(0, -6),
-                    textcoords="offset points", ha="center", va="top", fontsize=12.5, color=INK)
+        below = 100 * lo > 9
+        ax.annotate(f"{100 * r.success:.0f}%\nruns {int(r.k)} of {int(r.H)}", (x, 100 * (lo if below else hi)),
+                    xytext=(0, -6 if below else 6), textcoords="offset points", ha="center",
+                    va="top" if below else "bottom", fontsize=12.5, color=INK)
     ax.set_xscale("log")
     ticks = [0.05, 0.1, 0.25, 0.5, 1.0, 1.5]
     ax.set_xticks(ticks, ["1 action\n(0.05 s)", "0.1 s", "0.25 s", "0.5 s", "1 s", "1.5 s"])
@@ -147,10 +149,11 @@ def fig_success(df: pd.DataFrame):
     ax.set_ylabel("task success, 320 scenes (%)")
     if len(e5):
         best = e5.loc[e5.success.idxmax()]
-        line1 = (f"At 1M samples, shorter chunks score {100 * e5.success.min():.0f}–{100 * e5.success.max():.0f}%; "
-                 f"the 1.5 s reference {100 * ref.success.min():.0f}–{100 * ref.success.max():.0f}%")
-        line2 = (f"best shorter chunk: {sec(int(best.H))} ({100 * best.success:.0f}%); {len(e5)} of {len(E5)} lengths "
-                 "scored; one training each, so gaps under ~7 points are noise")
+        line1 = (f"At 1M samples, success falls as the chunk shortens: {100 * ref.success.mean():.0f}% at 1.5 s → "
+                 f"{100 * e5.success.iloc[-1]:.0f}% at {sec(int(e5.H.iloc[-1]))}")
+        k2 = e5[e5.k == 2].set_index("H").success
+        line2 = (f"same 2 steps executed, longer prediction wins: 0.25 s {100 * k2[5]:.0f}% vs 0.1 s {100 * k2[2]:.0f}%; "
+                 if 5 in k2 and 2 in k2 else "") + "one training per length (±~7 points)"
         title(fig, line1, line2)
     finish(fig, "fig_e5_success.png")
 
