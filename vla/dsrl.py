@@ -119,6 +119,26 @@ safe for the same reason); the training noise adds the actor's exploration sprea
 (w_det_rms; also for v1) are logged. (4) --utd 5 (the DSRL code's simulation setting) instead of 10: it pays for 5x the critics, and
 halves the gradient steps the actor takes against each new critic error.
 
+v4 (flags --critic-target mc --n-critics 10 --actor-pessimism 1 --shift-rms 0.5 --utd 5; --target-subset 2 is
+harmless and unused by a pure MC target). v3 still overestimated: ~1 h in, the critics' Q on the stored noise was
+3.15-3.19 for all three base checkpoints, pinned under r_max 3.33 (9-30% of raw targets clipped at the top), while those
+transitions had earned 0.79 (2M, 29% training success) to 1.54 (12M, 61%) of discounted return; the 10 members agreed
+everywhere (spread 0.03), so the pessimism term did nothing; the clip had turned v1's divergence into a flat plateau
+with no signal. The bootstrap is the culprit: each target is built from the critic's own value of the actor's noise,
+which the actor has just pushed up. --critic-target mc replaces it with what actually happened: the critic regresses
+the episode's observed discounted return-to-go g_t = sum_k gamma^k r_{t+k} (every episode end is terminal) on
+(state, stored noise), with no bootstrap, no actor and no entropy term in the target. That is plain supervised
+regression of observed outcomes, so it cannot run away (g lies in [0, r_max] by construction, so q_clip is a no-op and
+v4 drops it), and its target noise differs per sample, so the ensemble's disagreement now measures something. The
+critic then estimates Q of the policies that collected the data (warm-up noise and earlier actors), and the actor does
+one step of policy improvement over them (Brandfonbrener et al. 2021, "Offline RL without off-policy evaluation"),
+repeated as its own episodes arrive. To know g, an episode's transitions are held until it ends and stored then, with
+g (td stores them at once, as before; an episode that breaks off is dropped, status.json mc_dropped). --mc-mix beta
+< 1 mixes y = beta g + (1 - beta) TD. The calibration diagnostic, for every mode: per learner.jsonl window, q_data (the
+critics' mean Q of the sampled transitions' noise) against g_data (the return those transitions earned; td fills g in
+when each episode ends, without training on it), q_bias = q_data - g_data and g_known (the share of the batch whose g
+is known; NaN when none); also in status.json's learner_last.
+
 Outputs under --out (anyscale/jobs/dsrl.sh uploads them to $ROBORL_S3/vla/dsrl/<run>/ every few minutes):
   config.json, episodes.jsonl (every episode: mode, arm, round, seed, success, termination, steps, progress, return,
   rewards, decisions by the actor, official metrics, timings), evals.jsonl (per round and arm: per-seed results, means,
@@ -214,11 +234,19 @@ class Cfg:
     shift_lambda0: float = 1.0      # initial Lagrange multiplier of the budget
     shift_lambda_min: float = 0.01  # its floor: in log space it would decay without bound while the budget is slack
     lr_lambda: float = 3e-4         # Adam on log lambda (as the temperature)
+    # v4 (td = v1 / v3; see the docstring)
+    critic_target: str = "td"       # td: the bootstrapped target; mc: the episode's observed discounted return-to-go
+    mc_mix: float = 1.0             # with critic_target mc: y = beta g + (1 - beta) TD target, beta = this (1 = pure MC)
     horizon: int = HORIZON          # the chunk length H: set from the checkpoint (config["expert"]["horizon"]), no flag
 
     @property
     def d(self) -> int:
         return self.horizon * ACTION_DIM if self.latent == "full" else ACTION_DIM
+
+    @property
+    def beta(self) -> float:
+        """Weight of the Monte-Carlo return in the critic's target (0: pure TD, v1 / v3)."""
+        return self.mc_mix if self.critic_target == "mc" else 0.0
 
     @property
     def r_max(self) -> float:
@@ -328,22 +356,44 @@ class Critics(nn.Module):
 
 
 class Replay:
-    """Transitions (s, a, r, s', done) in preallocated tensors on the learner's device; a = w / b."""
+    """Transitions (s, a, r, s', done, g) in preallocated tensors on the learner's device; a = w / b; g = the discounted
+    return-to-go from the transition to its episode's end, NaN until known (td stores a transition as it happens and
+    fills g in at the episode's end; mc stores the whole episode at its end, with g)."""
 
     def __init__(self, cap: int, obs_dim: int, d: int, device):
         z = lambda *s: torch.zeros(*s, device=device)  # noqa: E731
         self.s, self.s2, self.a, self.r, self.done = z(cap, obs_dim), z(cap, obs_dim), z(cap, d), z(cap), z(cap)
-        self.cap, self.n, self.i = cap, 0, 0
+        self.g = torch.full((cap,), math.nan, device=device)
+        self.cap, self.n, self.i, self.total = cap, 0, 0, 0
 
-    def add(self, s, a, r: float, s2, done: bool):
+    def add(self, s, a, r: float, s2, done: bool, g: float = math.nan) -> int:
+        """-> the transition's position in the stream (for set_g)."""
         i = self.i
         self.s[i], self.a[i], self.s2[i] = s, a, s2
-        self.r[i], self.done[i] = float(r), float(done)
+        self.r[i], self.done[i], self.g[i] = float(r), float(done), float(g)
         self.i, self.n = (i + 1) % self.cap, min(self.n + 1, self.cap)
+        self.total += 1
+        return self.total - 1
+
+    def set_g(self, positions: list, values: list) -> None:
+        """Fill in the returns of transitions stored earlier (those already overwritten are skipped)."""
+        keep = [(p % self.cap, v) for p, v in zip(positions, values) if p >= self.total - self.cap]
+        if keep:
+            self.g[torch.tensor([k for k, _ in keep], device=self.g.device)] = torch.tensor(
+                [v for _, v in keep], dtype=self.g.dtype, device=self.g.device)
 
     def sample(self, B: int, generator=None):
         idx = torch.randint(0, self.n, (B,), device=self.s.device, generator=generator)
-        return self.s[idx], self.a[idx], self.r[idx], self.s2[idx], self.done[idx]
+        return self.s[idx], self.a[idx], self.r[idx], self.s2[idx], self.done[idx], self.g[idx]
+
+
+def returns_to_go(rewards: list, gamma: float) -> list:
+    """g_t = sum_k gamma^k r_{t+k} to the episode's end (every end is terminal), in double precision."""
+    g, out = 0.0, []
+    for r in reversed(rewards):
+        g = float(r) + gamma * g
+        out.append(g)
+    return out[::-1]
 
 
 class SAC:
@@ -368,7 +418,7 @@ class SAC:
 
     STAT_KEYS = ("critic_loss", "actor_loss", "alpha", "entropy_per_dim", "q", "q_target", "abs_a_pi",  # v1's
                  "q_std", "q_pi", "q_pi_std", "q_pi_obj", "q_target_raw", "y_hi", "y_lo", "w_det_rms", "w_over",
-                 "lam")
+                 "lam", "_qk", "_gk", "_nk")  # _: sums over the batch's transitions with a known return (calibration)
 
     def target_subset(self):
         """REDQ: the target critics of this batch, a random subset of target_subset members (None = all of them)."""
@@ -377,15 +427,22 @@ class SAC:
             return torch.randperm(c.n_critics, generator=self.subset_gen)[:c.target_subset].to(self.device)
         return None
 
-    def td_target(self, r, s2, done, alpha):
-        """-> (y the regression target [B], y before clipping [B]). y = r + gamma (1 - done) (min_e Q'_e(s2, a2)
-        - alpha log pi(a2 | s2)), a2 ~ pi(s2), the min over all target critics or REDQ's random subset; with q_clip, y
-        is clipped to [0, r_max]: no return outside that range is achievable."""
+    def td_target(self, r, s2, done, alpha, g=None):
+        """-> (y the regression target [B], y before clipping [B]). td: y = r + gamma (1 - done) (min_e Q'_e(s2, a2)
+        - alpha log pi(a2 | s2)), a2 ~ pi(s2), the min over all target critics or REDQ's random subset. mc: y = g, the
+        observed discounted return-to-go (no bootstrap, no actor, no entropy), or beta g + (1 - beta) TD with mc_mix
+        beta < 1. With q_clip, y is clipped to [0, r_max]: no return outside that range is achievable (g never is)."""
         c = self.cfg
+        beta = c.beta
         with torch.no_grad():
-            a2, logp2 = self.actor.sample(s2)
-            q_next = self.critic_t(s2, a2, self.target_subset()).min(0).values - alpha * logp2
-            y_raw = r + (1 - done) * c.gamma * q_next
+            if beta >= 1.0:
+                y_raw = g.clone()
+            else:
+                a2, logp2 = self.actor.sample(s2)
+                q_next = self.critic_t(s2, a2, self.target_subset()).min(0).values - alpha * logp2
+                y_raw = r + (1 - done) * c.gamma * q_next
+                if beta > 0:
+                    y_raw = beta * g + (1 - beta) * y_raw
             return (y_raw.clamp(0.0, c.r_max) if c.q_clip else y_raw), y_raw
 
     def actor_q(self, q_all):
@@ -397,14 +454,15 @@ class SAC:
     def update(self, batch) -> None:
         """One SAC gradient step in SB3's order: temperature, critics, actor (+ the budget's multiplier), targets."""
         c = self.cfg
-        s, a, r, s2, done = batch
+        s, a, r, s2, done = batch[:5]
+        g = batch[5] if len(batch) > 5 else torch.full_like(r, math.nan)  # the observed return (NaN: not known yet)
         a_pi, logp, mu = self.actor.sample(s, return_mu=True)
         alpha_loss = -(self.log_alpha * (logp.detach() + c.target_entropy)).mean()
         self.opt_alpha.zero_grad(set_to_none=True)
         alpha_loss.backward()
         self.opt_alpha.step()
         alpha = self.log_alpha.detach().exp()
-        y, y_raw = self.td_target(r, s2, done, alpha)
+        y, y_raw = self.td_target(r, s2, done, alpha, g)
         q = self.critic(s, a)
         critic_loss = 0.5 * (q - y).pow(2).mean(1).sum()
         self.opt_critic.zero_grad(set_to_none=True)
@@ -436,12 +494,15 @@ class SAC:
             tp, sp = list(self.critic_t.parameters()), list(self.critic.parameters())
             torch._foreach_lerp_(tp, sp, c.tau)
             zero = torch.zeros((), device=q.device)
+            known = torch.isfinite(g)  # calibration: the critics' Q against the observed return, same transitions
             st = torch.stack([critic_loss, actor_loss, alpha, -logp.mean() / c.d, q.mean(), y.mean(),
                               a_pi.abs().mean(),
                               q.std(0).mean(), q_all.mean(), q_all.std(0).mean(), q_pi.mean(), y_raw.mean(),
                               (y_raw > c.r_max).float().mean(), (y_raw < 0).float().mean(), w_ms.mean().sqrt(),
                               (w_ms > c.shift_rms ** 2).float().mean() if c.shift_rms > 0 else zero,
-                              lam if lam is not None else zero])
+                              lam if lam is not None else zero,
+                              torch.where(known, q.mean(0), 0.0).sum(), torch.where(known, g, 0.0).sum(),
+                              known.float().sum()])
             self._stats = st if self._stats is None else self._stats + st
         self.updates += 1
 
@@ -450,12 +511,17 @@ class SAC:
         on replayed noise), q_pi / q_pi_std (their mean / spread on the actor's noise), q_pi_obj (what the actor
         maximises), q_target_raw (the target before clipping), y_hi / y_lo (share of raw targets above r_max / below 0,
         i.e. where q_clip binds), w_det_rms (RMS of the deterministic noise b tanh(mu)), w_over (share of states over
-        the budget), lam (the budget's multiplier; 0 = off)."""
+        the budget), lam (the budget's multiplier; 0 = off); calibration on the sampled transitions whose return is
+        known: q_data (the critics' mean Q of the stored noise), g_data (the discounted return-to-go those transitions
+        actually earned), q_bias = q_data - g_data, g_known (their share of the batch; NaN when none is known)."""
         if self._stats is None or n == 0:
             return {}
-        v = (self._stats / n).tolist()
+        v = dict(zip(self.STAT_KEYS, (self._stats / n).tolist()))
         self._stats = None
-        return dict(zip(self.STAT_KEYS, v))
+        qk, gk, nk = v.pop("_qk"), v.pop("_gk"), v.pop("_nk")
+        v["q_data"], v["g_data"] = (qk / nk, gk / nk) if nk > 0 else (math.nan, math.nan)
+        v["q_bias"], v["g_known"] = v["q_data"] - v["g_data"], nk / self.cfg.batch
+        return v
 
     def state_dict(self) -> dict:
         sd = {"actor": self.actor.state_dict(), "critic": self.critic.state_dict(),
@@ -538,6 +604,8 @@ class Episode:
     last_progress: float = 0.0
     pending: tuple | None = None    # (obs, a) of the last decision, waiting for its reward and next state
     rewards: list = dataclasses.field(default_factory=list)
+    stored: list = dataclasses.field(default_factory=list)   # td: (buffer position, reward) of its transitions
+    held: list = dataclasses.field(default_factory=list)     # mc: its transitions (s, a, r, s2, done) until the end
     actor_decisions: int = 0
     t_start: float = dataclasses.field(default_factory=time.time)
 
@@ -667,10 +735,11 @@ class Learner:
         """A job whose client vanished: a training episode is dropped (its stored transitions stay), an evaluation job
         goes back to the front of the queue under a new id."""
         job = self.active.pop(jid)
-        self.episodes.pop(jid, None)
+        ep = self.episodes.pop(jid, None)
         if job["mode"] == "train":
             self.train_inflight -= 1
             self.stats["train_lost"] += 1
+            self.stats["mc_dropped"] += len(ep.held) if ep is not None else 0  # mc: no return, never stored
         else:
             new = {**job, "job_id": next(self.job_ids)}
             rnd = self.rounds[job["round"]]
@@ -704,8 +773,12 @@ class Learner:
             ep.rewards.append(r)
             if job["mode"] == "train" and ep.pending is not None:
                 s, a = ep.pending
-                self.buf.add(s, a, r, torch.zeros_like(s), True)
-                self.new_transition()
+                self.store(ep, s, a, r, torch.zeros_like(s), True)
+        if job["mode"] == "train":
+            if err is None:
+                self.end_returns(ep)
+            else:  # mc: an episode that broke off has no return; its held transitions are never stored
+                self.stats["mc_dropped"] += len(ep.held)
         summ = req.get("summary") or {}
         line = {
             "mode": job["mode"], "arm": job.get("arm"), "round": job.get("round"), "index": job.get("index"),
@@ -859,8 +932,7 @@ class Learner:
                 ep.rewards.append(r)
                 if ep.job["mode"] == "train" and ep.pending is not None:
                     s, a = ep.pending
-                    self.buf.add(s, a, r, obs[i], False)
-                    self.new_transition()
+                    self.store(ep, s, a, r, obs[i], False)
             ep.last_progress = prog
             ep.k += 1
             if ep.job["mode"] == "train":
@@ -869,6 +941,27 @@ class Learner:
         self.stats["batches"] += 1
         self.stats["decisions"] += B
         self.stats["infer_s"] += dt
+
+    def store(self, ep: Episode, s, a, r: float, s2, done: bool):
+        """A training transition: into the buffer at once (td: v1 / v3, unchanged), or held until its episode ends (mc:
+        the target, the episode's return-to-go, is known only then)."""
+        if self.cfg.critic_target == "mc":
+            ep.held.append((s, a, r, s2.clone(), done))
+            return
+        ep.stored.append((self.buf.add(s, a, r, s2, done), r))
+        self.new_transition()
+
+    def end_returns(self, ep: Episode):
+        """A training episode has ended: g_t = sum_k gamma^k r_{t+k} of its transitions. mc: they enter the buffer now,
+        with g (their gradient steps are owed from now); td: g is filled in for the calibration diagnostic only."""
+        c = self.cfg
+        if c.critic_target == "mc":
+            for (s, a, r, s2, done), g in zip(ep.held, returns_to_go([x[2] for x in ep.held], c.gamma)):
+                self.buf.add(s, a, r, s2, done, g=g)
+                self.new_transition()
+            ep.held = []
+        elif ep.stored:
+            self.buf.set_g([pos for pos, _ in ep.stored], returns_to_go([r for _, r in ep.stored], c.gamma))
 
     def new_transition(self):
         self.transitions += 1
@@ -921,11 +1014,12 @@ class Learner:
               "update_ms": 1000 * self.stats["update_s"] / max(1, self.sac.updates),
               "infer_share": self.stats["infer_s"] / max(1.0, el), "update_share": self.stats["update_s"] / max(1.0, el),
               "train_lost": self.stats["train_lost"], "decision_mismatch": self.stats["decision_mismatch"],
+              "mc_dropped": self.stats["mc_dropped"],
               "utc": time.strftime("%FT%TZ", time.gmtime())}
         if self.learner_hist:  # the last learner.jsonl line's headline numbers (critic level, clipping, budget)
             st["learner_last"] = {k: round(v, 5) for k, v in self.learner_hist[-1].items() if k in (
                 "updates", "q", "q_std", "q_pi", "q_pi_std", "q_target_raw", "y_hi", "y_lo", "alpha", "w_det_rms",
-                "lam")}
+                "lam", "q_data", "g_data", "q_bias", "g_known")}
         (self.out / "status.json").write_text(json.dumps(st, indent=1))
         return st
 
@@ -969,7 +1063,7 @@ class Learner:
             ax = axes[1]
             if self.learner_hist:
                 u = [s["updates"] for s in self.learner_hist]
-                keys = ["alpha", "entropy_per_dim", "q", "critic_loss", "w_det_rms"]
+                keys = ["alpha", "entropy_per_dim", "q", "g_data", "critic_loss", "w_det_rms"]
                 keys += ["lam"] if self.cfg.shift_rms > 0 else []
                 keys += ["q_std"] if self.cfg.n_critics > 2 else []
                 for key in keys:
@@ -1126,7 +1220,8 @@ def selftest(a, cfg: Cfg):
         small = dataclasses.replace(cfg, buffer=512, batch=32, hidden=64, warmup_episodes=0, log_every=2)
         L = Learner(small, policy, a.device, Path(td), max_batch=8)
         for i in range(64):
-            L.buf.add(obs[i % B] + 0.01 * i, torch.rand(small.d) * 2 - 1, float(i % 3 == 0), obs[(i + 1) % B], i % 7 == 0)
+            L.buf.add(obs[i % B] + 0.01 * i, torch.rand(small.d) * 2 - 1, float(i % 3 == 0), obs[(i + 1) % B], i % 7 == 0,
+                      g=float(i % 3 == 0))
         L.learning = True
         L.owed = 6
         t = time.monotonic()
@@ -1150,7 +1245,107 @@ def selftest(a, cfg: Cfg):
     print(f"selftest: McNemar p(3, 10) = {mcnemar_p(3, 10):.4f} (exact: 0.0923)")
     assert abs(mcnemar_p(3, 10) - 0.0923) < 1e-3
     selftest_v3(a.device)
+    selftest_v4(a, cfg, policy, {c: v[0] for c, v in imgs.items()}, prop[0], grip[0])
     print("selftest OK")
+
+
+def selftest_v4(a, cfg: Cfg, policy, img: dict, prop, grip):
+    """v4: the Monte-Carlo target and its buffering, end to end through act_batch / on_end with the real policy; the
+    calibration statistics."""
+    import tempfile
+
+    device, gamma = a.device, cfg.gamma
+    # (1) the return-to-go of a toy episode, by hand
+    rw = [0.25, 0.0, 0.5, 0.25 + 7 / 3]
+    hand = [sum(gamma ** k * rw[t + k] for k in range(len(rw) - t)) for t in range(len(rw))]
+    assert np.allclose(returns_to_go(rw, gamma), hand, rtol=0, atol=1e-12)
+    # (2) the target: y = g exactly (no actor, no entropy, no bootstrap); a mix; q_clip a no-op on g
+    torch.manual_seed(0)
+    v4 = Cfg(hidden=32, batch=6, n_critics=10, target_subset=2, actor_pessimism=1.0, shift_rms=0.5,
+             critic_target="mc", horizon=cfg.horizon)
+    s2 = torch.randn(6, OBS_DIM, device=device)
+    r = torch.tensor(rw + [0.0, 1.0], device=device)
+    done, g = (torch.arange(6, device=device) % 2).float(), torch.tensor(hand + [0.0, 3.0], device=device)
+    sac = SAC(v4, device)
+    alpha = sac.log_alpha.detach().exp()
+    rng = torch.get_rng_state()
+    y, _ = sac.td_target(r, s2, done, alpha, g)
+    assert torch.equal(y, g) and torch.equal(torch.get_rng_state(), rng)  # nothing sampled: no actor in the target
+    yc, _ = SAC(dataclasses.replace(v4, q_clip=True), device).td_target(r, s2, done, alpha, g)
+    assert torch.equal(yc, g)  # g is in [0, r_max] by construction
+    mix = SAC(dataclasses.replace(v4, mc_mix=0.25), device)
+    td_only = SAC(dataclasses.replace(v4, critic_target="td"), device)
+    td_only.load_state_dict(mix.state_dict())
+    g_state, rng = mix.subset_gen.get_state(), torch.get_rng_state()
+    ym, _ = mix.td_target(r, s2, done, alpha, g)
+    td_only.subset_gen.set_state(g_state)
+    torch.set_rng_state(rng)
+    yt, _ = td_only.td_target(r, s2, done, alpha, g)
+    assert torch.allclose(ym, 0.25 * g + 0.75 * yt, atol=1e-6)
+    print(f"selftest v4: return-to-go of a toy episode = the hand sum ({', '.join(f'{x:.4f}' for x in hand)}); "
+          f"mc target = g exactly (no sampling); mc-mix 0.25 = 0.25 g + 0.75 TD; q_clip leaves g unchanged")
+    # (3) calibration: the critics' Q against g on the transitions whose g is known; NaN when none is
+    s, act = torch.randn(6, OBS_DIM, device=device), torch.rand(6, v4.d, device=device) * 2 - 1
+    gh = g.clone()
+    gh[::2] = math.nan
+    known = torch.isfinite(gh)
+    sac.update((s, act, r, s2, done, g))  # an mc step: every stored transition has its g
+    st_mc = sac.pop_stats(1)
+    assert st_mc["g_known"] == 1 and all(math.isfinite(v) for v in st_mc.values()), st_mc
+    td_s = SAC(dataclasses.replace(v4, critic_target="td"), device)
+    with torch.no_grad():
+        q0 = td_s.critic(s, act).mean(0)
+    td_s.update((s, act, r, s2, done, gh))
+    st = td_s.pop_stats(1)
+    assert abs(st["q_data"] - float(q0[known].mean())) < 1e-5 and abs(st["g_data"] - float(gh[known].mean())) < 1e-6
+    assert abs(st["q_bias"] - (st["q_data"] - st["g_data"])) < 1e-9 and abs(st["g_known"] - 0.5) < 1e-9
+    td_s.update((s, act, r, s2, done, torch.full_like(g, math.nan)))
+    st0 = td_s.pop_stats(1)
+    assert math.isnan(st0["q_data"]) and math.isnan(st0["q_bias"]) and st0["g_known"] == 0
+    print(f"selftest v4: calibration on the 3 of 6 sampled transitions with a known return: q_data {st['q_data']:.4f} "
+          f"g_data {st['g_data']:.4f} q_bias {st['q_bias']:+.4f}; none known -> NaN")
+    # (4) end to end: one training episode of 4 decisions through act_batch and its end message, td vs mc
+    prog = [0.0, 0.25, 0.25, 0.75]  # stage progress the client reports at decisions 0..3; it ends at 1.0, success
+    rewards = [0.25, 0.0, 0.5, 0.25 + cfg.success_bonus]
+    want_g = returns_to_go(rewards, gamma)
+    bufs = {}
+    for mode in ("td", "mc"):
+        c = dataclasses.replace(cfg, critic_target=mode, mc_mix=1.0, hidden=32, batch=4, buffer=64, warmup_episodes=5,
+                                log_every=1000)
+        with tempfile.TemporaryDirectory() as td:
+            L = Learner(c, policy, device, Path(td), max_batch=8)
+            L.plot = lambda: None
+            job = L.dispatch(0)["job"]
+            while job["mode"] != "train":  # skip round 0's evaluation jobs
+                L.eval_queue.clear()
+                L.rounds[0].jobs.clear()
+                L.active.pop(job["job_id"])
+                job = L.dispatch(0)["job"]
+            n_seen = []
+            for k, pr in enumerate(prog):
+                fut = Future()
+                L.act_batch([(0, {"images": img, "proprio": prop, "grippers": grip, "episode_step": c.replan * k,
+                                  "dsrl": {"ep": job["job_id"], "k": k, "progress": pr}}, fut)])
+                assert fut.result()["actions_env"].shape == (c.horizon, ACTION_DIM)
+                n_seen.append(L.buf.n)
+            fut = Future()
+            L.handle_control(0, {"type": "dsrl_end", "ep": job["job_id"], "progress": 1.0, "success": True,
+                                 "termination": "success", "steps": 3 * c.replan + 2, "error": None,
+                                 "summary": {"tp": 1.0}}, fut)
+            assert L.buf.n == 4 and L.transitions == 4 and L.stats["decision_mismatch"] == 0
+            if mode == "td":  # stored as they happen (the k-th request stores decision k-1's transition)
+                assert n_seen == [0, 1, 2, 3], n_seen
+            else:  # held until the episode's end
+                assert n_seen == [0, 0, 0, 0], n_seen
+            assert np.allclose(L.buf.r[:4].cpu().numpy(), rewards, atol=1e-6)
+            assert np.allclose(L.buf.g[:4].cpu().numpy(), want_g, atol=1e-5), L.buf.g[:4]
+            assert L.buf.done[:4].tolist() == [0.0, 0.0, 0.0, 1.0]
+            assert torch.equal(L.buf.s2[:3], L.buf.s[1:4]) and not L.buf.s2[3].any()
+            bufs[mode] = {k: getattr(L.buf, k)[:4].clone() for k in ("s", "a", "r", "s2", "done", "g")}
+            print(f"selftest v4 ({mode}): buffer size after each of 4 decisions {n_seen}, 4 after the end message; "
+                  f"rewards {[round(x, 4) for x in rewards]}; g {[round(x, 4) for x in L.buf.g[:4].tolist()]}")
+    assert all(torch.equal(bufs["td"][k], bufs["mc"][k]) for k in bufs["td"])  # the same transitions, stored later
+    print("selftest v4: td and mc store identical transitions (s, a, r, s2, done, g); mc only at the episode's end")
 
 
 def selftest_v3(device):
@@ -1276,6 +1471,10 @@ def main():
     if not (0 <= cfg.shift_rms < cfg.b_w and 0 <= cfg.shift_lambda_min <= cfg.shift_lambda0 and cfg.shift_lambda0 > 0):
         p.error("--shift-rms in [0, b_w) (|w| < b_w always), 0 <= --shift-lambda-min <= --shift-lambda0, "
                 "--shift-lambda0 > 0")
+    if cfg.critic_target not in ("td", "mc") or not 0 <= cfg.mc_mix <= 1:
+        p.error("--critic-target td or mc; --mc-mix in [0, 1]")
+    if cfg.critic_target == "td" and cfg.mc_mix != 1.0:
+        p.error("--mc-mix mixes the TD target into the Monte-Carlo one: it needs --critic-target mc")
     train_seeds = range(cfg.train_seed_start, cfg.train_seed_start + cfg.train_episodes)
     eval_seeds = range(cfg.eval_seed_start, cfg.eval_seed_start + cfg.eval_seeds)
     if set(train_seeds) & set(eval_seeds) or set(train_seeds) & set(range(1000, 1050)):
@@ -1296,8 +1495,10 @@ def main():
             "ignored_request_fields": ["inpaint", "overrides"], "per_request_overrides": [], "max_candidates": 1,
             "defaults": {}}
     log.info("chunk length %d (checkpoint), %d executed per decision, <= %d decisions per episode, latent %d dims; "
-             "v3: q_clip %s (r_max %.3f), %d critics, target subset %s, actor %s, noise budget %s, utd %g",
-             cfg.horizon, cfg.replan, cfg.max_decisions, cfg.d, cfg.q_clip, cfg.r_max, cfg.n_critics,
+             "critic target %s; v3: q_clip %s (r_max %.3f), %d critics, target subset %s, actor %s, noise budget %s, "
+             "utd %g", cfg.horizon, cfg.replan, cfg.max_decisions, cfg.d,
+             {0.0: "td (bootstrapped)", 1.0: "mc (episode return-to-go, stored at the episode's end)"}.get(
+                 cfg.beta, f"{cfg.beta:g} mc + {1 - cfg.beta:g} td"), cfg.q_clip, cfg.r_max, cfg.n_critics,
              cfg.target_subset or "all", "min" if cfg.actor_pessimism < 0 else f"mean - {cfg.actor_pessimism:g} std",
              f"rms <= {cfg.shift_rms:g}" if cfg.shift_rms > 0 else "off", cfg.utd)
     (out / "config.json").write_text(json.dumps({"cfg": dataclasses.asdict(cfg), "latent_dim": cfg.d, "obs_dim": OBS_DIM,

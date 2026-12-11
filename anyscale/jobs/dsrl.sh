@@ -14,6 +14,9 @@
 # DSRL v3 (experiment E2: clipped targets, 10-critic REDQ ensemble with a pessimistic actor, a noise budget, utd 5; the
 # reasons are in vla/dsrl.py's docstring) is v1 plus these flags after the run name:
 #       --q-clip --n-critics 10 --target-subset 2 --actor-pessimism 1.0 --shift-rms 0.5 --utd 5
+# DSRL v4 replaces the bootstrapped critic target by the episode's observed discounted return-to-go (Monte Carlo; the
+# clip is then a no-op and dropped):
+#       --critic-target mc --n-critics 10 --target-subset 2 --actor-pessimism 1.0 --shift-rms 0.5 --utd 5
 # The chunk length comes from the checkpoint; --replan k (<= it, default 8) sets the actions run per decision, and the
 # env workers take it from the server.
 #
@@ -41,7 +44,9 @@
 # Measured in v1 (dsrl_lifttray1): 9.0 ms per gradient step on the L4, 5.9 decisions/s, 3,000 episodes + 7 rounds in
 # 3.8 h. v3's ensemble costs ~3.4x v1's FLOPs per step (3.1x the time on 3 CPU threads), estimated ~15-30 ms per step
 # on the L4, at half the steps per transition: ~75-155 ms of updates per transition against v1's ~90 ms, so v3 should
-# take ~4-5.5 h for the same episodes; the wall-clock cap ends training earlier if not.
+# take ~4-5.5 h for the same episodes; the wall-clock cap ends training earlier if not. Measured in v3 (dsrl3_*, first
+# 40 min): 26.4-27.0 ms per step, 5.1-5.3 decisions/s, 683-774 training episodes/h (3,000 + rounds: ~4.4-4.9 h). v4's
+# MC target skips the target critics and the actor pass on s' (~5% of a step's FLOPs).
 #
 # Stages (each logged with a UTC timestamp): node info -> S3 check -> GL libs -> clone RoboEvalSolution @ 05b530d ->
 # patches -> .venv-sim (= eval_vla.sh's stages, unchanged) -> checkpoint -> DSRL server (vla/dsrl.py on the GPU; waits
@@ -294,13 +299,17 @@ until ROBOEVAL_SOLUTION=$RES python $PYI "$ROOT/vla/serve.py" --ping "ws://127.0
   sleep 5
 done
 log "server up after $(( $(date +%s) - t0 )) s"
-python - "$OUT/server_metadata.json" <<'EOF' || true
-import json, sys
+# the server that answered must be ours (another process on the port would otherwise be trained against)
+kill -0 "$SERVER_PID" 2>/dev/null || { tail -n 30 "$OUT/logs/server.log"; die "the DSRL server exited (port $PORT taken?)"; }
+python - "$OUT/server_metadata.json" "$CKPT_DIR" <<'EOF' || die "the server on port $PORT is not this job's DSRL server"
+import json, os, sys
 m = json.load(open(sys.argv[1]))
 m = m.get("metadata", m)
+assert m.get("server") == "roborl/vla/dsrl.py", m.get("server")
+assert os.path.realpath(m.get("checkpoint", "")) == os.path.realpath(sys.argv[2]), m.get("checkpoint")
 print(f"server: chunk length {m.get('action_horizon')}, {m.get('replan', 8)} actions executed per decision")
 EOF
-grep -v '^\s*$' "$OUT/logs/server.log" | tail -n 5
+grep -v '^\s*$' "$OUT/logs/server.log" | tail -n 5 || true
 uploader &
 UPLOADER_PID=$!
 
