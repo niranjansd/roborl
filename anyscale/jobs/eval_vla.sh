@@ -12,20 +12,26 @@
 #   A $1 harness check without a model: ... --hours 1 ... -- bash anyscale/jobs/eval_vla.sh stub harness_check 1
 #
 # Arguments: <ckpt>         s3:// prefix of the checkpoint dir (config.json, expert.pt) for VLAPolicy.load, or "stub"
-#                           (vla/serve.py --stub: zero motion, grippers open; tests the harness, needs no model)
+#                           (vla/serve.py --stub: zero motion, grippers open; tests the harness, needs no model); with
+#                           RES_DIR also a file:///abs/dir (local glue tests)
 #            <run name>     [A-Za-z0-9._-]+; results go to $ROBORL_S3/vla/eval/<run name>/ (refused if it exists)
 #            [episodes]     per task, default 20. Seeds 100000 + task_index * 100000 + 0..N-1, the seeds of our earlier
 #                           evaluation of the released checkpoint (runs/l0_eval), so episodes compare one to one.
-#            [replan]       model actions executed per policy call, default 8 (0.4 s of the 30-step chunk; rollout.py's default)
-# Optional env (submit.py --env KEY=VALUE): WORKERS (3), ENVS_PER_WORKER (2), ENV_CACHE (2), ROLLOUT_MAX_MIN (70; keep
-#   it <= 60 x --hours - 35: setup ~15 min, videos + upload ~10 min), RECORD (1), RECORD_CAMERAS ("head front left_wrist
+#            [replan]       model actions executed per policy call, default 8 (0.4 s; rollout.py's default). At most the
+#                           checkpoint's chunk length H (config.json "expert"."horizon", 30 when absent; checked after
+#                           the download, and again against the server's action_horizon)
+# Optional env (submit.py --env KEY=VALUE): WORKERS (3), ENVS_PER_WORKER (2), ENV_CACHE (2), ROLLOUT_MAX_MIN (70 at replan
+#   >= 8, ceil(560 / replan) below: the policy server serves ~5-6 calls/s whatever the replan, so 320 episodes take
+#   ~30-45 min at replan 8, ~57 min at 4, ~2.5-3 h at 2, ~5-6 h at 1; keep it <= 60 x --hours - 35: setup ~15 min,
+#   videos + upload ~10 min), RECORD (1), RECORD_CAMERAS ("head front left_wrist
 #   right_wrist"), UPLOAD_STORE_IMAGES (0), OVERWRITE (0), ROBORL_WORK (scratch dir), GPUS (EGL device, 0),
 #   SEED_START (100000; a confirmation re-score on fresh scenes uses 100040, for the setting AND its reference),
 #   EXEC_SPEED (1.0), GRIPPER_THRESHOLD (0.5), NOISE_TEMP (1.0) and FLOW_STEPS (10): eval-only levers of the lever
 #   study; defaults = the pilot's settings.
 #   TASKS defaults to all 8; a subset changes the seeds (rollout.py numbers tasks within the subset): keep "all" for
 #   comparisons. RES_DIR=<RoboEvalSolution checkout with .venv-sim at 05b530d> skips the apt/clone/venv stages (local
-#   tests of the glue; ROBORL_S3 may then be a file:// dir).
+#   tests of the glue; ROBORL_S3 and the checkpoint may then be file:// dirs). SERVER_DEVICE (cuda; "cpu" = local glue
+#   tests on a machine without a usable GPU: the GPU checks are skipped and the policy runs on the CPU).
 #
 # Stages (each logged with a UTC timestamp): node info -> S3 check -> GL libs -> clone RoboEvalSolution @ 05b530d ->
 # patches -> .venv-sim (python 3.10, as its setup.sh; its JAX training env is skipped) -> checkpoint -> server
@@ -34,7 +40,7 @@
 # ROLLOUT_MAX_MIN is finalised (rollout.py --finalize) and its finished episodes uploaded, marked partial.
 #
 # Rollout flags and why: --keep 0 (the server ignores "inpaint": plain action chunking; the client would otherwise
-# send the previous chunk to be continued); --replan R <= horizon 30; --exec-speed 1.0 (the model's actions exactly,
+# send the previous chunk to be continued); --replan R <= the chunk length H; --exec-speed 1.0 (the model's actions exactly,
 # no spline resampling); --gripper-threshold 0.5; no --best (the released pi0.5 policy's tuned client params and
 # server overrides; it would also switch on stall_boost); --gpus 0 (EGL renders on the L4).
 #
@@ -52,7 +58,6 @@ TASKS=${TASKS:-all}
 WORKERS=${WORKERS:-3}
 ENVS_PER_WORKER=${ENVS_PER_WORKER:-2}
 ENV_CACHE=${ENV_CACHE:-2}
-ROLLOUT_MAX_MIN=${ROLLOUT_MAX_MIN:-70}
 RECORD=${RECORD:-1}
 RECORD_CAMERAS=${RECORD_CAMERAS:-"head front left_wrist right_wrist"}
 UPLOAD_STORE_IMAGES=${UPLOAD_STORE_IMAGES:-0}
@@ -63,6 +68,7 @@ GRIPPER_THRESHOLD=${GRIPPER_THRESHOLD:-0.5}  # lever-study knob: 0.5 is a no-op 
 NOISE_TEMP=${NOISE_TEMP:-1.0}                 # lever-study knob: <1 starts the flow nearer its mean (vla/serve.py --noise-temp)
 FLOW_STEPS=${FLOW_STEPS:-10}                  # lever-study knob: Euler steps from noise to chunk (vla/serve.py --flow-steps)
 SEED_START=${SEED_START:-100000}  # SEED_START=100040 gives 40 fresh scenes per task (a confirmation re-score); keep 100000 to pair with earlier runs
+SERVER_DEVICE=${SERVER_DEVICE:-cuda}  # cpu: local glue tests only
 RES_URL=https://github.com/IliaLarchenko/RoboEvalSolution.git
 RES_COMMIT=05b530d
 PORT=${PORT:-8765}
@@ -77,10 +83,17 @@ die() { log "ERROR: $*"; exit 1; }
 stage() { STAGE=$1; log "==== $1 (t+$(( $(date +%s) - T_START ))s)"; echo "$1 $(date +%s)" >> "$OUT/stages.txt"; }
 
 STUB=0; [ "$CKPT_URI" = stub ] && STUB=1
-[[ $STUB = 1 || $CKPT_URI == s3://* ]] || die "checkpoint must be an s3:// URI or 'stub', got '$CKPT_URI'"
+[[ $STUB = 1 || $CKPT_URI == s3://* || ( -n ${RES_DIR:-} && $CKPT_URI == file://* ) ]] \
+  || die "checkpoint must be an s3:// URI or 'stub', got '$CKPT_URI'"
 [[ $RUN =~ ^[A-Za-z0-9._-]+$ ]] || die "run name must match [A-Za-z0-9._-]+, got '$RUN'"
 [[ $EPISODES =~ ^[0-9]+$ && $EPISODES -ge 1 ]] || die "episodes per task must be a positive integer, got '$EPISODES'"
+# 30 = the longest chunk any checkpoint has; the checkpoint's own length H is checked once it is downloaded
 [[ $REPLAN =~ ^[0-9]+$ && $REPLAN -ge 1 && $REPLAN -le 30 ]] || die "replan must be 1..30, got '$REPLAN'"
+# the server answers ~5-6 policy calls/s at any replan: below replan 8 the rollout takes ~8/replan times as long
+ROLLOUT_MAX_MIN=${ROLLOUT_MAX_MIN:-$(( REPLAN >= 8 ? 70 : (560 + REPLAN - 1) / REPLAN ))}
+[[ $ROLLOUT_MAX_MIN =~ ^[0-9]+$ && $ROLLOUT_MAX_MIN -ge 1 ]] || die "ROLLOUT_MAX_MIN must be a positive integer of minutes"
+[[ $SERVER_DEVICE == cuda* || ( -n ${RES_DIR:-} && $SERVER_DEVICE == cpu ) ]] \
+  || die "SERVER_DEVICE must be cuda[:N], or cpu with RES_DIR (local tests), got '$SERVER_DEVICE'"
 [[ ${ROBORL_S3:-} == s3://* || ( -n ${RES_DIR:-} && ${ROBORL_S3:-} == file://* ) ]] \
   || die "ROBORL_S3 is not an s3:// prefix (submit.py sets it)"
 DEST="${ROBORL_S3%/}/vla/eval/$RUN"
@@ -140,12 +153,13 @@ trap '[[ $- == *e* ]] && log "FAILED: line $LINENO: $BASH_COMMAND"' ERR  # not i
 
 # ── node ──────────────────────────────────────────────────────────────────────
 stage node
-log "run $RUN | ckpt $CKPT_URI | $EPISODES episodes/task | replan $REPLAN | tasks $TASKS | workers $WORKERS x $ENVS_PER_WORKER"
+log "run $RUN | ckpt $CKPT_URI | $EPISODES episodes/task | replan $REPLAN | tasks $TASKS | workers $WORKERS x $ENVS_PER_WORKER | rollout cap $ROLLOUT_MAX_MIN min"
 log "roborl $ROOT (commit ${GIT_COMMIT:-?}) | scratch $WORK | dest $DEST/"
 log "host $(hostname) | $(nproc) vCPU | $(python -V 2>&1) at $(command -v python)"
 free -g || true
 df -h "$WORK" / 2>/dev/null || df -h
-if ! nvidia-smi; then [ "$STUB" = 1 ] && log "WARNING: no nvidia-smi (fine for the stub)" || die "no GPU (nvidia-smi failed)"; fi
+GPU_POLICY=1; [[ $STUB = 1 || $SERVER_DEVICE == cpu ]] && GPU_POLICY=0
+if ! nvidia-smi; then [ "$GPU_POLICY" = 0 ] && log "WARNING: no nvidia-smi (fine for the stub / a CPU server)" || die "no GPU (nvidia-smi failed)"; fi
 python -m pip list 2>/dev/null | grep -iE '^(torch|transformers|numpy|scipy|msgpack|websockets|boto3|matplotlib|imageio-ffmpeg|uv) ' || true
 
 # python flags for our own scripts: -I (isolated) unless the job's packages are only importable without it
@@ -158,7 +172,7 @@ if ! python -I -c "import $NEED" 2>/dev/null; then
   log "WARNING: packages import only without -I (user site-packages?): running our scripts without -I"
   PYI=""
 fi
-[ "$STUB" = 1 ] || python $PYI -c "import torch; assert torch.cuda.is_available(), 'torch sees no GPU'; print('torch', torch.__version__, torch.cuda.get_device_name(0))"
+[ "$GPU_POLICY" = 0 ] || python $PYI -c "import torch; assert torch.cuda.is_available(), 'torch sees no GPU'; print('torch', torch.__version__, torch.cuda.get_device_name(0))"
 
 # ── S3: the run name is free, and we can write ───────────────────────────────
 stage s3-check
@@ -252,13 +266,22 @@ EOF
 stage checkpoint
 if [ "$STUB" = 1 ]; then
   SERVER_ARGS=(--stub)
+  HORIZON=30  # vla/serve.py --stub-horizon's default
   log "stub policy: no checkpoint"
 else
   rm -rf "$CKPT_DIR"
   "${S3U[@]}" download "$CKPT_URI" "$CKPT_DIR"
   ls -la "$CKPT_DIR"
-  SERVER_ARGS=(--ckpt "$CKPT_DIR" --flow-steps "$FLOW_STEPS" --noise-temp "$NOISE_TEMP")
+  SERVER_ARGS=(--ckpt "$CKPT_DIR" --flow-steps "$FLOW_STEPS" --noise-temp "$NOISE_TEMP" --device "$SERVER_DEVICE")
+  # the chunk length, as vla/common.py config_horizon reads it (checkpoints from before it was configurable: 30)
+  HORIZON=$(python - "$CKPT_DIR/config.json" <<'EOF'
+import json, sys
+print(int((json.load(open(sys.argv[1])).get("expert") or {}).get("horizon", 30)))
+EOF
+)
 fi
+log "chunk length H = $HORIZON; replan $REPLAN"
+[ "$REPLAN" -le "$HORIZON" ] || die "replan $REPLAN > the checkpoint's chunk length H = $HORIZON (rollout.py executes the first replan actions of each chunk)"
 
 # ── policy server on the GPU ─────────────────────────────────────────────────
 stage server
@@ -333,7 +356,8 @@ out, summ, meta, stages = sys.argv[1:]
 s = json.load(open(summ))
 st = [l.split() for l in open(stages)]
 json.dump({
-    "run": "$RUN", "checkpoint_uri": "$CKPT_URI", "episodes_per_task": $EPISODES, "replan": $REPLAN,
+    "run": "$RUN", "checkpoint_uri": "$CKPT_URI", "episodes_per_task": $EPISODES, "replan": $REPLAN, "horizon": $HORIZON,
+    "rollout_max_min": $ROLLOUT_MAX_MIN,
     "exec_speed": $EXEC_SPEED, "gripper_threshold": $GRIPPER_THRESHOLD, "noise_temp": $NOISE_TEMP, "flow_steps": $FLOW_STEPS,
     "tasks": "$TASKS", "seed_start": $SEED_START, "workers": $WORKERS, "envs_per_worker": $ENVS_PER_WORKER,
     "record_cameras": "$RECORD_CAMERAS".split() if "$RECORD" == "1" else [],

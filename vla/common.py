@@ -20,7 +20,9 @@ CAMERAS = ("head", "left_wrist", "right_wrist")  # RoboEval camera names; one ov
 IMG = 512           # SmolVLM's vision encoder resolution; the 256 px sim frames are upsampled (as SmolVLA does)
 TOKENS_PER_CAM = 64  # 32 x 32 patches, pixel-shuffled 4 x 4 -> 8 x 8 tokens
 VLM_WIDTH = 576
-HORIZON = 30         # action chunk: 30 steps = 1.5 s at 20 Hz, as the reference solution uses
+HORIZON = 30         # action chunk: 30 steps = 1.5 s at 20 Hz, as the reference solution uses. The DEFAULT chunk length
+# and the length of the cached target chunks (cache_features.py); a model's own length is ExpertCfg.horizon (train.py
+# --horizon H trains on the first H steps), read from a checkpoint with config_horizon()
 STATE_DIM = 30       # 14 arm joints + 2 gripper openings + 14 joint velocities (action_repr.make_state)
 ACTION_DIM = 14      # 2 arms x (3 position + 3 rotation-vector) + 2 grippers, "cumulative" representation
 
@@ -36,6 +38,12 @@ INSTRUCTIONS = {
     "PickSingleBookFromTable": "Pick up the book from the table.",
     "RotateValve": "Use your hands to turn both valves in the counterclockwise direction.",
 }
+
+
+def config_horizon(config: dict) -> int:
+    """Action chunk length of a checkpoint from its config.json dict (vla/train.py): config["expert"]["horizon"];
+    checkpoints from before the chunk length was configurable lack it and are 30-step models."""
+    return int((config.get("expert") or {}).get("horizon", HORIZON))
 
 
 def load_vlm(device="cuda", dtype=torch.bfloat16, revision=VLM_REVISION):

@@ -26,6 +26,7 @@ anyscale/jobs/eval_vla.sh. Submit it from the roborl root (dry run without --sub
 
 Protocol (openpi_client msgpack_numpy frames, one request -> one response, in order per connection):
   {"type": "ping"}  -> {"ok": true, "metadata": {"cameras", "action_horizon", "checkpoint", "policy_id", ...}}
+                       action_horizon = the checkpoint's chunk length H (config.json "expert"."horizon", 30 if absent)
   request  {"proprio": f32[36], "grippers": f32[2], "images": {cam: u8[3,H,W] or [H,W,3]}, "task_id": int,
             "episode_step": int, "inpaint": ..., "overrides": ...}
   response {"actions_model": f32[horizon,14] (cumulative repr), "actions_env": f32[horizon,14] (per-step env deltas,
@@ -47,7 +48,8 @@ What the rollout client does with the reply (scripts/rollout.py, Slot.on_respons
   * with --keep > 0 it sends the previous actions_model back as "inpaint" for the server to continue the chunk
     smoothly. This server ignores "inpaint" and "overrides" (plain action chunking), so run rollout.py with --keep 0
     and without --best (its tuned params are the released pi0.5 policy's; stall_boost stays off);
-  * stores "values" heads in recordings as NaN when absent, and needs "infer_ms" (float). --replan must be <= horizon.
+  * stores "values" heads in recordings as NaN when absent, and needs "infer_ms" (float). --replan must be <= H (it
+    executes actions_env[:replan]; a shorter chunk would fail mid-episode), which eval_vla.sh checks.
 
 Batching: every connection's requests go into one queue; a single inference thread takes whatever is queued (up to
 --max-batch, after an optional --batch-wait-ms), runs one predict() and replies to each.

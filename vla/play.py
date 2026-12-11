@@ -16,7 +16,8 @@ By hand (two terminals; the server in the torch venv, this viewer in RoboEvalSol
 What you see
   * The scene of one task at one seed, built exactly like the evaluation (rollout.py: make_interface + the official
     make_env, ee-delta actions at 20 Hz, head + wrist cameras at 256 px; replan 8, keep 0, grippers binarised at 0.5).
-  * The predicted 30-step action chunk, drawn as the path each gripper's fingertip centre is commanded to follow
+  * The predicted H-step action chunk (H = the checkpoint's chunk length, the server's action_horizon: 30 for every
+    run before E5), drawn as the path each gripper's fingertip centre is commanded to follow
     (the chunk moves the wrist flange, which sits inside the hand: each step's predicted flange pose, position and
     rotation, is applied to the fixed flange->fingertip offset of 0.1034 m; see EEKin / Plan.path):
       cyan = LEFT arm, orange = RIGHT arm. Thick and bright = the first `replan` steps (the ones that will run);
@@ -116,7 +117,7 @@ OUT_DIR = Path.home() / "data" / "learnrl" / "vla_play"
 VARIATION = "PositionAndOrientation"
 EVAL_SEED_START = 100_000  # anyscale/jobs/eval_vla.sh SEED_START; seed = start + task_index * 100000 + i
 HZ = 20
-HORIZON_DEFAULT = 30
+HORIZON_DEFAULT = 30  # a server that does not report action_horizon; otherwise the policy's own chunk length H
 INSET_CAMS = ("head", "left_wrist", "right_wrist")
 
 # GLFW key codes (what the viewer's key_callback receives)
@@ -141,7 +142,9 @@ def parse_args(argv=None):
     p.add_argument("--task", default="LiftPot", help="task family")
     p.add_argument("--seed", type=int, default=0,
                    help="< 100000: evaluation episode index (seed = 100000 * (1 + task index) + i); else a raw seed")
-    p.add_argument("--replan", type=int, default=8, help="actions executed per policy call (eval: 8; 30 = open loop)")
+    p.add_argument("--replan", type=int, default=8,
+                   help="actions executed per policy call (eval: 8; H = open loop); clamped to the policy's chunk "
+                        "length H")
     p.add_argument("--samples", type=int, default=5, help="K chunks per call (1 executed + K-1 alternatives)")
     p.add_argument("--gripper-threshold", type=float, default=0.5)
     p.add_argument("--noise", default="auto",
@@ -593,6 +596,8 @@ class Player:
         self.policy_name = (meta.get("policy") or {}).get("name") or meta.get("config") or "?"
         self.checkpoint = meta.get("checkpoint", "?")
         self.replan = min(a.replan, self.H)
+        if a.replan > self.H:
+            print(f"--replan {a.replan} > the policy's chunk length {self.H}: replanning every {self.H}", flush=True)
         self.K = a.samples
         self.thr = a.gripper_threshold
         self.show_samples = self.K > 1

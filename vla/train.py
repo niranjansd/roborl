@@ -3,18 +3,32 @@
     # cloud (Anyscale L4): cache from S3 -> local disk, train, checkpoints + metrics -> $ROBORL_S3/vla/runs/<name>/
     .venv/bin/python anyscale/submit.py vla-train --instance g6.xlarge --hours 7 \
         --pip torch==2.9.0,transformers==4.57.1,boto3,scipy -- python vla/train.py --name nano_bc1 --samples 3e6
-    # home PC smoke test on the local smoke cache (tiny, <1/4 of the GPU):
+    # home PC smoke test on the local smoke cache (tiny, <1/4 of the GPU), or on the CPU (fp32, no GPU at all):
     ../.venv-vla/bin/python vla/train.py --smoke --cache /path/to/scratch/cache --name smoke
+    CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=3 ../.venv-vla/bin/python vla/train.py --smoke --device cpu \
+        --cache /path/to/scratch/cache --name smoke_h2 --horizon 2
 
 What one step does (the supervised-learning view): sample 64 demo frames; inputs = cached image tokens of 3 cameras
 + the task's instruction + the robot state; target = the next 30 actions. The frozen language model reads the
 prefix (forward only); the expert learns, by flow matching, to turn noise into that action chunk. 5% of episodes
 are held out: the validation flow loss uses fixed noise and times (comparable across checkpoints), and the
 "sampled action error" runs the full 10-step sampler, like the policy does in the simulator.
+
+Chunk length (experiment E5): --horizon H (default 30) trains a model that predicts H actions; the targets and pad masks
+are the first H steps of the cached 30-step chunks (the "cumulative" representation is relative to the chunk start, so a
+prefix of a chunk is the H-step chunk; no re-caching). H is saved as config.json's expert.horizon. The training frames
+and held-out frames are the same for every H, and H = 30 draws the same random numbers as before (bit-identical runs).
+Held-out metrics (evaluate) at 1-based chunk steps:
+  val_loss             flow loss over the H steps (an average over H steps: compare it across H with care)
+  *_exec               at step min(8, H): what one policy call executes at the usual replan 8 (all of it when H < 8)
+  pos_err_mm_last      at step H, the end of the chunk
+  *_step8              = *_exec, logged when H >= 8 (the keys of every run before E5)
+  pos_err_mm_step30    = pos_err_mm_last, logged when H = 30
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -32,7 +46,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from vla.common import CAMERAS, HORIZON, TOKENS_PER_CAM, VLM_ID, VLM_WIDTH, load_tokenizer, load_vlm  # noqa: E402
-from vla.model import VLA  # noqa: E402
+from vla.model import VLA, ExpertCfg  # noqa: E402
 
 ON_CLOUD = os.environ.get("ROBORL_ON_ANYSCALE") == "1"
 SMALL = ("state", "actions", "pad", "episode", "frame", "task", "instr")
@@ -41,6 +55,12 @@ SMALL = ("state", "actions", "pad", "episode", "frame", "task", "instr")
 # --eval-every samples (paired with different frames). Kept as the default so lever-study arms stay comparable with
 # their reference runs; --independent-eval-rng restores the training RNG after each evaluation.
 INDEPENDENT_EVAL_RNG = False
+DEV = "cuda"  # --device; "cpu" runs everything in fp32 without autocast (home-PC smoke tests without the GPU)
+
+
+def amp():
+    """bf16 autocast on the GPU (as every run so far), nothing on the CPU."""
+    return torch.autocast("cuda", dtype=torch.bfloat16) if DEV.startswith("cuda") else contextlib.nullcontext()
 
 
 def log(*a):
@@ -88,7 +108,7 @@ def fetch_cache(dest: Path) -> Path:
 class Demos:
     """All cached variations: features stay memory-mapped on disk; states, actions and ids are loaded in RAM."""
 
-    def __init__(self, root: Path, val_every: int = 20):
+    def __init__(self, root: Path, val_every: int = 20, horizon: int = HORIZON):
         self.dirs = sorted(d for d in root.iterdir() if (d / "meta.json").exists())
         self.feats = [np.load(d / "feats.npy", mmap_mode="r") for d in self.dirs]
         parts = {k: [np.load(d / f"{k}.npy") for d in self.dirs] for k in SMALL}
@@ -105,6 +125,13 @@ class Demos:
         self.val_idx = np.flatnonzero(val_ep[inv] & usable)
         self.train_idx = np.flatnonzero(~val_ep[inv] & usable)
         self.n_episodes, self.n_val_episodes = len(uniq), int(val_ep.sum())
+        # chunk length H <= the cached length: targets and pad = the first H steps of each cached chunk. The frames
+        # above are the same for every H (pad runs False then True along a chunk, so the first step decides).
+        if not 1 <= horizon <= self.actions.shape[1]:
+            raise SystemExit(f"--horizon {horizon}: the cache holds {self.actions.shape[1]}-step chunks")
+        if horizon < self.actions.shape[1]:
+            self.actions = np.ascontiguousarray(self.actions[:, :horizon])
+            self.pad = np.ascontiguousarray(self.pad[:, :horizon])
         # optional per-row demo reward (reward.npy, added to the cache later; > 0 from the first success row on)
         rew = [np.load(d / "reward.npy") if (d / "reward.npy").exists() else None for d in self.dirs]
         self.reward = None if any(r is None for r in rew) else np.concatenate(rew)
@@ -193,7 +220,7 @@ def loader(demos: Demos, batch: int, seed: int, depth: int = 8, workers: int = 3
             else:  # weighted with replacement
                 idx = demos.train_idx[np.minimum(np.searchsorted(cdf, rng.random(batch) * cdf[-1]), len(cdf) - 1)]
             b = demos.batch(idx)
-            q.put({key: v.pin_memory() for key, v in b.items()})
+            q.put({key: v.pin_memory() for key, v in b.items()} if DEV.startswith("cuda") else b)
 
     for k in range(workers):
         threading.Thread(target=work, args=(k,), daemon=True).start()
@@ -201,39 +228,52 @@ def loader(demos: Demos, batch: int, seed: int, depth: int = 8, workers: int = 3
         yield q.get()
 
 
-def to_dev(b, dev="cuda"):
-    return {k: v.to(dev, non_blocking=True) for k, v in b.items()}
+def to_dev(b, dev=None):
+    return {k: v.to(dev or DEV, non_blocking=True) for k, v in b.items()}
 
 
 @torch.no_grad()
 def evaluate(model: VLA, demos: Demos, val: np.ndarray, batch: int) -> dict:
-    """Held-out flow loss (fixed noise and times) and the error of fully sampled actions on held-out frames."""
+    """Held-out flow loss (fixed noise and times) and the error of fully sampled actions on held-out frames, at chunk
+    step min(8, H) ("exec") and at step H ("last"); see the module docstring for the keys."""
     from vla import action_repr as ar
 
     model.expert.eval()
-    rng_state = torch.get_rng_state(), torch.cuda.get_rng_state()  # restored below when --independent-eval-rng
-    g = torch.Generator(device="cuda").manual_seed(0)
-    losses, pos8, pos30, rot8, grip8 = [], [], [], [], []
+    cuda = DEV.startswith("cuda")
+    # restored below when --independent-eval-rng
+    rng_state = torch.get_rng_state(), torch.cuda.get_rng_state() if cuda else None
+    g = torch.Generator(device=DEV).manual_seed(0)
+    H = model.horizon
+    # 0-based indices: step 8 (what one policy call executes at replan 8), or H if the chunk is shorter; step H
+    e, last = min(8, H) - 1, H - 1
+    losses, pos_e, pos_l, rot_e, grip_e = [], [], [], [], []
     for s in range(0, len(val), batch):
         b = to_dev(demos.batch(val[s:s + batch]))
         torch.manual_seed(1000 + s)  # same noise and flow times every evaluation
-        with torch.autocast("cuda", dtype=torch.bfloat16):
+        with amp():
             losses.append(float(model.loss(b["feats"], b["task"], b["state"], b["actions"], b["pad"])))
             pred = model.sample(b["feats"], b["task"], b["state"], generator=g).float()
         tgt, ok = b["actions"], ~b["pad"]
-        for (p0, p1, r0, r1) in ar.POSE_SLICES:  # per arm, at step 8 (what one policy call executes) and step 30
-            pos8.append(((pred[:, 7, p0:p1] - tgt[:, 7, p0:p1]).norm(dim=-1))[ok[:, 7]])
-            pos30.append(((pred[:, -1, p0:p1] - tgt[:, -1, p0:p1]).norm(dim=-1))[ok[:, -1]])
-            rot8.append(((pred[:, 7, r0:r1] - tgt[:, 7, r0:r1]).norm(dim=-1))[ok[:, 7]])
-        grip8.append(((pred[:, 7, ar.GRIP] > 0.5) == (tgt[:, 7, ar.GRIP] > 0.5)).float()[ok[:, 7]].flatten())
+        for (p0, p1, r0, r1) in ar.POSE_SLICES:  # per arm
+            pos_e.append(((pred[:, e, p0:p1] - tgt[:, e, p0:p1]).norm(dim=-1))[ok[:, e]])
+            pos_l.append(((pred[:, last, p0:p1] - tgt[:, last, p0:p1]).norm(dim=-1))[ok[:, last]])
+            rot_e.append(((pred[:, e, r0:r1] - tgt[:, e, r0:r1]).norm(dim=-1))[ok[:, e]])
+        grip_e.append(((pred[:, e, ar.GRIP] > 0.5) == (tgt[:, e, ar.GRIP] > 0.5)).float()[ok[:, e]].flatten())
     model.expert.train()
     if INDEPENDENT_EVAL_RNG:
         torch.set_rng_state(rng_state[0])
-        torch.cuda.set_rng_state(rng_state[1])
+        if cuda:
+            torch.cuda.set_rng_state(rng_state[1])
     cat = lambda xs: torch.cat(xs).float()  # noqa: E731
-    return dict(val_loss=float(np.mean(losses)), pos_err_mm_step8=1000 * float(cat(pos8).mean()),
-                pos_err_mm_step30=1000 * float(cat(pos30).mean()), rot_err_deg_step8=math.degrees(float(cat(rot8).mean())),
-                grip_acc_step8=float(cat(grip8).mean()))
+    m = dict(pos_err_mm_exec=1000 * float(cat(pos_e).mean()), pos_err_mm_last=1000 * float(cat(pos_l).mean()),
+             rot_err_deg_exec=math.degrees(float(cat(rot_e).mean())), grip_acc_exec=float(cat(grip_e).mean()))
+    out = dict(val_loss=float(np.mean(losses)))
+    if H >= 8:  # the keys of every run before E5, in their order
+        out["pos_err_mm_step8"] = m["pos_err_mm_exec"]
+        if H == 30:
+            out["pos_err_mm_step30"] = m["pos_err_mm_last"]
+        out.update(rot_err_deg_step8=m["rot_err_deg_exec"], grip_acc_step8=m["grip_acc_exec"])
+    return {**out, **m}
 
 
 def main():
@@ -271,12 +311,20 @@ def main():
                    help="restore the training RNG after each held-out evaluation (default off: see INDEPENDENT_EVAL_RNG)")
     p.add_argument("--sampler", choices=("uniform", "winner"), default="uniform",
                    help="winner = the 1st-place weighting: PositionAndOrientation=2, --task-balance 0.5, trimmed")
+    p.add_argument("--horizon", type=int, default=HORIZON,
+                   help="action chunk length H the model predicts (1..30, steps at 20 Hz): targets = the first H steps "
+                        "of the cached 30-step chunks; saved as config.json's expert.horizon (experiment E5)")
+    p.add_argument("--device", default="cuda", help="cuda, or cpu (fp32, no autocast; home-PC smoke tests only)")
     p.add_argument("--smoke", action="store_true")
     a = p.parse_args()
     if not (ON_CLOUD or a.smoke):
         sys.exit("training runs on Anyscale (see the docstring); on the home PC use --smoke")
-    if a.smoke:
+    global DEV
+    DEV = a.device
+    cuda = DEV.startswith("cuda")
+    if a.smoke and cuda:
         torch.cuda.set_per_process_memory_fraction(0.25)
+    if a.smoke:
         a.samples, a.batch, a.eval_every, a.val_frames, a.warmup, a.ckpt_at = 120, 4, 40, 8, 5, "60"
     torch.manual_seed(a.seed)
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -297,9 +345,10 @@ def main():
     out = Path(tempfile.mkdtemp(prefix=f"vla_run_{a.name}_")) if ON_CLOUD else cache.parent / f"run_{a.name}"
     out.mkdir(parents=True, exist_ok=True)
 
-    demos = Demos(cache, val_every=2 if a.smoke else 20)
+    demos = Demos(cache, val_every=2 if a.smoke else 20, horizon=a.horizon)
     log(f"{len(demos.dirs)} variations, {demos.n_episodes} episodes ({demos.n_val_episodes} held out), "
         f"{len(demos.train_idx)} training frames, {len(demos.val_idx)} validation frames")
+    log(f"chunk length H = {a.horizon} ({a.horizon / 20:.2f} s at 20 Hz)")
     global INDEPENDENT_EVAL_RNG
     INDEPENDENT_EVAL_RNG = a.independent_eval_rng
     if a.sampler == "winner":
@@ -314,11 +363,11 @@ def main():
     rng = np.random.default_rng(1)
     val = np.sort(rng.choice(demos.val_idx, min(a.val_frames, len(demos.val_idx)), replace=False))
 
-    vlm = load_vlm("cuda")
-    model = VLA(vlm, load_tokenizer())
+    vlm = load_vlm("cuda") if cuda else load_vlm(DEV, dtype=torch.float32)
+    model = VLA(vlm, load_tokenizer(), ExpertCfg(horizon=a.horizon))
     for k, v in demos.stats().items():
         getattr(model.expert, k).copy_(torch.as_tensor(v, dtype=torch.float32))
-    model.expert.cuda().train()
+    model.expert.to(DEV).train()
     params = [q for q in model.expert.parameters() if q.requires_grad]
     n_params = sum(q.numel() for q in params)
     if a.init_from:
@@ -329,9 +378,10 @@ def main():
             boto3.client("s3").download_file(b_, f"{k_}/expert.pt", str(local))
         else:
             local = Path(src) / "expert.pt"
-        model.expert.load_state_dict(torch.load(local, map_location="cuda"), strict=True)
+        model.expert.load_state_dict(torch.load(local, map_location=DEV), strict=True)
         log(f"expert initialised from {a.init_from}")
-    opt = torch.optim.AdamW(params, lr=a.lr, betas=(0.9, 0.95), weight_decay=a.weight_decay, fused=True)
+    opt = torch.optim.AdamW(params, lr=a.lr, betas=(0.9, 0.95), weight_decay=a.weight_decay,
+                            fused=True if cuda else None)
     steps = int(math.ceil(a.samples / a.batch))
 
     def lr_at(step):  # linear warm-up, then cosine (SmolVLA's schedule) or 1-sqrt cooldown to lr_min
@@ -362,7 +412,8 @@ def main():
     from vla import common
 
     run_info = dict(name=a.name, args=vars(a), vlm=VLM_ID, vlm_revision=common.VLM_REVISION, cameras=list(CAMERAS),
-                    instructions=common.INSTRUCTIONS, horizon=HORIZON, expert=model.config(), trainable=n_params,
+                    instructions=common.INSTRUCTIONS, horizon=model.horizon, expert=model.config(), trainable=n_params,
+                    metric_steps=dict(exec=min(8, model.horizon), last=model.horizon),
                     variations=[d.name for d in demos.dirs], train_frames=int(len(demos.train_idx)),
                     val_frames=int(len(demos.val_idx)), sampling=sampling, commit=os.environ.get("GIT_COMMIT", ""))
     log(f"training {n_params / 1e6:.1f}M expert params for {steps} steps x {a.batch} = {steps * a.batch / 1e6:.2f}M samples")
@@ -398,7 +449,7 @@ def main():
         b = to_dev(next(data))
         for g in opt.param_groups:
             g["lr"] = lr_at(step - 1)
-        with torch.autocast("cuda", dtype=torch.bfloat16):
+        with amp():
             loss = model.loss(b["feats"], b["task"], b["state"], b["actions"], b["pad"])
         loss.backward()
         gn = torch.nn.utils.clip_grad_norm_(params, a.clip)  # read only when logged (no per-step sync)
@@ -430,7 +481,7 @@ def main():
                 with swapped_in_ema():
                     save(step, "_ema")
     log(f"DONE {steps} steps, {seen / 1e6:.2f}M samples in {(time.time() - t0) / 3600:.2f} h; "
-        f"peak GPU {torch.cuda.max_memory_allocated() / 1e9:.2f} GB")
+        + (f"peak GPU {torch.cuda.max_memory_allocated() / 1e9:.2f} GB" if cuda else f"device {DEV}"))
     if a.smoke:
         print(f"SMOKE OK: {out}")
 

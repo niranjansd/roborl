@@ -1,7 +1,8 @@
 """The trained nano VLA as a policy: raw simulator observations in, an action chunk out.
 
     policy = VLAPolicy.load("/path/to/ckpt_03000k")          # expert.pt + config.json from vla/train.py
-    chunk = policy.predict(images, proprio, grippers, task_id)  # [B, 30, 14] cumulative action representation
+    chunk = policy.predict(images, proprio, grippers, task_id)  # [B, H, 14] cumulative action representation
+    policy.horizon                                               # H, the checkpoint's chunk length (30 if not stored)
 
 The vision encoder runs live here (in training its output came from the cache); everything else is the training
 model. serve.py wraps this in RoboEvalSolution's websocket protocol so its rollout.py can drive the simulator.
@@ -16,16 +17,17 @@ import numpy as np
 import torch
 
 from vla import action_repr as ar
-from vla.common import CAMERAS, HORIZON, VLM_WIDTH, image_features, load_tokenizer, load_vlm, preprocess
+from vla.common import CAMERAS, HORIZON, VLM_WIDTH, config_horizon, image_features, load_tokenizer, load_vlm, preprocess
 from vla.model import VLA, ExpertCfg
 
 
 class VLAPolicy:
     cameras: tuple[str, ...] = CAMERAS
-    horizon: int = HORIZON
+    horizon: int = HORIZON  # the default; an instance reports its model's chunk length
 
     def __init__(self, model: VLA, config: dict, device: str, steps: int = 10, temp: float = 1.0):
         self.model, self.config, self.device, self.steps, self.temp = model, config, device, steps, temp
+        self.horizon = int(model.horizon)
 
     @classmethod
     def load(cls, ckpt: str, device: str = "cuda", steps: int = 10, temp: float = 1.0) -> "VLAPolicy":
@@ -37,6 +39,7 @@ class VLAPolicy:
         dtype = torch.bfloat16 if str(device).startswith("cuda") else torch.float32
         vlm = load_vlm(device, dtype=dtype, revision=config.get("vlm_revision", "main"))
         model = VLA(vlm, load_tokenizer(config.get("vlm_revision", "main")), ExpertCfg(**config["expert"]))
+        assert model.horizon == config_horizon(config), (model.horizon, config_horizon(config))
         model.expert.load_state_dict(torch.load(ckpt / "expert.pt", map_location="cpu"))
         model.expert.to(device).eval()
         return cls(model, config, device, steps, temp)
@@ -44,14 +47,14 @@ class VLAPolicy:
     def metadata(self) -> dict:
         c = self.config
         return dict(name=c.get("name"), samples=c.get("samples"), step=c.get("step"), commit=c.get("commit"),
-                    vlm=c.get("vlm"), cameras=list(CAMERAS), action_horizon=HORIZON, flow_steps=self.steps,
+                    vlm=c.get("vlm"), cameras=list(CAMERAS), action_horizon=self.horizon, flow_steps=self.steps,
                     noise_temp=self.temp)
 
     @torch.no_grad()
     def predict(self, images: dict, proprio: np.ndarray, grippers: np.ndarray, task_id: np.ndarray,
                 generator: torch.Generator | None = None, n: int = 1) -> np.ndarray:
-        """images: camera -> uint8 [B, H, W, 3]; proprio [B, 36]; grippers [B, 2]; task_id [B] -> [B, 30, 14]
-        ([B, n, 30, 14] when n > 1: n chunks per input from different starting noise, sharing one VLM pass).
+        """images: camera -> uint8 [B, h, w, 3]; proprio [B, 36]; grippers [B, 2]; task_id [B] -> [B, H, 14] with H =
+        self.horizon ([B, n, H, 14] when n > 1: n chunks per input from different starting noise, sharing one VLM pass).
         `generator` fixes the flow's starting noise (the same noise gives the same chunk for the same input)."""
         frames = torch.from_numpy(np.stack([np.asarray(images[c]) for c in CAMERAS], 1))  # [B, 3, H, W, 3]
         B = frames.shape[0]
@@ -67,7 +70,7 @@ class VLAPolicy:
 
     # predict() in two halves, for DSRL (vla/dsrl.py): an RL actor picks the flow's starting noise from what the policy
     # sees, so the image features come first, then the noise is chosen, then the chunk is decoded from that noise.
-    # encode + decode(noise=torch.randn(B, 30, 14, generator=g)) == predict(generator=g)  (vla/dsrl.py --selftest).
+    # encode + decode(noise=torch.randn(B, H, 14, generator=g)) == predict(generator=g)  (vla/dsrl.py --selftest).
     @torch.no_grad()
     def encode(self, images: dict, proprio: np.ndarray, grippers: np.ndarray, task_id: np.ndarray) -> dict:
         """-> {"feats": [B, 3*64, 576] image tokens (SigLIP + connector), "state": [B, 30] raw model state
@@ -83,7 +86,8 @@ class VLAPolicy:
 
     @torch.no_grad()
     def decode(self, enc: dict, noise: torch.Tensor) -> np.ndarray:
-        """encode()'s output + the flow's starting noise [B, 30, 14] (normalised action space) -> chunk [B, 30, 14]."""
+        """encode()'s output + the flow's starting noise [B, H, 14] (normalised action space, H = self.horizon) -> chunk
+        [B, H, 14]."""
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=str(self.device).startswith("cuda")):
             actions = self.model.sample(enc["feats"], enc["task"], enc["state"], steps=self.steps, noise=noise)
         return actions.float().cpu().numpy()

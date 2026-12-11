@@ -3,7 +3,9 @@
 Training sees cached image features (cache_features.py); the policy (policy.py) computes them live with the same
 frozen encoder. Shapes for one sample:
   prefix  : ~225 tokens = 3 cameras x (64 image tokens + 3 markers) + chat words + instruction, through the frozen LM
-  suffix  : 1 state token + 30 noisy action tokens, through the expert (30 layers, width 432)
+  suffix  : 1 state token + H noisy action tokens, through the expert (30 layers, width 432); H = ExpertCfg.horizon,
+            the chunk length (30 = 1.5 s at 20 Hz for every run before E5; saved in config.json's "expert" dict, and
+            a checkpoint whose config lacks it is a 30-step model)
   attention: at layer i, every suffix token attends to [LM layer i keys/values over the prefix, suffix keys/values]
 The expert's layers start as the identity (adaLN-Zero, as in DiT): every residual branch is multiplied by a gate
 that the flow time predicts and that is initialised to zero.
@@ -29,6 +31,8 @@ class ExpertCfg:
     kv: int = 3
     hd: int = 64
     rope_theta: float = 100000.0  # the LM's RoPE base, so expert positions continue the prefix's
+    horizon: int = HORIZON   # action chunk length H (steps at 20 Hz); only the normalisation buffers' shape and the
+    # number of action tokens depend on it, so the weights' shapes do not: an H-step expert has the same parameters
 
 
 class RMS(nn.Module):
@@ -111,8 +115,8 @@ class Expert(nn.Module):
         # normalisation of the inputs and targets (set from the training data, saved with the weights)
         self.register_buffer("state_mean", torch.zeros(STATE_DIM))
         self.register_buffer("state_std", torch.ones(STATE_DIM))
-        self.register_buffer("act_mean", torch.zeros(HORIZON, ACTION_DIM))
-        self.register_buffer("act_std", torch.ones(HORIZON, ACTION_DIM))
+        self.register_buffer("act_mean", torch.zeros(c.horizon, ACTION_DIM))
+        self.register_buffer("act_std", torch.ones(c.horizon, ACTION_DIM))
 
     def time_embedding(self, t):
         half = self.c.width // 2
@@ -147,6 +151,11 @@ class VLA(nn.Module):
     def config(self) -> dict:
         return asdict(self.expert.c)
 
+    @property
+    def horizon(self) -> int:
+        """Action chunk length H of this model (ExpertCfg.horizon)."""
+        return self.expert.c.horizon
+
     @torch.no_grad()
     def prefix(self, feats, task):
         """feats [B, 3*64, 576] image tokens, task [B] -> per-layer LM K/V, prefix mask, prefix lengths.
@@ -158,8 +167,10 @@ class VLA(nn.Module):
 
     def loss(self, feats, task, state, actions, pad):
         """Flow-matching loss (π0): x_t = t * noise + (1 - t) * actions, the expert predicts noise - actions.
-        state [B, 30] and actions [B, H, 14] raw; pad [B, H] marks steps past the episode end."""
+        state [B, 30] and actions [B, H, 14] raw (H = the model's horizon); pad [B, H] marks steps past the episode
+        end."""
         e = self.expert
+        assert actions.shape[1] == e.c.horizon, (tuple(actions.shape), e.c.horizon)  # [B, 1, 14] would broadcast
         kvs, pmask, lengths = self.prefix(feats, task)
         s = (state - e.state_mean) / e.state_std
         a = (actions - e.act_mean) / e.act_std
@@ -174,7 +185,8 @@ class VLA(nn.Module):
 
     @torch.no_grad()
     def sample(self, feats, task, state, steps=10, generator=None, n=1, noise=None, temp=1.0):
-        """Integrate the flow from noise (t = 1) to actions (t = 0) with `steps` Euler steps -> raw actions [B*n, H, 14].
+        """Integrate the flow from noise (t = 1) to actions (t = 0) with `steps` Euler steps -> raw actions [B*n, H, 14]
+        (H = self.horizon).
         n > 1 draws n chunks per input from different starting noise (rows b*n ... b*n+n-1 belong to input b); the
         prefix (images + words through the frozen VLM) is computed once and shared, so extra samples cost only the
         expert. Their spread is the model's uncertainty about what to do next.
@@ -182,16 +194,16 @@ class VLA(nn.Module):
         carries to an action chunk. DSRL (vla/dsrl.py) chooses it; `generator` is then unused.
         `temp` scales the N(0, I) draw (noise temperature): below 1 the flow starts nearer the mean of its noise, so it
         produces more typical chunks (the 1st place uses 0.1-0.4). It does not touch an explicit `noise`."""
-        e = self.expert
+        e, H = self.expert, self.expert.c.horizon
         kvs, pmask, lengths = self.prefix(feats, task)
         if n > 1:
             kvs = [(k.repeat_interleave(n, 0), v.repeat_interleave(n, 0)) for k, v in kvs]
             pmask, lengths, state = (x.repeat_interleave(n, 0) for x in (pmask, lengths, state))
         s = (state - e.state_mean) / e.state_std
         if noise is None:
-            x = torch.randn(state.shape[0], HORIZON, ACTION_DIM, device=state.device, generator=generator) * temp
+            x = torch.randn(state.shape[0], H, ACTION_DIM, device=state.device, generator=generator) * temp
         else:
-            assert tuple(noise.shape) == (state.shape[0], HORIZON, ACTION_DIM), (tuple(noise.shape), state.shape[0])
+            assert tuple(noise.shape) == (state.shape[0], H, ACTION_DIM), (tuple(noise.shape), state.shape[0], H)
             x = noise.to(device=state.device, dtype=torch.float32)
         for i in range(steps):
             t = torch.full((x.shape[0],), 1 - i / steps, device=x.device)
