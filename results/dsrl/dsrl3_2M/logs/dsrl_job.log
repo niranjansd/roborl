@@ -1,0 +1,112 @@
+[2026-12-11T10:45:05Z] [node] ==== node (t+0s)
+[2026-12-11T10:45:05Z] [node] run dsrl3_2M | ckpt s3://<bucket>/<prefix>/vla/runs/nano_12M_cos/ckpt_002000k | device cuda | workers 3 x 3 | job hours 6.5 | flags: --q-clip --n-critics 10 --target-subset 2 --actor-pessimism 1.0 --shift-rms 0.5 --utd 5
+[2026-12-11T10:45:05Z] [node] roborl <job working dir> (commit 96e175171b86a3e88b57c68c00240a465fbee1d8) | scratch /mnt/local_storage/roborl_dsrl | dest s3://<bucket>/<prefix>/vla/dsrl/dsrl3_2M/
+[2026-12-11T10:45:05Z] [node] host <host> | 1 vCPU | Python 3.12.12 at <ray session>/runtime_resources/pip/5767215fe63f38306efe0bedae896eaed1cb0c0e/virtualenv/bin/python
+               total        used        free      shared  buff/cache   available
+Mem:              15           3           3           0           8          11
+Swap:              0           0           0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1    229G  4.7G  212G   3% /mnt/local_storage
+overlay         229G  4.7G  212G   3% /
+Fri Dec 11 10:45:05 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 615.71.09              KMD Version: 615.71.09     CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      Off |   00000000:31:00.0 Off |                    0 |
+| N/A   38C    P8             16W /   72W |       0MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+boto3                              1.29.7
+matplotlib                         3.11.2
+msgpack                            1.0.7
+numpy                              1.26.4
+scipy                              1.11.4
+torch                              2.9.0
+transformers                       4.57.1
+uv                                 0.13.14
+websockets                         15.0.1
+torch 2.9.0+cu128 NVIDIA L4
+[2026-12-11T10:45:12Z] [s3-check] ==== s3-check (t+7s)
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_dsrl/out/dsrl3_2M/job_status.json -> s3://<bucket>/<prefix>/vla/dsrl/dsrl3_2M/job_status.json
+[2026-12-11T10:45:13Z] [apt] ==== apt (t+8s)
+debconf: delaying package configuration, since apt-utils is not installed
+[2026-12-11T10:45:35Z] [apt] git version 2.34.1
+[2026-12-11T10:45:35Z] [clone] ==== clone (t+30s)
+ c8b79598c9fb9021652128020517d1847abe4c95 RoboEval (corl2026-challenge)
+ 375dbb94ef35645f7a02813f6dac44fbd95f0064 RoboEval/thirdparty/mujoco_menagerie (shadow_hand_v1-291-g375dbb9)
+ c23745b5ad24e98f66967ea795a07b2588ed6c79 openpi (c23745b)
+ d1dc83afd89ded4379851257fe5d85632d31d5ec openpi/third_party/aloha (d1dc83a)
+ f78abd68ee283de9f9be3c8f7e2a9ad60246e95c openpi/third_party/libero (f78abd6)
+[2026-12-11T10:46:04Z] [patches] ==== patches (t+59s)
+[2026-12-11T10:46:04Z] [patches] applied: patches/openpi/01-latest-jax-stack.patch
+[2026-12-11T10:46:04Z] [patches] applied: patches/openpi/02-orbax-step-metadata.patch
+[2026-12-11T10:46:04Z] [sim-venv] ==== sim-venv (t+59s)
+[2026-12-11T10:46:04Z] [sim-venv] uv 0.13.14 (x86_64-unknown-linux-gnu)
+Downloading uv (16.4MiB)
+ Downloaded uv
+Installed 1 package in 3ms
+sim env ok: mujoco 3.3.3 numpy 1.26.4
+sim venv EGL renderer: NVIDIA L4/PCIe/SSE2
+[2026-12-11T10:46:30Z] [checkpoint] ==== checkpoint (t+85s)
+downloaded 2 object(s), 397.4 MB: s3://<bucket>/<prefix>/vla/runs/nano_12M_cos/ckpt_002000k -> /mnt/local_storage/roborl_dsrl/ckpt/dsrl3_2M
+total 388112
+drwxr-xr-x 2 ray users      4096 Dec 11 10:46 .
+drwxr-xr-x 3 ray users      4096 Dec 11 10:46 ..
+-rw-r--r-- 1 ray users      2571 Dec 11 10:46 config.json
+-rw-r--r-- 1 ray users 397411435 Dec 11 10:46 expert.pt
+[2026-12-11T10:46:32Z] [server] ==== server (t+87s)
+[2026-12-11T10:46:32Z] [server] training wall-clock cap: 366.0 min (job 6.5 h, setup so far 1 min, reserve 20 min)
+[2026-12-11T10:46:32Z] [server] server pid 11607; waiting up to 1500 s for ping
+[2026-12-11T10:46:48Z] [server] server up after 16 s
+server: chunk length 30, 8 actions executed per decision
+2026-12-11 10:46:47,861 vla.dsrl evaluation round 0 (after 0 training episodes): arms ['base', 'zero'] x 40 seeds
+2026-12-11 10:46:47,874 websockets.server server listening on 127.0.0.1:8765
+2026-12-11 10:46:47,874 vla.dsrl DSRL server on 127.0.0.1:8765
+2026-12-11 10:46:48,763 websockets.server connection open
+2026-12-11 10:46:48,764 vla.dsrl status {"phase": "train", "t": 1, "train_dispatched": 0, "train_done": 0, "train_inflight": 0, "learning": false, "transitions": 0, "buffer": 0, "updates": 0, "rounds": 1, "eval_queue": 80, "train_success_last100": null, "train_eps_per_h": 0.0, "decisions_per_s": 0.0, "mean_batch": 0.0, "infer_ms_per_batch": 0.0, "update_ms": 0.0, "infer_share": 0.0, "update_share": 0.0, "train_lost": 0, "decision_mismatch": 0, "utc": "2026-12-11T10:46:48Z"}
+[2026-12-11T10:46:48Z] [train] ==== train (t+103s)
+[2026-12-11T10:46:48Z] [train] client timeout 22997 s
+[2026-12-11T15:31:35Z] [train] client exit 0 (0: the server said stop; 124: timeout)
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-11 15:31:33,676 w2 worker 2 done: 1119 episodes
+2026-12-11 15:31:33,679 w0 worker 0 done: 1119 episodes
+2026-12-11 15:31:33,680 w1 worker 1 done: 1122 episodes
+2026-12-11 15:31:34,998 all 3 workers done
+2026-12-11 10:51:20,595 vla.dsrl EVAL round 0 base  after    0 train eps: success 0.400 (16/40) progress 0.644 | vs base r0: +- -- p=nan
+2026-12-11 10:51:20,595 vla.dsrl EVAL round 0 zero  after    0 train eps: success 0.500 (20/40) progress 0.681 | vs base r0: +10 -6 p=0.454
+2026-12-11 11:33:37,725 vla.dsrl EVAL round 1 actor after  500 train eps: success 0.125 (5/40) progress 0.487 | vs base r0: +1 -12 p=0.00342
+2026-12-11 12:19:57,339 vla.dsrl EVAL round 2 actor after 1000 train eps: success 0.350 (14/40) progress 0.744 | vs base r0: +7 -9 p=0.804
+2026-12-11 13:07:16,811 vla.dsrl EVAL round 3 actor after 1500 train eps: success 0.025 (1/40) progress 0.606 | vs base r0: +1 -16 p=0.000275
+2026-12-11 13:54:42,291 vla.dsrl EVAL round 4 actor after 2000 train eps: success 0.000 (0/40) progress 0.356 | vs base r0: +0 -16 p=3.05e-05
+2026-12-11 14:42:12,207 vla.dsrl EVAL round 5 actor after 2500 train eps: success 0.000 (0/40) progress 0.444 | vs base r0: +0 -16 p=3.05e-05
+2026-12-11 15:27:31,702 vla.dsrl status {"phase": "final", "t": 16844, "train_dispatched": 3000, "train_done": 3000, "train_inflight": 0, "learning": true, "transitions": 73557, "buffer": 73557, "updates": 356985, "rounds": 7, "eval_queue": 62, "train_success_last100": 0.01, "train_eps_per_h": 641.184, "decisions_per_s": 4.776, "mean_batch": 7.818, "infer_ms_per_batch": 687.959, "update_ms": 26.975, "infer_share": 0.42, "update_share": 0.572, "train_lost": 0, "decision_mismatch": 0, "utc": "2026-12-11T15:27:31Z", "learner_last": {"alpha": 6e-05, "q": 3.00098, "q_std": 0.03737, "q_pi": 3.15727, "q_pi_std": 0.02997, "q_target_raw": 3.01461, "y_hi": 0.07027, "y_lo": 0.0, "w_det_rms": 0.50434, "lam": 0.08267, "updates": 356500}}
+2026-12-11 15:28:31,839 vla.dsrl status {"phase": "final", "t": 16904, "train_dispatched": 3000, "train_done": 3000, "train_inflight": 0, "learning": true, "transitions": 73557, "buffer": 73557, "updates": 356985, "rounds": 7, "eval_queue": 53, "train_success_last100": 0.01, "train_eps_per_h": 638.903, "decisions_per_s": 4.783, "mean_batch": 7.787, "infer_ms_per_batch": 687.651, "update_ms": 26.975, "infer_share": 0.422, "update_share": 0.57, "train_lost": 0, "decision_mismatch": 0, "utc": "2026-12-11T15:28:31Z", "learner_last": {"alpha": 6e-05, "q": 3.00098, "q_std": 0.03737, "q_pi": 3.15727, "q_pi_std": 0.02997, "q_target_raw": 3.01461, "y_hi": 0.07027, "y_lo": 0.0, "w_det_rms": 0.50434, "lam": 0.08267, "updates": 356500}}
+2026-12-11 15:29:32,126 vla.dsrl status {"phase": "final", "t": 16964, "train_dispatched": 3000, "train_done": 3000, "train_inflight": 0, "learning": true, "transitions": 73557, "buffer": 73557, "updates": 356985, "rounds": 7, "eval_queue": 34, "train_success_last100": 0.01, "train_eps_per_h": 636.632, "decisions_per_s": 4.792, "mean_batch": 7.756, "infer_ms_per_batch": 687.034, "update_ms": 26.975, "infer_share": 0.424, "update_share": 0.568, "train_lost": 0, "decision_mismatch": 0, "utc": "2026-12-11T15:29:32Z", "learner_last": {"alpha": 6e-05, "q": 3.00098, "q_std": 0.03737, "q_pi": 3.15727, "q_pi_std": 0.02997, "q_target_raw": 3.01461, "y_hi": 0.07027, "y_lo": 0.0, "w_det_rms": 0.50434, "lam": 0.08267, "updates": 356500}}
+2026-12-11 15:30:32,411 vla.dsrl status {"phase": "final", "t": 17025, "train_dispatched": 3000, "train_done": 3000, "train_inflight": 0, "learning": true, "transitions": 73557, "buffer": 73557, "updates": 356985, "rounds": 7, "eval_queue": 13, "train_success_last100": 0.01, "train_eps_per_h": 634.378, "decisions_per_s": 4.8, "mean_batch": 7.725, "infer_ms_per_batch": 686.298, "update_ms": 26.975, "infer_share": 0.426, "update_share": 0.566, "train_lost": 0, "decision_mismatch": 0, "utc": "2026-12-11T15:30:32Z", "learner_last": {"alpha": 6e-05, "q": 3.00098, "q_std": 0.03737, "q_pi": 3.15727, "q_pi_std": 0.02997, "q_target_raw": 3.01461, "y_hi": 0.07027, "y_lo": 0.0, "w_det_rms": 0.50434, "lam": 0.08267, "updates": 356500}}
+2026-12-11 15:31:30,337 vla.dsrl EVAL round 6 actor after 3000 train eps: success 0.000 (0/40) progress 0.369 | vs base r0: +0 -16 p=3.05e-05
+2026-12-11 15:31:30,337 vla.dsrl EVAL round 6 base  after 3000 train eps: success 0.400 (16/40) progress 0.681 | vs base r0: +6 -6 p=1
+2026-12-11 15:31:33,647 vla.dsrl final round done: stopping
+2026-12-11 15:31:33,797 vla.dsrl final status {"phase": "done", "t": 17086, "train_dispatched": 3000, "train_done": 3000, "train_inflight": 0, "learning": true, "transitions": 73557, "buffer": 73557, "updates": 356985, "rounds": 7, "eval_queue": 0, "train_success_last100": 0.01, "train_eps_per_h": 632.0988072670607, "decisions_per_s": 4.803658296892963, "mean_batch": 7.682767013011326, "infer_ms_per_batch": 685.0019467618578, "update_ms": 26.975016465154155, "infer_share": 0.4282982002939439, "update_share": 0.5636024883121362, "train_lost": 0, "decision_mismatch": 0, "utc": "2026-12-11T15:31:33Z", "learner_last": {"alpha": 6e-05, "q": 3.00098, "q_std": 0.03737, "q_pi": 3.15727, "q_pi_std": 0.02997, "q_target_raw": 3.01461, "y_hi": 0.07027, "y_lo": 0.0, "w_det_rms": 0.50434, "lam": 0.08267, "updates": 356500}}
+[2026-12-11T15:31:38Z] [summary] ==== summary (t+17193s)
+round  0 base  after     0 eps: success 0.400 (n 40) progress 0.644 | vs base r0 +- -- p nan
+round  0 zero  after     0 eps: success 0.500 (n 40) progress 0.681 | vs base r0 +10 -6 p 0.454
+round  1 actor after   500 eps: success 0.125 (n 40) progress 0.487 | vs base r0 +1 -12 p 0.00342
+round  2 actor after  1000 eps: success 0.350 (n 40) progress 0.744 | vs base r0 +7 -9 p 0.804
+round  3 actor after  1500 eps: success 0.025 (n 40) progress 0.606 | vs base r0 +1 -16 p 0.000275
+round  4 actor after  2000 eps: success 0.000 (n 40) progress 0.356 | vs base r0 +0 -16 p 3.05e-05
+round  5 actor after  2500 eps: success 0.000 (n 40) progress 0.444 | vs base r0 +0 -16 p 3.05e-05
+round  6 actor after  3000 eps: success 0.000 (n 40) progress 0.369 | vs base r0 +0 -16 p 3.05e-05
+round  6 base  after  3000 eps: success 0.400 (n 40) progress 0.681 | vs base r0 +6 -6 p 1
+phase done | train episodes 3000 | updates 356985

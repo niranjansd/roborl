@@ -1,0 +1,326 @@
+<!-- Exported from the lab notebook tab "Follow-ups E1–E5" (last edited 2026-12-11). Figures are in fig/followups/; the records behind them are in ../eval, ../dsrl and ../training, and the analysis code and tables in ../../reports/followups/. -->
+
+# Follow-ups E1–E5 on the nano VLA
+
+**What this page is.**
+- Four follow-up studies of the nano VLA:
+  - **What it is:** a frozen SmolVLM2-256M plus a 99M-parameter flow-matching action expert, trained by behaviour cloning (BC) on the 3,060 RoboEval demos.
+  - **Why the follow-ups:** they answer questions the lever study raised about how imitation training, RL and chunk length interact.
+  - **The four studies:**
+    - **E1:** why the longest-trained model succeeds most while its held-out loss is worst.
+    - **E2:** whether more imitation makes a worse base for RL.
+    - **E3:** whether RL over the starting noise is limited by exploration or by what the frozen generator can do.
+    - **E5:** how long the predicted action chunk should be.
+- The request also asked to "repeat E4" for each chunk length, but there was no E4 in it.
+  - We read that as "run the RL test (E2's protocol) and the noise probe (E3's) on each chunk length".
+  - The probe is done locally at no cost.
+  - The RL runs on each chunk length would take the cloud spend past the $200 cap, so they wait for your decision.
+- **Status (2026-12-11, 16:30 UTC).**
+  - **Done:** E1, E2, E3; E5 training of all five chunk lengths, and the scores of two of them.
+  - **Running:**
+    - three E5 scores (0.25 s, 0.1 s, one action), due by about 19:00 UTC;
+    - the E5 noise probe and its closed-loop continuations, local CPU.
+  - **Waiting for you:** two decisions at the end ("Next").
+
+**Findings.**
+- **E1: held-out flow loss ranks checkpoints backwards. The model gets better by committing, not by becoming more accurate.**
+  - Along the 12M-sample run:
+    - success goes from 21.9% to 53.4%;
+    - held-out loss goes from 0.30 to 0.73;
+    - training-frame loss falls from 0.25 to 0.075.
+  - The 2M checkpoint is within 0.003 of the run's lowest held-out loss, and it is the run's worst checkpoint.
+  - Across all 16 scored checkpoints, the rank correlation between held-out loss and success is +0.90: the higher the loss, the higher the success.
+  - **Mechanism:** with more training, the 4 chunks sampled for one frame spread less, from 35 mm apart to 13 mm.
+    - The zero-noise chunk, which stands in for the model's typical chunk, does not get closer to the held-out demo: 37.8 → 38.3 mm away.
+    - So a random sample lands nearer the demo only because it lands nearer that typical chunk.
+  - On held-out demos the model ends up 3× over-confident. Its samples agree with each other far more than with the demo.
+    - The flow loss charges for that.
+    - Closed-loop control rewards it.
+  - **Cross-check, from E2's runs:** replacing the random noise with zero noise gains +15 points for the 2M checkpoint on LiftTray. It gains nothing for the already-committed 12M one.
+- **E2: the best imitation checkpoint is not the best base for RL.**
+  - RL over the noise lifts LiftTray success:
+    - 2M checkpoint: 40% → 92.5%;
+    - 6M checkpoint: 64% → 92.5%;
+    - 12M checkpoint, best at imitation: 59% → 74%.
+  - The 12M checkpoint gains the least, and it never reaches 80% over 3,000 attempts; the other two pass 80% within about 900.
+  - The 18.75-point gap at the end is beyond test noise (p = 0.002 on the 80 test episodes). There is one RL run per checkpoint, though, so differences between RL runs are not yet measured.
+  - This needed a fix to the RL: the critic is now trained by regression on the returns episodes actually earned (DSRL v4). The bootstrapped critic (v3) rated its own data 2–7× too high, and its policy got worse.
+- **E3: the answer depends on the moment.**
+  - **Before the grasp, exploration is enough.** In 11 of 12 states, some of 256 random noises grasp within one decision, and on average 43–58% of noises do.
+  - **Before the lift, in episodes that failed, the behaviour is mostly missing.** In 4–5 of 6 such states, no noise lifts the tray within one decision. That is a limit of what the generator can express, not of exploration.
+  - **More imitation training narrows the fan of trajectories 3×.** The average noise gets better; the best noise does not. That matches E1 and E2.
+  - **The raw noise is a poor coordinate for learning.** From the noise alone, a classifier tells good noises from bad only weakly (AUC 0.60–0.67). From the chunk the noise produces, it does so well (AUC 0.94).
+- **E5 (partial): at 1M samples, shorter chunks have not helped so far.**
+  - 1.5 s chunk, three trainings: 19–24%.
+  - 1 s chunk: 18.1%.
+  - 0.5 s chunk: 15.6%.
+  - Per predicted step, shorter chunks are more accurate, but they need many more decisions per episode. The probe so far shows that one short decision moves the hands much less.
+
+## Setup
+
+| | |
+|---|---|
+| **Policy** | Frozen SmolVLM2-256M reads 3 camera images and the instruction. A trained 99M-parameter action expert turns 10 Euler steps of flow matching into a chunk of H actions: 14 numbers per action (two hands: move, turn, gripper). The default chunk is H = 30 steps at 20 Hz (1.5 s); the robot executes the first 8 actions (one **decision**), then the policy looks again. |
+| **Noise** | Each chunk starts from Gaussian noise of the chunk's shape (30 × 14 = 420 numbers). The same observation with a different noise gives a different chunk. |
+| **Training data** | 388,443 training frames from 2,907 demos; 19,655 held-out frames (every 20th demo, 153 demos). One **sample** = one frame with the actions that followed it; **1M samples = 2.6 passes** over the training frames. |
+| **Runs** | The **12M run**: one training run of 12M samples (30.9 passes). Its learning rate warms up to 1e-4 and then follows a cosine to 2.5e-6 at 12M. Checkpoints were saved at 2, 4, 6, 8 and 10M, so those are mid-schedule. The **6M run** (E(b)) is the same recipe with a 6M-sample schedule; checkpoints at 1–5M. **E(a)** is the same recipe with a 1M-sample schedule. |
+| **Benchmark test** | 320 simulated scenes: 8 tasks × 40 object layouts, the same scenes for every checkpoint. **Success** = the task's official success flag within its time limit. One score has a 95% interval of about ±5 points. |
+| **RL test (DSRL)** | LiftTray only. The BC policy is frozen; an actor network chooses the starting noise for each decision, and a critic network predicts the return. Each run gets 3,000 training attempts and is tested every 500 attempts on 40 fixed scenes. The BC policy alone (random noise) is tested before and after on the same scenes. |
+
+## E1 · Behaviour-cloning loss vs task success
+
+**Question.** Why does the 12M-sample model succeed most while its held-out flow-matching loss is the worst? We scored the mid-schedule checkpoints of the 12M run (2, 4, 6, 8, 10M) and of the 6M run (1–5M) on the same 320 scenes as every other model, with the same seeds and inference settings. Then we took the loss apart offline on the local CPU: by noise level, on training vs held-out frames, and through sampled chunks.
+
+**The lowest-loss checkpoint is the 2M one, and it is the worst.** The 12M run's logged held-out loss is lowest at 2.25M samples (0.304). The 2M checkpoint is at 0.306. The 6M run's minimum is at 1.5M (0.301); its 2M checkpoint is at 0.304. So the 2M checkpoints stand in for "the minimum-validation-loss checkpoint" without retraining.
+
+![Task success along each run. Every checkpoint of both runs, and every run whose schedule finished, on the same 320 scenes](fig/followups/fig_a_success_vs_samples.png)
+
+| 12M run at | 2M | 4M | 6M | 8M | 10M | 12M (end) |
+|---|---:|---:|---:|---:|---:|---:|
+| success (320 scenes) | **21.9%** | 41.3% | 41.3% | 52.5% | 50.3% | **53.4%** |
+| held-out flow loss | **0.303** | 0.338 | 0.409 | 0.531 | 0.662 | **0.729** |
+| training-frame flow loss | 0.247 | 0.180 | 0.135 | 0.102 | 0.083 | 0.075 |
+
+The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goes 0.307 → 0.441.
+
+![Success against held-out flow loss: higher loss, more success](fig/followups/fig_b_success_vs_loss.png)
+
+**The expert memorises its demos.**
+- Training-frame loss falls at every noise level, while held-out loss rises. At 12M the two differ ×9.7.
+- To a supervised-learning eye this is textbook overfitting. Yet task success keeps rising, so the useful question is which part of the loss grows.
+
+![Training loss falls while held-out loss rises](fig/followups/fig_d4_train_vs_heldout.png)
+
+**The rise sits at mid noise levels.**
+- Flow matching trains on a mix of the true chunk and noise: noise level t = 1 is pure noise, t = 0 is the clean chunk.
+- From 2M to 12M, held-out loss grows ×4.6 at t = 0.45, but only ×1.15 at t = 0.95 and ×0.89 at t = 0.05.
+- t between 0.2 and 0.8 carries 87% of the rise.
+- So the model's job when given pure noise (predict an average chunk) is unchanged. What gets worse is denoising a half-noised held-out chunk: the model pulls it toward chunks it has memorised.
+
+![Held-out loss by noise level rises in the middle; training loss falls everywhere](fig/followups/fig_d1_loss_by_t.png)
+
+**Why success still rises: the samples commit.**
+- For 1,024 held-out frames, we sampled 4 chunks each, plus the zero-noise chunk, and measured hand positions at step 8, the end of one decision.
+- From 2M to 12M:
+  - the 4 samples' spread falls from 34.9 to 13.0 mm;
+  - the zero-noise chunk's error to the demo stays flat, 37.8 → 38.3 mm;
+  - a random sample's error falls from 45.2 to 39.4 mm.
+- All of that fall comes from samples collapsing onto the model's typical chunk. That chunk never gets closer to the held-out demos.
+
+![Error of a sample falls only because the spread falls](fig/followups/fig_d5_error_vs_spread.png)
+
+- **Calibration.** On training demos, the demo sits like one more sample: the error/spread ratio is 1.17 → 1.05. On held-out demos the ratio climbs 1.29 → 3.04.
+- **The energy score agrees.** This proper scoring rule for the sampled distribution worsens 27.7 → 32.9, in line with the flow loss.
+- So as a model of the distribution of human demos, the 12M checkpoint really is worse. It is also more decisive, and decisiveness is what a closed-loop controller needs. Successive chunks agree, so the robot doesn't dither between ways of doing the task.
+
+![Which offline number orders checkpoints by success](fig/followups/fig_e_success_predictors.png)
+
+- **Rank correlations with success** over the 16 checkpoints:
+
+  | Measure | Rank correlation |
+  |---|---:|
+  | sample spread | −0.95 |
+  | training-frame loss | −0.95 |
+  | a sampled chunk's error | −0.90 |
+  | held-out loss | +0.90 (backwards) |
+  | zero-noise chunk's error | +0.32 |
+  | best-of-4 error | +0.38 |
+
+  - Nearly everything moves with training length, so these correlations alone don't prove the mechanism.
+- **Two interventions point the same way.**
+  - **Temperature 0.3 in the lever study.** Shrinking the starting noise lifted the 6M run's final checkpoint from 44.7% to 52.2%, close to the 12M run's 53.4%.
+  - **Zero noise in E2's tests.** Using zero noise instead of random noise:
+    - helps the uncommitted 2M checkpoint: +15 points on LiftTray (80 paired episodes; zero noise wins 24 scenes, random noise 12);
+    - does nothing at 6M (−1);
+    - slightly hurts at 12M (−7.5).
+
+**What we learn.**
+- Held-out flow loss is not a usable stand-in for closed-loop success here. The two objectives genuinely diverge:
+  - the loss rewards matching the spread of human demos;
+  - control rewards a consistent, committed sample.
+- **Cheap checks that would confirm it** (about $6 each, not run):
+  - score the 2M checkpoint at temperature 0 or 0.3 on all 320 scenes;
+  - score the 12M checkpoint at temperature 1.5.
+
+## E2 · Behaviour-cloning quality vs RL adaptability
+
+**Question.** Can more imitation training constrain later RL?
+
+**Design.**
+- We froze three checkpoints of the 12M run and trained DSRL on each, independently:
+  - 2M, early (the lowest held-out loss);
+  - 6M, middle;
+  - 12M, late (the best BC model).
+- DSRL is RL over the flow's starting noise: an actor network picks the noise, the frozen policy turns it into a chunk.
+- Each run: LiftTray, 3,000 training attempts, tested every 500 attempts on 40 fixed scenes.
+
+**The first attempt failed, and the fix is what made E2 answerable.**
+- **DSRL v3:**
+  - clipped critic targets;
+  - an ensemble of 10 critics, with the actor scored by mean − 1 standard deviation;
+  - a budget on how far the noise may move.
+- The critic still learns by **bootstrapping**: its target is the reward plus its own estimate of the next state's value. Its errors compound.
+- We compared its value of the replayed data with the returns those attempts actually earned. It ran 2–7× too high, and its test success fell (2M: 40% → 0%).
+- **DSRL v4** changes one thing: it trains the critic by plain regression on the observed return-to-go of each transition (Monte-Carlo targets).
+  - In supervised terms, the critic becomes a regression model of "how much reward followed this noise from this state".
+  - Its mean prediction on its data now matches the observed returns (bias 0.000).
+  - The actor's predicted value of its own choices (about 2.8) matches what its tests returned (about 3.0).
+  - The price: the actor improves one step on the data-collecting policy instead of fully optimising. That was enough here.
+
+![v3's bootstrapped critic overrates its data and its actor degrades; v4's Monte-Carlo critic is calibrated](fig/followups/fig_e2_v3_vs_v4.png)
+
+![Test success every 500 attempts, and rolling success of the training attempts](fig/followups/fig_e2_curves.png)
+
+| Checkpoint | BC alone, all 8 tasks (320) | BC alone, LiftTray (DSRL's 40 scenes, tested before and after: 80) | Attempts to 80% rolling success | BC + DSRL, last two tests (80) | Gain |
+|---|---:|---:|---:|---:|---:|
+| 2M (early) | 21.9% | 40.0% | 811 | **92.5%** | +52.5 |
+| 6M (middle) | 41.3% | 63.8% | 886 | **92.5%** | +28.8 |
+| 12M (late, best BC) | 53.4% | 58.8% | never (plateau ≈ 77%) | **73.8%** | +15.0 |
+
+![BC success rises with training length; success after DSRL does not](fig/followups/fig_e2_bc_vs_rl.png)
+
+**Reading it.**
+- **Starting point.** The three checkpoints begin within about 25 points of each other on LiftTray.
+- **End point.** The two earlier ones end at 92.5%; the late one plateaus near 75% in both test and training success.
+- **Significance.** 74 vs 59 successes out of 80 is beyond test noise (p = 0.002, two-proportion test).
+- **Caveat: one RL run per checkpoint.** Some of that gap could be differences between RL runs, which these three runs cannot measure.
+- **E3 supplies the mechanism.** The late checkpoint's chunks fan out 3× less, so the noise has less to choose from; its best available noise is no better than the early checkpoint's.
+- **The two "BC alone" LiftTray columns differ** because they use different 40-scene sets: the benchmark's and DSRL's.
+
+**What we learn.** On this task, the best standalone BC model is not the best foundation for RL. Imitation past the point where the samples commit trades away the variety RL needs. The early and middle checkpoints adapt equally well; whether the optimum lies between them would take more RL runs.
+
+## E3 · The noise-to-action map
+
+**Question.** Is DSRL limited by exploration, or by what the frozen flow can express?
+
+**Design.** All local on the CPU, $0.
+- **States:** 12 LiftTray episodes recorded by the 12M checkpoint (6 successes, 6 failures), at three moments:
+  - the start;
+  - just before the grippers close (pre-grasp);
+  - just before the lift (pre-lift).
+- **Replay:** each state was replayed exactly from the recording. All 108 states reproduce the recording bit for bit.
+- **Probe:** from each state and checkpoint, the same 256 seeded noises (plus zero) are decoded. Each chunk is executed from that exact state, as a forked copy of the simulator.
+- **Measured:**
+  - the spread of the resulting trajectories;
+  - whether one decision (8 steps) reaches the next sub-goal: grasp, or tray lifted 5 cm;
+  - how outcomes respond to small noise perturbations;
+  - for 4 noises per state, the rest of the episode run closed-loop.
+
+![The 256 noises' fingertip paths from one pre-grasp state, for the three checkpoints: the later checkpoints fan out less](fig/followups/fig_paths_pregrasp_topview.png)
+
+![Spread after one decision, and what one decision achieves on average vs at best](fig/followups/fig_e3_fan.png)
+
+- **The fan narrows 3× with more imitation.**
+  - Spread after one decision: pre-grasp 40.7 → 24.8 → 13.2 mm; pre-lift 68.5 → 39.6 → 18.8 mm (2M → 6M → 12M).
+  - The average noise's chance of reaching the next sub-goal in one decision rises: pre-grasp 43% → 58%, pre-lift 36% → 56%.
+  - The best of 256 does not rise: pre-grasp 11/12 states throughout; pre-lift 8/12 → 7/12 → 7/12.
+  - More imitation moves probability onto good chunks the generator could already make. It doesn't add new ones, and it removes some variety.
+
+![Where episodes fail (pre-lift), almost no noise lifts the tray](fig/followups/fig_e3_failed.png)
+
+- **Exploration vs expressivity, state by state.**
+  - **Pre-grasp: exploration suffices.** In recorded failures, 5 of 6 states have a noise that grasps within one decision, and on average a third to a half of noises do.
+  - **Pre-lift in failed episodes: the behaviour is mostly missing.** In 4 of 6 states at 2M, and 5 of 6 at 6M and 12M, none of the 256 noises lifts the tray within one decision.
+  - The full 30-step chunk does no better: the best-of-256 share is the same.
+  - For those states, RL over the noise cannot help. The fix would have to come from the generator, or from more decisions earlier in the episode.
+
+![One decision matters, but the noise is a poor handle on it](fig/followups/fig_e3_signal.png)
+
+- **One decision matters.**
+  - When the first noise's chunk reached the sub-goal, the episode then succeeded 86% of the time at pre-lift, against 6% when it didn't.
+  - At pre-grasp: 71% vs 33%.
+- **The raw noise is a poor coordinate.**
+  - Among noises of the same state, a classifier predicts "reaches the sub-goal in one decision" with AUC 0.60–0.67 from the noise, but 0.94 from the executed chunk.
+  - The chunk moves smoothly with the noise. At pre-grasp, the outcome flips for 5% of noises once a random perturbation reaches 30% of the noise's size; for the 12M checkpoint, at 10%.
+  - So good noises do not sit in a region that is simple to describe in noise space.
+  - A critic that sees the noise has a weak signal to learn from. A critic that sees the chunk, as in the "noise-aliased" DSRL variant, would see a strong one. That is a cheap next step.
+
+**What we learn.**
+- Where the policy can already succeed, useful behaviour sits inside the frozen generator and is easy to find: DSRL's gains in E2 come from there.
+- Where it fails late (the lift), the behaviour is effectively out of reach for a one-decision change.
+- More imitation narrows the reachable set without raising its ceiling.
+
+## E5 · Action chunk size as motor tokenisation
+
+**Question.** Is there a time scale at which imitation learns reusable motor pieces and RL learns to compose them? The hypothesis: shorter chunks compose more flexibly but make exploration and credit assignment harder.
+
+**Design.**
+- **Control rate:** fixed at 20 Hz.
+- **Predicted chunk length H:**
+  - 1 s (20 steps);
+  - 0.5 s (10);
+  - 0.25 s (5);
+  - 0.1 s (2);
+  - one action (0.05 s, i.e. no chunking; our reading of "0 seconds").
+  - The existing 1.5 s models (H = 30) are the reference.
+- **Training:** E(a)'s recipe exactly (1M samples, cosine schedule, seed 0); only H changes. The targets are the first H steps of the cached 30-step chunks.
+- **Predicted vs executed length:** each model executes half its chunk before replanning (k = 10, 5, 2, 2, 1), as Diffusion Policy does; the 1.5 s reference executes 8.
+- **Controls cut to fit the budget:** holding the executed length fixed at k = 2 while H varies; see "Next".
+
+![Success by chunk length](fig/followups/fig_e5_success.png)
+
+| Predicted chunk | Executes before replanning | Success (320 scenes) | Policy calls per episode | Held-out position error at step min(8, H) | At the chunk's last step |
+|---|---|---:|---:|---:|---:|
+| 1.5 s (H = 30), 3 trainings | 8 (0.4 s) | 19.4 / 21.6 / 24.4% | 42 | 44 mm | 86 mm |
+| 1 s (H = 20) | 10 (0.5 s) | 18.1% | 34 | 45 mm | 74 mm |
+| 0.5 s (H = 10) | 5 (0.25 s) | 15.6% | 69 | 45 mm | 53 mm |
+| 0.25 s (H = 5) | 2 (0.1 s) | *scoring* | | 33 mm | 33 mm |
+| 0.1 s (H = 2) | 2 (0.1 s) | *scoring* | | 15 mm | 15 mm |
+| one action (H = 1) | 1 (0.05 s) | *scoring* | | 7.6 mm | 7.6 mm |
+
+![Offline error by chunk length, and decisions per episode](fig/followups/fig_e5_offline.png)
+
+**So far.**
+- **Per-step accuracy doesn't depend on chunk length.** Position error at step 8 is the same for H = 30, 20 and 10 (44–45 mm). Shorter chunks score lower error only because they predict less far ahead.
+- **Held-out flow loss rises as chunks get shorter:** 0.30 (H = 30) → 0.58 (H = 1). That is not a quality signal; it is a different task (no neighbouring steps to lean on), and E1 already showed the loss is a poor guide.
+- **Success has not improved so far:** 18.1% at 1 s and 15.6% at 0.5 s, against the reference's 19–24% at 1M samples.
+- **Caveat: one training per length.** A difference of up to about 7 points is within run-to-run noise.
+
+**The RL side (probe, partial).**
+- We ran the E3 probe on each chunk-length model, each at its own executed length k: the same states, the same noises, and the H = 30 1M model as reference.
+- **What one decision can change shrinks fast with k:** at pre-grasp, the hands spread about 41 mm after one 8-step decision of the 1.5 s model, against about 9 mm after one action.
+- **Per unit time, diversity is not higher:** after one step (0.05 s) all models spread about 9 mm.
+- So a shorter chunk hands RL many more, smaller decisions, without more variety per second: a heavier credit-assignment job.
+- The closed-loop continuations measure how much of the episode's outcome the first decision sets, for each chunk length. They are still running.
+
+![What one decision can change, by chunk length (partial)](fig/followups/fig_e5_probe_reach.png)
+
+## What it adds up to
+
+- **Imitation and RL want different things from the generator.**
+  - Behaviour cloning, run long, makes the generator commit (E1). That is good for control on its own, but it narrows the set of behaviours RL can choose from (E3), so the most-imitated model adapts least (E2).
+  - The useful stopping point for BC-as-RL-base is earlier than the best BC score, and held-out flow loss does not mark it.
+  - The sample spread does mark the transition, and it is cheap to measure offline.
+- **The two limits are both real.** Where the policy almost works, the good behaviour is inside the generator, and DSRL finds it (pre-grasp, E2's gains). Where the policy fails late, the generator cannot produce what is needed in one decision; no noise search fixes that.
+- **The noise is an awkward action space for RL.** Near-unpredictable from the noise, easy from the chunk (E3). A critic over the chunk, or DSRL's noise-aliased variant, is the natural next step.
+
+## Next (decisions for you)
+
+1. **Raise the total cloud cap from $200 to about $250?**
+   - **What's left:** the ledger stands at $197.15 of $200, counted at each job's worst-case cap. Actual spend over all jobs since 2026-11-26 is about $140, even with the three running jobs counted at their full cap.
+   - **What the extra ~$50 buys:**
+     - the RL test (E2's DSRL v4) on each chunk-length model: 5 jobs × about $5 (one-action and 0.1 s chunks need more decisions per attempt, so they run slower);
+     - the executed-length controls (k = 2 for H = 30, 20, 10, and H = 2 at k = 1): about $17.
+2. **Optional, about $6 each:**
+   - the temperature checks in E1 (2M checkpoint at temperature 0.3; 12M at 1.5);
+   - a second RL run on the 12M and 2M checkpoints, to measure differences between RL runs in E2.
+
+## Cost, provenance, files
+
+- **Cloud jobs (Anyscale, one L4 GPU each)** for these follow-ups:
+
+  | Experiment | Jobs | Capped at | Actual |
+  |---|---|---:|---:|
+  | E1 evals | 2 | $10.26 | about $8.0 |
+  | E2 DSRL v3 | 3 | $19.92 | about $13.4 |
+  | E2 DSRL v4 | 3 | $15.39 | about $11.3 |
+  | E5 | 5 | $27.99 | about $5.5 so far for the two finished jobs; three still running |
+
+- **Local work:** E1's offline analysis, E3 and the E5 probe ran on the local CPU, at no cloud cost.
+- **Code** (repo `roborl`):
+  - `vla/dsrl.py` (v3/v4 flags);
+  - `vla/model.py`, `vla/train.py` (`--horizon`);
+  - `vla/noise_probe.py`, `vla/noise_probe_server.py`;
+  - `anyscale/jobs/eval_many.sh`, `anyscale/jobs/train_eval.sh` (`EVAL_REPLANS`);
+  - `reports/followups/` (plan, analysis and figure scripts per experiment).
+- **Records:** `results/eval/` (the scores), `results/dsrl/` (the RL runs) and `results/training/` (the E5 runs).

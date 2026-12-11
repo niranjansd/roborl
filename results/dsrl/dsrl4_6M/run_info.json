@@ -1,0 +1,223 @@
+{
+ "run": "dsrl4_6M",
+ "checkpoint_uri": "s3://<bucket>/<prefix>/vla/runs/nano_12M_cos/ckpt_006000k",
+ "client_exit": 0,
+ "status": {
+  "phase": "done",
+  "t": 12968,
+  "train_dispatched": 3000,
+  "train_done": 3000,
+  "train_inflight": 0,
+  "learning": true,
+  "transitions": 49956,
+  "buffer": 49956,
+  "updates": 239830,
+  "rounds": 7,
+  "eval_queue": 0,
+  "train_success_last100": 0.92,
+  "train_eps_per_h": 832.83554242903,
+  "decisions_per_s": 4.3184065162986744,
+  "mean_batch": 5.279034690799397,
+  "infer_ms_per_batch": 628.5976300561842,
+  "update_ms": 24.392515243163896,
+  "infer_share": 0.5142114535628238,
+  "update_share": 0.45112364233119184,
+  "train_lost": 0,
+  "decision_mismatch": 0,
+  "mc_dropped": 0,
+  "utc": "2026-12-11T15:20:06Z",
+  "learner_last": {
+   "alpha": 0.00033,
+   "q": 2.17127,
+   "q_std": 0.04872,
+   "q_pi": 2.82586,
+   "q_pi_std": 0.07633,
+   "q_target_raw": 2.17121,
+   "y_hi": 0.0,
+   "y_lo": 0.0,
+   "w_det_rms": 0.50581,
+   "lam": 0.30216,
+   "q_data": 2.17127,
+   "g_data": 2.17121,
+   "q_bias": 6e-05,
+   "g_known": 1.0,
+   "updates": 239500
+  }
+ },
+ "evals": [
+  {
+   "round": 0,
+   "arm": "base",
+   "train_done": 0,
+   "n": 40,
+   "success": 0.575,
+   "progress": 0.76875,
+   "vs_base_r0": null,
+   "vs_base_same_round": null
+  },
+  {
+   "round": 0,
+   "arm": "zero",
+   "train_done": 0,
+   "n": 40,
+   "success": 0.5,
+   "progress": 0.65625,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 15,
+    "arm_only": 5,
+    "ref_only": 8,
+    "neither": 12,
+    "diff": -0.075,
+    "mcnemar_p": 0.5810546875
+   },
+   "vs_base_same_round": null
+  },
+  {
+   "round": 1,
+   "arm": "actor",
+   "train_done": 500,
+   "n": 40,
+   "success": 0.875,
+   "progress": 0.94375,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 22,
+    "arm_only": 13,
+    "ref_only": 1,
+    "neither": 4,
+    "diff": 0.3,
+    "mcnemar_p": 0.0018310546875
+   },
+   "vs_base_same_round": null
+  },
+  {
+   "round": 2,
+   "arm": "actor",
+   "train_done": 1000,
+   "n": 40,
+   "success": 0.775,
+   "progress": 0.88125,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 19,
+    "arm_only": 12,
+    "ref_only": 4,
+    "neither": 5,
+    "diff": 0.2,
+    "mcnemar_p": 0.076812744140625
+   },
+   "vs_base_same_round": null
+  },
+  {
+   "round": 3,
+   "arm": "actor",
+   "train_done": 1500,
+   "n": 40,
+   "success": 0.95,
+   "progress": 0.9875,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 23,
+    "arm_only": 15,
+    "ref_only": 0,
+    "neither": 2,
+    "diff": 0.375,
+    "mcnemar_p": 6.103515625e-05
+   },
+   "vs_base_same_round": null
+  },
+  {
+   "round": 4,
+   "arm": "actor",
+   "train_done": 2000,
+   "n": 40,
+   "success": 0.9,
+   "progress": 0.9375,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 21,
+    "arm_only": 15,
+    "ref_only": 2,
+    "neither": 2,
+    "diff": 0.325,
+    "mcnemar_p": 0.002349853515625
+   },
+   "vs_base_same_round": null
+  },
+  {
+   "round": 5,
+   "arm": "actor",
+   "train_done": 2500,
+   "n": 40,
+   "success": 0.975,
+   "progress": 0.99375,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 22,
+    "arm_only": 17,
+    "ref_only": 1,
+    "neither": 0,
+    "diff": 0.4,
+    "mcnemar_p": 0.00014495849609375
+   },
+   "vs_base_same_round": null
+  },
+  {
+   "round": 6,
+   "arm": "actor",
+   "train_done": 3000,
+   "n": 40,
+   "success": 0.875,
+   "progress": 0.94375,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 21,
+    "arm_only": 14,
+    "ref_only": 2,
+    "neither": 3,
+    "diff": 0.3,
+    "mcnemar_p": 0.004180908203125
+   },
+   "vs_base_same_round": {
+    "n": 40,
+    "both": 25,
+    "arm_only": 10,
+    "ref_only": 3,
+    "neither": 2,
+    "diff": 0.175,
+    "mcnemar_p": 0.09228515625
+   }
+  },
+  {
+   "round": 6,
+   "arm": "base",
+   "train_done": 3000,
+   "n": 40,
+   "success": 0.7,
+   "progress": 0.8375,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 19,
+    "arm_only": 9,
+    "ref_only": 4,
+    "neither": 8,
+    "diff": 0.125,
+    "mcnemar_p": 0.266845703125
+   },
+   "vs_base_same_round": null
+  }
+ ],
+ "stage_s": {
+  "node": 7,
+  "s3-check": 1,
+  "apt": 15,
+  "clone": 29,
+  "patches": 0,
+  "sim-venv": 20,
+  "checkpoint": 2,
+  "server": 16,
+  "train": 12970
+ },
+ "utc": "2026-12-11T15:20:10Z"
+}

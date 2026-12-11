@@ -16,6 +16,11 @@ Success = mean over tasks of the episode success rate; score = the challenge's c
 
 | eval | tasks | episodes | success | score |
 |---|---:|---:|---:|---:|
+| `nano_12M_cos_ckpt10M_eval40` | 8 | 320 | 50.3% | 0.492 |
+| `nano_12M_cos_ckpt2M_eval40` | 8 | 320 | 21.9% | 0.235 |
+| `nano_12M_cos_ckpt4M_eval40` | 8 | 320 | 41.2% | 0.404 |
+| `nano_12M_cos_ckpt6M_eval40` | 8 | 320 | 41.2% | 0.406 |
+| `nano_12M_cos_ckpt8M_eval40` | 8 | 320 | 52.5% | 0.508 |
 | `nano_12M_cos_eval40` | 8 | 320 | 53.4% | 0.522 |
 | `nano_bc1_1M` | 8 | 160 | 16.9% | 0.178 |
 | `nano_bc1_1M_eval40` | 8 | 320 | 16.9% | 0.182 |
@@ -23,6 +28,11 @@ Success = mean over tasks of the episode success rate; score = the challenge's c
 | `nano_bc1_3M_eval40` | 8 | 320 | 33.1% | 0.332 |
 | `nano_ea_1M_cos_eval40` | 8 | 320 | 24.4% | 0.246 |
 | `nano_ea_1M_cos_s1_eval40` | 8 | 320 | 19.4% | 0.207 |
+| `nano_eb_6M_cos_ckpt1M_eval40` | 8 | 320 | 14.1% | 0.164 |
+| `nano_eb_6M_cos_ckpt2M_eval40` | 8 | 320 | 25.3% | 0.269 |
+| `nano_eb_6M_cos_ckpt3M_eval40` | 8 | 320 | 33.8% | 0.333 |
+| `nano_eb_6M_cos_ckpt4M_eval40` | 8 | 320 | 42.8% | 0.418 |
+| `nano_eb_6M_cos_ckpt5M_eval40` | 8 | 320 | 46.9% | 0.461 |
 | `nano_eb_6M_cos_eval40` | 8 | 320 | 44.7% | 0.440 |
 | `nano_eb_6M_grip07_eval40` | 8 | 320 | 47.2% | 0.462 |
 | `nano_eb_6M_replan16_eval40` | 8 | 320 | 44.7% | 0.443 |
@@ -37,6 +47,8 @@ Success = mean over tasks of the episode success rate; score = the challenge's c
 | `nano_ec_1M_winner_s1_eval40` | 8 | 320 | 23.1% | 0.237 |
 | `nano_ema_1M_ema_eval40` | 8 | 320 | 20.0% | 0.209 |
 | `nano_ema_1M_eval40` | 8 | 320 | 21.6% | 0.219 |
+| `nano_h10_1M_eval40_k5` | 8 | 320 | 15.6% | 0.168 |
+| `nano_h20_1M_eval40_k10` | 8 | 320 | 18.1% | 0.192 |
 | `nano_lr3e4_1M_eval40` | 8 | 320 | 21.6% | 0.232 |
 | `nano_lr3e5_1M_eval40` | 8 | 320 | 14.4% | 0.160 |
 | `nano_wd05_1M_eval40` | 8 | 320 | 20.6% | 0.221 |
@@ -55,6 +67,11 @@ Success = mean over tasks of the episode success rate; score = the challenge's c
 | `nano_ec_1M_winner` | 1M | 2 | 64 | 0.000100 | 0.302 | 0.302 |
 | `nano_ec_1M_winner_s1` | 1M | 2 | 64 | 0.000100 | 0.301 | 0.301 |
 | `nano_ema_1M` | 1M | 4 | 64 | 0.000100 | 0.300 | 0.300 |
+| `nano_h10_1M` | 1M | 2 | 64 | 0.000100 | 0.367 | 0.367 |
+| `nano_h1_1M` | 1M | 2 | 64 | 0.000100 | 0.580 | 0.580 |
+| `nano_h20_1M` | 1M | 2 | 64 | 0.000100 | 0.321 | 0.321 |
+| `nano_h2_1M` | 1M | 2 | 64 | 0.000100 | 0.501 | 0.501 |
+| `nano_h5_1M` | 1M | 2 | 64 | 0.000100 | 0.426 | 0.426 |
 | `nano_lr3e4_1M` | 1M | 2 | 64 | 0.000300 | 0.290 | 0.290 |
 | `nano_lr3e5_1M` | 1M | 2 | 64 | 0.000030 | 0.319 | 0.319 |
 | `nano_wd05_1M` | 1M | 2 | 64 | 0.000100 | 0.297 | 0.297 |

@@ -1,0 +1,9 @@
+frm,to,estimate,n_frames,mean_from,mean_to,rise,median_rise,frac_frames_rising,share_top10pct_frames_by_rise,share_top10pct_frames_by_loss,n_demos,frac_demos_rising,share_top10pct_demos_by_rise,median_demo_rise
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_012000k,grid,1024,0.3142,0.7403,0.4262,0.2329,0.9121,0.4188,0.4133,151,0.9868,0.4302,0.2576
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_012000k,beta,2048,0.309,0.7351,0.4261,0.2258,0.8594,0.4295,0.4191,153,0.9804,0.4333,0.275
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_006000k,grid,1024,0.3142,0.4096,0.09541,0.04366,0.707,0.5291,0.4796,151,0.8079,0.5177,0.04526
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_006000k,beta,2048,0.309,0.4134,0.1044,0.04227,0.7041,0.5616,0.4968,153,0.8497,0.504,0.06121
+nano_eb_6M_cos/ckpt_002000k,nano_eb_6M_cos/ckpt_006000k,grid,1024,0.3134,0.4441,0.1307,0.05464,0.7344,0.5522,0.515,151,0.8212,0.5552,0.05801
+nano_eb_6M_cos/ckpt_002000k,nano_eb_6M_cos/ckpt_006000k,beta,2048,0.31,0.443,0.133,0.05304,0.7319,0.5531,0.5093,153,0.9085,0.5353,0.06304
+nano_eb_6M_cos/ckpt_001000k,nano_eb_6M_cos/ckpt_006000k,grid,1024,0.3187,0.4441,0.1254,0.04753,0.6494,0.6074,0.5663,151,0.7483,0.5921,0.05029
+nano_eb_6M_cos/ckpt_001000k,nano_eb_6M_cos/ckpt_006000k,beta,2048,0.3164,0.443,0.1266,0.04052,0.647,0.6344,0.5802,153,0.7647,0.5832,0.05907
