@@ -1,0 +1,5 @@
+H,k,run,attempts,n_train,every,last_round,bc_success,bc_n,rl_success,rl_n,attempts_to_80,decisions_first200,decisions_last200,phase,decisions_per_s,success_at_common,common_attempts
+30,8,dsrl5_h30,2000,2270,500,4,0.2000,40,0.8875,80,788.0000,21.3300,11.4050,train,4.4615,0.8500,1000
+20,10,dsrl5_h20,2500,2814,500,5,0.2250,40,0.8875,80,780.0000,17.1450,10.3650,train,4.3360,0.9000,1000
+10,5,dsrl5_h10,1000,1098,500,2,0.1750,40,0.6125,80,1043.0000,36.4350,26.4000,train,4.5671,0.7250,1000
+5,2,dsrl5_h5,0,377,500,0,0.1250,40,,0,,97.8900,97.9500,train,5.1717,,1000
