@@ -80,4 +80,37 @@ server: chunk length 20, 10 actions executed per decision
 2026-12-12 10:32:39,661 websockets.server connection open
 [2026-12-12T10:32:39Z] [train] ==== train (t+93s)
 [2026-12-12T10:32:39Z] [train] client timeout 19407 s
+[2026-12-12T13:08:51Z] [train] client exit 0 (0: the server said stop; 124: timeout)
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-12 13:08:49,919 w0 worker 0 done: 1122 episodes
+2026-12-12 13:08:49,920 w1 worker 1 done: 1122 episodes
+2026-12-12 13:08:49,937 w2 worker 2 done: 1116 episodes
+2026-12-12 13:08:51,919 all 3 workers done
+2026-12-12 10:36:26,299 vla.dsrl EVAL round 0 base  after    0 train eps: success 0.225 (9/40) progress 0.494 | vs base r0: +- -- p=nan
+2026-12-12 10:36:26,299 vla.dsrl EVAL round 0 zero  after    0 train eps: success 0.500 (20/40) progress 0.644 | vs base r0: +13 -2 p=0.00739
+2026-12-12 11:07:43,573 vla.dsrl EVAL round 1 actor after  500 train eps: success 0.575 (23/40) progress 0.762 | vs base r0: +15 -1 p=0.000519
+2026-12-12 11:34:47,280 vla.dsrl EVAL round 2 actor after 1000 train eps: success 0.900 (36/40) progress 0.938 | vs base r0: +28 -1 p=1.12e-07
+2026-12-12 11:59:38,703 vla.dsrl EVAL round 3 actor after 1500 train eps: success 0.925 (37/40) progress 0.975 | vs base r0: +29 -1 p=5.77e-08
+2026-12-12 12:23:34,393 vla.dsrl EVAL round 4 actor after 2000 train eps: success 0.925 (37/40) progress 0.981 | vs base r0: +28 -0 p=7.45e-09
+2026-12-12 12:46:19,652 vla.dsrl EVAL round 5 actor after 2500 train eps: success 0.850 (34/40) progress 0.931 | vs base r0: +26 -1 p=4.17e-07
+2026-12-12 13:06:17,389 vla.dsrl status {"phase": "final", "t": 9219, "train_dispatched": 3000, "train_done": 3000, "train_inflight": 0, "learning": true, "transitions": 36109, "buffer": 36109, "updates": 171765, "rounds": 7, "eval_queue": 71, "train_success_last100": 0.92, "train_eps_per_h": 1171.474, "decisions_per_s": 4.32, "mean_batch": 5.591, "infer_ms_per_batch": 654.19, "update_ms": 24.005, "infer_share": 0.505, "update_share": 0.447, "train_lost": 0, "decision_mismatch": 0, "mc_dropped": 0, "utc": "2026-12-12T13:06:17Z", "learner_last": {"alpha": 0.00072, "q": 2.03074, "q_std": 0.05331, "q_pi": 2.5787, "q_pi_std": 0.0946, "q_target_raw": 2.03072, "y_hi": 0.0, "y_lo": 0.0, "w_det_rms": 0.4958, "lam": 0.30313, "q_data": 2.03074, "g_data": 2.03072, "q_bias": 2e-05, "g_known": 1.0, "updates": 171500}}
+2026-12-12 13:07:17,643 vla.dsrl status {"phase": "final", "t": 9279, "train_dispatched": 3000, "train_done": 3000, "train_inflight": 0, "learning": true, "transitions": 36109, "buffer": 36109, "updates": 171765, "rounds": 7, "eval_queue": 30, "train_success_last100": 0.92, "train_eps_per_h": 1163.867, "decisions_per_s": 4.337, "mean_batch": 5.573, "infer_ms_per_batch": 653.648, "update_ms": 24.005, "infer_share": 0.509, "update_share": 0.444, "train_lost": 0, "decision_mismatch": 0, "mc_dropped": 0, "utc": "2026-12-12T13:07:17Z", "learner_last": {"alpha": 0.00072, "q": 2.03074, "q_std": 0.05331, "q_pi": 2.5787, "q_pi_std": 0.0946, "q_target_raw": 2.03072, "y_hi": 0.0, "y_lo": 0.0, "w_det_rms": 0.4958, "lam": 0.30313, "q_data": 2.03074, "g_data": 2.03072, "q_bias": 2e-05, "g_known": 1.0, "updates": 171500}}
+2026-12-12 13:08:17,683 vla.dsrl status {"phase": "final", "t": 9339, "train_dispatched": 3000, "train_done": 3000, "train_inflight": 0, "learning": true, "transitions": 36109, "buffer": 36109, "updates": 171765, "rounds": 7, "eval_queue": 5, "train_success_last100": 0.92, "train_eps_per_h": 1156.385, "decisions_per_s": 4.355, "mean_batch": 5.557, "infer_ms_per_batch": 653.002, "update_ms": 24.005, "infer_share": 0.512, "update_share": 0.441, "train_lost": 0, "decision_mismatch": 0, "mc_dropped": 0, "utc": "2026-12-12T13:08:17Z", "learner_last": {"alpha": 0.00072, "q": 2.03074, "q_std": 0.05331, "q_pi": 2.5787, "q_pi_std": 0.0946, "q_target_raw": 2.03072, "y_hi": 0.0, "y_lo": 0.0, "w_det_rms": 0.4958, "lam": 0.30313, "q_data": 2.03074, "g_data": 2.03072, "q_bias": 2e-05, "g_known": 1.0, "updates": 171500}}
+2026-12-12 13:08:46,456 vla.dsrl EVAL round 6 actor after 3000 train eps: success 0.950 (38/40) progress 0.988 | vs base r0: +31 -2 p=1.31e-07
+2026-12-12 13:08:46,456 vla.dsrl EVAL round 6 base  after 3000 train eps: success 0.425 (17/40) progress 0.681 | vs base r0: +11 -3 p=0.0574
+2026-12-12 13:08:49,868 vla.dsrl final round done: stopping
+2026-12-12 13:08:50,483 vla.dsrl final status {"phase": "done", "t": 9372, "train_dispatched": 3000, "train_done": 3000, "train_inflight": 0, "learning": true, "transitions": 36109, "buffer": 36109, "updates": 171765, "rounds": 7, "eval_queue": 0, "train_success_last100": 0.92, "train_eps_per_h": 1152.3376853823795, "decisions_per_s": 4.356476638348385, "mean_batch": 5.538524145415084, "infer_ms_per_batch": 652.1798955858616, "update_ms": 24.005466609932167, "infer_share": 0.5129898154316633, "update_share": 0.439947480909988, "train_lost": 0, "decision_mismatch": 0, "mc_dropped": 0, "utc": "2026-12-12T13:08:50Z", "learner_last": {"alpha": 0.00072, "q": 2.03074, "q_std": 0.05331, "q_pi": 2.5787, "q_pi_std": 0.0946, "q_target_raw": 2.03072, "y_hi": 0.0, "y_lo": 0.0, "w_det_rms": 0.4958, "lam": 0.30313, "q_data": 2.03074, "g_data": 2.03072, "q_bias": 2e-05, "g_known": 1.0, "updates": 171500}}
+[2026-12-12T13:08:55Z] [summary] ==== summary (t+9469s)
+round  0 base  after     0 eps: success 0.225 (n 40) progress 0.494 | vs base r0 +- -- p nan
+round  0 zero  after     0 eps: success 0.500 (n 40) progress 0.644 | vs base r0 +13 -2 p 0.00739
+round  1 actor after   500 eps: success 0.575 (n 40) progress 0.762 | vs base r0 +15 -1 p 0.000519
+round  2 actor after  1000 eps: success 0.900 (n 40) progress 0.938 | vs base r0 +28 -1 p 1.12e-07
+round  3 actor after  1500 eps: success 0.925 (n 40) progress 0.975 | vs base r0 +29 -1 p 5.77e-08
+round  4 actor after  2000 eps: success 0.925 (n 40) progress 0.981 | vs base r0 +28 -0 p 7.45e-09
+round  5 actor after  2500 eps: success 0.850 (n 40) progress 0.931 | vs base r0 +26 -1 p 4.17e-07
+round  6 actor after  3000 eps: success 0.950 (n 40) progress 0.988 | vs base r0 +31 -2 p 1.31e-07
+round  6 base  after  3000 eps: success 0.425 (n 40) progress 0.681 | vs base r0 +11 -3 p 0.0574
+phase done | train episodes 3000 | updates 171765
+[2026-12-12T13:09:04Z] [final-upload] uploaded to s3://<bucket>/<prefix>/vla/dsrl/dsrl5_h20/
+[2026-12-12T13:09:04Z] [final-upload] exit 0, status complete, 9478 s total; results: s3://<bucket>/<prefix>/vla/dsrl/dsrl5_h20/
 

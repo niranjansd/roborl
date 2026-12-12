@@ -198,7 +198,15 @@ def fig_curves(runs: dict) -> list[dict]:
         r[f"success_at_common"] = at.get(r["H"], np.nan)
         r["common_attempts"] = common
     finished = all(r["phase"] == "done" for r in rows) and len(rows) == len(RL)
-    if tested:
+    done = [r for r in rows if r["phase"] == "done"]
+    running = [r for r in rows if r["phase"] != "done"]
+    if done:
+        line1 = (f"After {max(r['attempts'] for r in done):,} attempts, RL holds LiftTray at "
+                 + ", ".join(f"{100 * r['rl_success']:.0f}% ({sec(r['H'])})" for r in done) + " (last two tests)")
+        line2 = "From BC alone: " + ", ".join(f"{100 * r['bc_success']:.0f}% ({sec(r['H'])})" for r in rows) + (
+            "; " + ", ".join(f"{sec(r['H'])} still training ({r['n_train']:,} of 3,000 attempts)" for r in running)
+            if running else "")
+    elif tested:
         line1 = (("After" if finished else "So far: after") + f" {common:,} attempts, RL lifts LiftTray to "
                  + ", ".join(f"{100 * at[r['H']]:.0f}% ({sec(r['H'])})" for r in tested))
         untested = [r for r in rows if not np.isfinite(r["rl_success"])]
@@ -221,13 +229,14 @@ def fig_summary(rows: list[dict]):
     x = np.arange(len(df))
     for col, n_col, lab, c, m, dx in (("bc_success", "bc_n", "BC alone", GREY, "s", -0.08),
                                       ("rl_success", "rl_n", "BC + DSRL (last two tests)", "#257de0", "o", 0.08)):
-        for xi, (p, n) in enumerate(zip(df[col], df[n_col])):
-            if np.isfinite(p) and n:
+        ok = (df.phase == "done") | (col == "bc_success")
+        for xi, (p, n, keep) in enumerate(zip(df[col], df[n_col], ok)):
+            if np.isfinite(p) and n and keep:
                 lo, hi = wilson(p, int(n))
                 ax.errorbar(xi + dx, 100 * p, yerr=[[100 * (p - lo)], [100 * (hi - p)]], fmt=m, color=c, ms=11,
                             mec="white", mew=1.5, elinewidth=1.4, capsize=0, zorder=3)
-        ax.plot(x + dx, 100 * df[col], "-", color=c, alpha=0.5, zorder=2)
-        last = df[col].last_valid_index()
+        ax.plot((x + dx)[ok.to_numpy()], 100 * df[col][ok], "-", color=c, alpha=0.5, zorder=2)
+        last = df[col][ok].last_valid_index()
         if last is not None:
             ax.annotate(lab, (x[last] + dx + 0.1, 100 * df[col][last]), va="center", ha="left", color=c, fontsize=13,
                         fontweight="bold", annotation_clip=False)
@@ -249,10 +258,16 @@ def fig_summary(rows: list[dict]):
     bx.legend(frameon=False, loc="upper left")
     bx.set_title("What RL must assign credit across", fontsize=14, color=INK2)
     gains = [(r.H, r.rl_success - r.bc_success) for r in df.itertuples() if np.isfinite(r.rl_success)]
+    for r in df[df.phase != "done"].itertuples():
+        xi = int(np.where(df.H == r.H)[0][0])
+        ax.annotate(f"RL still\ntraining\n({r.n_train:,} of\n3,000)", (xi, 60), ha="center", va="center", fontsize=12,
+                    color=INK2)
     if not all(df.phase == "done") or len(df) < len(RL):
-        title(fig, "Shorter chunks hand RL many more decisions per attempt",
-              "Interim, runs in progress (attempts so far: " + ", ".join(
-                  f"{sec(r.H)} {r.n_train:,}" for r in df.itertuples()) + "); left: last two tests so far")
+        done = df[df.phase == "done"]
+        title(fig, "RL ends at " + ", ".join(f"{100 * r.rl_success:.0f}% ({sec(r.H)})" for r in done.itertuples())
+              + "; shorter chunks mean more decisions",
+              "Left: BC alone (rounds 0 and 6) and BC + DSRL (last two tests), 80 episodes each; "
+              + ", ".join(f"{sec(r.H)} still training" for r in df[df.phase != 'done'].itertuples()))
     elif gains:
         g_lo, g_hi = min(gains, key=lambda t: t[1]), max(gains, key=lambda t: t[1])
         title(fig, f"RL gains {100 * g_lo[1]:+.0f} to {100 * g_hi[1]:+.0f} points by chunk length "
@@ -293,17 +308,26 @@ def fig_controls() -> pd.DataFrame:
             lo, hi = wilson(p, int(n))
             ax.errorbar(xi, 100 * p, yerr=[[100 * (p - lo)], [100 * (hi - p)]], fmt=m, color=c, ms=10, mec="white",
                         mew=1.5, elinewidth=1.2, capsize=0, zorder=3)
-        ends.append((xs[-1] + 0.12, 100 * d.success.iloc[-1], lab, c))
-    spread_labels(ax, ends, gap=3.5)
+        ax.plot([], [], m + "-", color=c, ms=10, mec="white", label=lab)
+    ax.legend(frameon=False, loc="upper right", fontsize=13.5)
     ax.set_xticks(range(len(order)), [sec(h) if h > 1 else "one action" for h in order])
-    ax.set_xlim(-0.3, len(order) + 1.6)
+    ax.set_xlim(-0.3, len(order) - 0.4)
     ax.set_ylim(0, max(35, 100 * df.success.max() + 8))
     ax.set_xlabel("predicted chunk (all trained on the same 1M samples)")
     ax.set_ylabel("success, 8 tasks × 40 scenes (%)")
     k2 = df[df.k == 2].set_index("H").success
     have = set(zip(df.H, df.k))
     pending = [f"{sec(h)} at k = {k}" for h, k in ((20, 2), (10, 2), (2, 1)) if (h, k) not in have]
-    if 30 in k2 and 2 in k2:
+    if not pending and 2 in k2:
+        des = df[df.design == "half the chunk"].set_index("H").success
+        ctl = {h: (df[(df.H == h) & (df.k == (1 if h == 2 else 2))].success.iloc[0] - des[h])
+               for h in (30, 20, 10, 2) if h in des and len(df[(df.H == h) & (df.k == (1 if h == 2 else 2))])}
+        best = k2[[h for h in k2.index if h >= 10]]
+        title(fig, f"At the same replanning rate, 0.5–1.5 s chunks score {100 * best.min():.0f}–{100 * best.max():.0f}%; "
+              f"0.1 s chunks {100 * k2[2]:.0f}%",
+              (f"Blue: all replan every 0.1 s. Replanning more often than designed: "
+               f"{100 * min(ctl.values()):+.0f} to {100 * max(ctl.values()):+.0f} points per model (paired noise ±6.6)").replace("-", "−"))
+    elif 30 in k2 and 2 in k2:
         title(fig, f"At the same 0.1 s between decisions, predicting 1.5 s ahead scores {100 * k2[30]:.0f}% "
               f"and 0.1 s ahead {100 * k2[2]:.0f}%",
               "Executed-length controls: what predicting further buys, with how often the policy replans held fixed"

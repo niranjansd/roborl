@@ -15,9 +15,13 @@
   - We read that as "run the RL test (E2's protocol) and the noise probe (E3's) on each chunk length".
   - The probe is done locally at no cost.
   - The RL runs on each chunk length needed more than the $200 cap. You approved raising it to $250 on 2026-12-12, and they are running.
-- **Status (2026-12-12, 13:00 UTC).**
-  - **Done:** E1, E2, E3, and E5's imitation half (five trainings, their scores, the noise probe).
-  - **Running since 10:28 UTC:** E5's RL half on the 1.5 s, 1 s, 0.5 s and 0.25 s models, and the executed-length controls. Interim results are in "E5 · RL and controls by chunk length". The last job, the 0.25 s RL run, ends by 01:30 UTC on 2026-12-13 at the latest.
+- **Status (2026-12-12, 18:30 UTC).**
+  - **Done:**
+    - E1, E2 and E3;
+    - E5's imitation half (five trainings, their scores, the noise probe);
+    - E5's RL on the 1.5 s, 1 s and 0.5 s models;
+    - all executed-length controls.
+  - **Still running:** the 0.25 s RL run, which ends by 01:30 UTC on 2026-12-13. Its numbers here are a snapshot.
 
 **Findings.**
 - **E1: held-out flow loss ranks checkpoints backwards. The model gets better by committing, not by becoming more accurate.**
@@ -63,10 +67,14 @@
   - **Short chunks lose on the way in, not at the finish.** On LiftTray, the 0.1 s and one-action models never succeed from the start (0 of 40). Put in the same mid-task states as the 1.5 s model, they finish as often (40–43% vs 45%).
   - **For RL, short chunks mean small decisions.** One decision's chance of reaching the next sub-goal falls from about 50% (1–1.5 s chunks) to 0–2% at pre-grasp (0.25 s and shorter). Episodes need 4–9× more decisions.
   - So the hypothesis's cost is real: a heavier exploration and credit-assignment job. Its benefit, more flexibility, did not show up in imitation.
-- **E5's RL half (interim, 2.5 h in): the 1.5 s and 1 s chunks learn equally fast, 0.5 s slower, and 0.25 s has barely started.**
-  - After 1,000 attempts, LiftTray test success is 85% (1.5 s), 90% (1 s) and 72.5% (0.5 s), up from 17.5–22.5% for BC alone.
-  - The 0.25 s model takes about 98 decisions per attempt, against 11–21 for the 1–1.5 s models. After 377 attempts its training success is still about 11%.
-  - **First control:** executing 2 steps per decision, the model that predicts 1.5 s ahead scores 18.4%, against 12.8% (0.25 s) and 6.3% (0.1 s). Predicting further ahead helps even when the replanning rate is held fixed.
+- **E5's RL half (3 of 4 runs done): RL lifts the 1 s and 0.5 s models to 90% and 95% on LiftTray. The 0.25 s model learns far more slowly.**
+  - **Results.** BC alone scores 20–33%. After RL (last two tests, 80 episodes each): 71% (1.5 s), 90% (1 s) and 95% (0.5 s).
+  - **0.5 s.** It starts slowest (72.5% after 1,000 attempts, against 85–90%) but ends highest. The 0.5 s and 1 s results differ by less than the test noise.
+  - **1.5 s: the test policy dropped, not the learning.** Its training attempts still succeed about 87–90% at the end. Its tests peaked at 90%, then fell to 65% and 77.5%. One run per length, so this may be run-to-run variation; E2's 2M run on a 1.5 s model held 92.5%.
+  - **0.25 s, so far.** After 1,266 attempts its test is 30% and its training success is 61% and rising. It needs about 77 decisions per attempt, against 10–21 for the longer chunks.
+  - **Controls: predicting further ahead is what helps, not replanning less often.**
+    - When every model replans every 0.1 s, the 0.5–1.5 s models score 17–21% on the 320 scenes, the 0.25 s model 13% and the 0.1 s model 6%.
+    - Replanning more often than designed moves a model by −6 to +4 points, within scoring noise.
 
 ## Setup
 
@@ -197,7 +205,7 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
 - **Significance.** 74 vs 59 successes out of 80 is beyond test noise (p = 0.002, two-proportion test).
 - **Caveat: one RL run per checkpoint.** Some of that gap could be differences between RL runs, which these three runs cannot measure.
 - **E3 supplies the mechanism.** The late checkpoint's chunks fan out 3× less, so the noise has less to choose from; its best available noise is no better than the early checkpoint's.
-- **The two "BC alone" LiftTray columns differ** because they use different 40-scene sets: the benchmark's and DSRL's.
+- **BC alone on LiftTray is measured twice, on the same 40 scenes (seeds 200000–039).** The 320-scene benchmark scored 37.5%, 50% and 55% with one noise draw. DSRL's tests scored 40%, 63.8% and 58.8% with two draws. The gaps come from the noise drawn and are within test noise. (Corrected 2026-12-12: an earlier version said the two used different scene sets.)
 
 **What we learn.** On this task, the best standalone BC model is not the best foundation for RL. Imitation past the point where the samples commit trades away the variety RL needs. The early and middle checkpoints adapt equally well; whether the optimum lies between them would take more RL runs.
 
@@ -267,7 +275,7 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
   - The existing 1.5 s models (H = 30) are the reference.
 - **Training:** E(a)'s recipe exactly (1M samples, cosine schedule, seed 0); only H changes. The targets are the first H steps of the cached 30-step chunks.
 - **Predicted vs executed length:** each model executes half its chunk before replanning (k = 10, 5, 2, 2, 1), as Diffusion Policy does; the 1.5 s reference executes 8.
-- **Controls (running since 2026-12-12):** holding the executed length fixed at k = 2 while H varies; see "E5 · RL and controls by chunk length".
+- **Controls (done 2026-12-12):** holding the executed length fixed at k = 2 while H varies; see "E5 · RL and controls by chunk length".
 
 ![Success by chunk length](fig/followups/fig_e5_success.png)
 
@@ -333,7 +341,7 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
 
 ![Continuations from the same states](fig/followups/fig_e5_probe_outcome.png)
 
-## E5 · RL and controls by chunk length (running; interim at 13:00 UTC, 2026-12-12)
+## E5 · RL and controls by chunk length (0.25 s still running; updated 18:30 UTC, 2026-12-12)
 
 **What it is.**
 - E2's RL test, run on the 1M-sample model of each chunk length:
@@ -365,57 +373,69 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
 
 ![RL by chunk length: tests every 500 attempts, and rolling training success](fig/followups/fig_e5_rl_curves.png)
 
-| Chunk | Steps run per decision | BC alone (40 test scenes) | Tests after 500 / 1,000 / 1,500 / 2,000 / 2,500 attempts | Attempts to 80% rolling success | Decisions per attempt (first 200 → latest 200) |
-|---|---:|---:|---|---:|---|
-| 1.5 s | 8 | 20% | 75 / 85 / 90 / 87.5% | 788 | 21 → 11 |
-| 1 s | 10 | 22.5% | 57.5 / 90 / 92.5 / 92.5 / 85% | 780 | 17 → 10 |
-| 0.5 s | 5 | 17.5% | 50 / 72.5% | 1,043 | 36 → 26 |
-| 0.25 s | 2 | 12.5% | no test yet (377 attempts) | — | 98 → 98 |
+| Chunk | Steps run per decision | BC alone (80 tests) | Tests after 500 / 1,000 / 1,500 / 2,000 / 2,500 / 3,000 attempts (%) | BC + DSRL, last two tests (80) | Attempts to 80% rolling success | Decisions per attempt (first 200 → last 200) |
+|---|---:|---:|---|---:|---:|---|
+| 1.5 s | 8 | 28.8% [20, 40] | 75 / 85 / 90 / 87.5 / 65 / 77.5 | **71.3%** [61, 80] | 788 | 21 → 12 |
+| 1 s | 10 | 32.5% [23, 43] | 57.5 / 90 / 92.5 / 92.5 / 85 / 95 | **90.0%** [82, 95] | 780 | 17 → 10 |
+| 0.5 s | 5 | 20.0% [13, 30] | 50 / 72.5 / 97.5 / 92.5 / 95 / 95 | **95.0%** [88, 98] | 1,043 | 36 → 21 |
+| 0.25 s (running) | 2 | 12.5% (40) | 2.5 / 30 (1,266 attempts so far) | — | not yet | 98 → 77 |
 
-![Success after RL so far, and the decisions per attempt that RL must assign credit across](fig/followups/fig_e5_rl_summary.png)
+- **BC alone** pools the random-noise tests before RL (round 0) and after it (round 6): the same 40 scenes, with fresh noise. The two draws differ by up to 20 points (1 s: 22.5% then 42.5%).
+- **Brackets** are 95% intervals.
 
-**So far.**
-- **1.5 s and 1 s learn about equally fast.** Both reach about 90% within 1,000–1,500 attempts.
-  - One test of 40 scenes is good to about ±15 points, so the differences between them are noise.
-  - They start lower than E2's 2M checkpoint did (20% vs 40%), yet reach 80% rolling success about as fast (811 attempts there).
-- **0.5 s learns slower.**
-  - 72.5% at 1,000 attempts, against 85–90%.
-  - 80% rolling success at 1,043 attempts, against about 785.
-- **0.25 s has not started learning yet.**
-  - 377 attempts in, its training success is about 11%.
-  - Each attempt takes about 98 decisions: almost the whole 200-step budget, so attempts rarely end early.
-  - It also covers the fewest attempts per hour (about 165). At that rate, its 15 h cap stops training near 2,300 attempts, unless attempts get shorter as it learns.
+![Success after RL, and the decisions per attempt that RL must assign credit across](fig/followups/fig_e5_rl_summary.png)
+
+**Results.**
+- **RL lifts every finished chunk length by 42–75 points.** The 1 s and 0.5 s models end at 90% and 95%, like E2's 2M and 6M checkpoints (92.5%).
+- **1 s and 0.5 s end level.** 72 vs 76 of 80 is within test noise.
+- **0.5 s is slower early and catches up.**
+  - It reaches 80% rolling success at 1,043 attempts, against about 785 for the longer chunks.
+  - It sits 13–18 points behind after 1,000 attempts, then is level or ahead from 1,500 on.
+- **The 1.5 s run ends lower, at 71%. Its deterministic test policy dropped; the learning did not.**
+  - Its training attempts, which use the stochastic actor, still succeed about 87–90% at the end.
+  - Its tests went 90 → 87.5 → 65 → 77.5%.
+  - The end gap to 1 s (57 vs 72 of 80) is beyond test noise (p ≈ 0.003). But there is one RL run per length, and E2's run on another 1.5 s model held 92.5%.
+  - **Read it as run-to-run variation until a second seed says otherwise.**
+- **0.25 s learns, slowly.**
+  - At 1,266 attempts: training success 61% and rising, and its second test at 30%.
+  - Decisions per attempt fall as it learns (98 → 77), so it now covers more attempts per hour.
+  - It stops before its 15 h cap with a final test, at roughly 2,400–2,700 attempts.
+- **The hypothesis, at 1M samples:** shorter chunks did not compose better under RL. The 0.5 s model matches 1 s at the end, at the price of a slower start. At 0.25 s the credit-assignment cost dominates: 4–8× more decisions per attempt.
 - **An aside from the baseline round:** zero noise (each model's "typical" chunk) scores:
   - 25% for 1.5 s;
   - 50% for 1 s;
   - 0% for both 0.5 s and 0.25 s.
   - For short chunks, the typical chunk on its own fails every time. Not yet explained.
 
-**Executed-length controls.**
+**Executed-length controls (done).**
 - E5's design changes two things at once: how far a model predicts (H) and how often it replans (k).
-- The controls hold k at 2 steps (0.1 s) for every H, and also run the 0.1 s model at k = 1, on the usual 320 scenes (8 tasks × 40).
+- The controls:
+  - hold k at 2 steps (0.1 s) for every H;
+  - also run the 0.1 s model at k = 1;
+  - score on the usual 320 scenes (8 tasks × 40).
 
 ![Executed-length controls: success by predicted length at a fixed replanning rate](fig/followups/fig_e5_controls.png)
 
-| Predicts | Steps run per decision | Success (320 scenes) |
-|---|---:|---:|
-| 1.5 s | 8 (as designed) | 24.4% |
-| 1.5 s | **2 (control)** | **18.4%** |
-| 1 s | 2 (control) | running |
-| 0.5 s | 2 (control) | running |
-| 0.25 s | 2 (as designed) | 12.8% |
-| 0.1 s | 2 (as designed) | 6.3% |
-| 0.1 s | 1 (control) | running |
+| Predicts | Success, replanning as designed (k) | Success, replanning every 0.1 s (k = 2) | Change |
+|---|---:|---:|---:|
+| 1.5 s | 24.4% (k = 8) | 18.4% | −6.0 |
+| 1 s | 18.1% (k = 10) | 20.6% | +2.5 |
+| 0.5 s | 15.6% (k = 5) | 16.6% | +0.9 |
+| 0.25 s | 12.8% (k = 2) | 12.8% | (same run) |
+| 0.1 s | 6.3% (k = 2) | 6.3%; **10.3% at k = 1** | +4.1 (k = 1) |
+| one action | 6.3% (k = 1) | — | — |
 
-- **At the same 0.1 s between decisions:**
-  - predicting 1.5 s ahead scores 18.4%;
-  - 0.25 s ahead, 12.8%;
-  - 0.1 s ahead, 6.3%.
-  - The 12-point gap between 1.5 s and 0.1 s is beyond the scoring noise (±6.6 points on a paired change).
-- **Replanning more often costs the 1.5 s model 6 points** (24.4% → 18.4%), at the edge of that noise.
-- **So of the 18-point drop** from the 1.5 s design to the 0.1 s design:
-  - about two thirds comes from predicting less far ahead;
-  - about one third comes from replanning more often.
+- **Predicting further ahead is what helps.** When every model replans every 0.1 s:
+  - the 0.5–1.5 s models score 17–21%;
+  - the 0.25 s model 13%;
+  - the 0.1 s model 6%.
+  - The gap between 1 s and 0.1 s (14 points) is beyond the scoring noise (±6.6 on a paired change).
+- **How often a model replans barely matters.**
+  - Replanning more often than designed changes a model by −6 to +4 points. Every one of those changes is within noise, and they point both ways.
+  - The interim reading ("about a third of the drop comes from replanning more often") rested on the 1.5 s model alone. It does not hold up.
+- So E5's imitation result is about **prediction length**:
+  - a model trained to predict 0.5 s or more acts better even when only its first 0.1 s is used;
+  - one trained on 0.1 s does not, however often it replans.
   - Caveat: one training and one score per cell.
 
 ## What it adds up to
@@ -430,21 +450,25 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
   - From 1.5 s down to one action, imitation gets steadily worse, and the loss is in reaching the critical states, not in finishing from them.
   - One RL decision gets steadily weaker, and episodes need up to 9× more of them.
   - The tokenisation analogy holds in one respect: predicting a longer chunk helps even when only its start is used, much as predicting more future tokens shapes a language model's representation.
-  - The hoped-for compositional benefit of short chunks did not show at 1M samples.
+  - The hoped-for compositional benefit of short chunks did not show at 1M samples. Under RL, 0.5 s ends level with 1 s (95% vs 90%) after a slower start; 0.25 s trails, with 4–8× more decisions per attempt.
+  - With the replanning rate held fixed, predicting further still helps (17–21% for 0.5–1.5 s, 6% for 0.1 s): the gain is in what the model learns, not in how often it replans.
   - Whether a longer chunk than 1.5 s, or more training, changes this is open.
 
 ## Next (decisions for you)
 
 1. **Decided 2026-12-12: the total cloud cap went from $200 to $250** for a reduced E5 RL phase and the executed-length controls.
-   - **Six jobs are running:**
+   - **Six jobs:**
      - RL on the 1.5 s, 1 s, 0.5 s and 0.25 s models;
      - the k = 2 controls;
      - the 0.1 s model at k = 1.
-   - **Cost:** $49.80 at worst-case caps, about $45 expected. The ledger stands at $246.95 of $250, so about $3 is left under the cap.
+   - **Status:** five ended by 18:06 UTC; the 0.25 s RL run ends by 01:30 UTC.
+   - **Cost:** $49.80 at worst-case caps. Measured: $24.36 for the five finished jobs; about $39.5 once the last ends.
+   - **The cap:** the guard counts worst-case caps, so it stands at $246.95 of $250 and nothing new can be submitted.
    - **One job beyond the proposal:** the 1.5 s RL run (about $4). It gives the RL comparison a reference trained the same way; E2's RL ran on checkpoints from the 12M run.
 2. **Optional, about $6 each:**
    - the temperature checks in E1 (2M checkpoint at temperature 0.3; 12M at 1.5);
-   - a second RL run on the 12M and 2M checkpoints, to measure differences between RL runs in E2.
+   - a second RL run on the 12M and 2M checkpoints, to measure differences between RL runs in E2;
+   - a second RL run on the 1.5 s E5 model, to tell whether its late drop (90% → 71%) is run-to-run variation.
 
 ## Cost, provenance, files
 
@@ -456,7 +480,7 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
   | E2 DSRL v3 | 3 | $19.92 | about $13.4 |
   | E2 DSRL v4 | 3 | $15.39 | about $11.3 |
   | E5 | 5 | $27.99 | about $21.5 |
-  | E5 RL + controls (running) | 6 | $49.80 | pending (about $45 expected) |
+  | E5 RL + controls | 6 | $49.80 | $24.4 for 5 finished; about $39.5 with the 0.25 s run |
 
 - **Local work:** E1's offline analysis, E3 and the E5 probe ran on the local CPU, at no cloud cost.
 - **Code** (repo `roborl`):
@@ -466,5 +490,5 @@ The 6M run tells the same story: success 14.1% → 44.7% while held-out loss goe
   - `anyscale/jobs/eval_many.sh`, `anyscale/jobs/train_eval.sh` (`EVAL_REPLANS`);
   - `reports/followups/` (plan, analysis and figure scripts per experiment).
 - **Records:** `results/eval/` (the scores), `results/dsrl/` (the RL runs) and `results/training/` (the E5 runs).
-  - The E5 RL runs (`results/dsrl/dsrl5_*`) are snapshots taken at 13:00 UTC on 2026-12-12, mid-run. They will be replaced when the runs end.
+  - The E5 RL runs `results/dsrl/dsrl5_h30`, `_h20` and `_h10` are final. `dsrl5_h5` (0.25 s) is a snapshot from 18:15 UTC on 2026-12-12, mid-run; it will be replaced when the run ends.
   - The E5 RL and control figures come from `reports/followups/e5/plots_e5_rl.py`; `sync_e5.sh` pulls the runs and redraws them.
