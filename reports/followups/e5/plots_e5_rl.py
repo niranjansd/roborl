@@ -162,11 +162,12 @@ def fig_curves(runs: dict) -> list[dict]:
         if not len(base):
             continue
         act = g[g.arm == "actor"].sort_values("round")
-        xs = np.r_[0, act["round"].to_numpy() * r["every"]]
+        tr = r["train"]
+        # a test runs after round x eval_every attempts, or after the last attempt if training stopped short of that
+        xs = np.r_[0, np.minimum(act["round"].to_numpy() * r["every"], len(tr) if len(tr) else np.inf)]
         ys = 100 * np.r_[base.success.iloc[0], act.success.to_numpy()]
         ax.plot(xs, ys, "-o", color=c, ms=7, zorder=3)
         ends.append((xs[-1], ys[-1], sec(H), c))
-        tr = r["train"]
         if len(tr) >= WINDOW:
             bx.plot(tr.train_done, 100 * tr.success.astype(float).rolling(WINDOW, min_periods=WINDOW).mean(), color=c)
         bc = r["eval"][r["eval"].arm == "base"]  # BC alone, tested before (round 0) and after (last round)
@@ -201,11 +202,14 @@ def fig_curves(runs: dict) -> list[dict]:
     done = [r for r in rows if r["phase"] == "done"]
     running = [r for r in rows if r["phase"] != "done"]
     if done:
-        line1 = (f"After {max(r['attempts'] for r in done):,} attempts, RL holds LiftTray at "
-                 + ", ".join(f"{100 * r['rl_success']:.0f}% ({sec(r['H'])})" for r in done) + " (last two tests)")
-        line2 = "From BC alone: " + ", ".join(f"{100 * r['bc_success']:.0f}% ({sec(r['H'])})" for r in rows) + (
-            "; " + ", ".join(f"{sec(r['H'])} still training ({r['n_train']:,} of 3,000 attempts)" for r in running)
-            if running else "")
+        short = [r for r in done if r["attempts"] < 3000]
+        line1 = ("After RL, LiftTray tests end at "
+                 + ", ".join(f"{100 * r['rl_success']:.0f}% ({sec(r['H'])})" for r in done))
+        line2 = ("Mean of the last two tests (80 episodes); BC alone "
+                 + ", ".join(f"{100 * r['bc_success']:.0f}%" for r in rows)
+                 + "".join(f"; the {sec(r['H'])} run stopped at {r['attempts']:,} attempts" for r in short)
+                 + ("; " + ", ".join(f"{sec(r['H'])} still training ({r['n_train']:,} of 3,000 attempts)"
+                                     for r in running) if running else ""))
     elif tested:
         line1 = (("After" if finished else "So far: after") + f" {common:,} attempts, RL lifts LiftTray to "
                  + ", ".join(f"{100 * at[r['H']]:.0f}% ({sec(r['H'])})" for r in tested))
@@ -269,10 +273,15 @@ def fig_summary(rows: list[dict]):
               "Left: BC alone (rounds 0 and 6) and BC + DSRL (last two tests), 80 episodes each; "
               + ", ".join(f"{sec(r.H)} still training" for r in df[df.phase != 'done'].itertuples()))
     elif gains:
-        g_lo, g_hi = min(gains, key=lambda t: t[1]), max(gains, key=lambda t: t[1])
-        title(fig, f"RL gains {100 * g_lo[1]:+.0f} to {100 * g_hi[1]:+.0f} points by chunk length "
-              f"(largest at {sec(g_hi[0])})",
-              "LiftTray, 3,000 attempts each, DSRL v4; BC alone 80 tests, BC + DSRL 80 tests per model")
+        sh = df.loc[df.H.idxmin()]  # the shortest chunk, against the rest
+        rest = df[df.H != sh.H]
+        r_lo, r_hi = sh.decisions_last200 / rest.decisions_last200.max(), sh.decisions_last200 / rest.decisions_last200.min()
+        cut = "".join(f" ({sec(r.H)}: {r.attempts:,})" for r in df.itertuples() if r.attempts < 3000)
+        cut_bc = "".join(f" ({sec(r.H)}: {r.bc_n})" for r in df.itertuples() if r.bc_n != 80)
+        title(fig, f"RL lifts {rest.H.min() / HZ:g}–{sec(rest.H.max())} chunks to {100 * rest.rl_success.min():.0f}–"
+              f"{100 * rest.rl_success.max():.0f}%; {sec(sh.H)} chunks, with {r_lo:.0f}–{r_hi:.0f}× more decisions, "
+              f"end at {100 * sh.rl_success:.0f}%",
+              f"LiftTray, DSRL v4, 3,000 attempts{cut}; BC + DSRL: last two tests, 80 episodes; BC alone: 80{cut_bc}")
     finish(fig, "fig_e5_rl_summary.png")
 
 
