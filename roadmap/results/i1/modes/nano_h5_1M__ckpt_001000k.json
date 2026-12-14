@@ -1,0 +1,456 @@
+{
+ "generator": "nano_h5_1M/ckpt_001000k",
+ "H": 5,
+ "k": 5,
+ "n_samples": 32,
+ "frames": 48,
+ "seconds": 44.4,
+ "rows": [
+  {
+   "frame": 219,
+   "task": "LiftPot",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 5,
+   "spread": 31.640554671090126
+  },
+  {
+   "frame": 269,
+   "task": "LiftPot",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 5,
+   "spread": 33.42770233002096
+  },
+  {
+   "frame": 363,
+   "task": "LiftPot",
+   "val": true,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 1,
+   "spread": 13.903072664652097
+  },
+  {
+   "frame": 2294,
+   "task": "LiftPot",
+   "val": false,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 1,
+   "spread": 11.078912321647593
+  },
+  {
+   "frame": 2367,
+   "task": "LiftPot",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 2,
+   "spread": 28.333338400343607
+  },
+  {
+   "frame": 2395,
+   "task": "LiftPot",
+   "val": false,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 5,
+   "spread": 49.2775912357329
+  },
+  {
+   "frame": 417,
+   "task": "LiftTray",
+   "val": true,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 4,
+   "spread": 62.018976866110165
+  },
+  {
+   "frame": 430,
+   "task": "LiftTray",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 1,
+   "spread": 20.41260609210911
+  },
+  {
+   "frame": 445,
+   "task": "LiftTray",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 1,
+   "spread": 19.96621711862836
+  },
+  {
+   "frame": 2438,
+   "task": "LiftTray",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 6,
+   "spread": 48.74846724215425
+  },
+  {
+   "frame": 2492,
+   "task": "LiftTray",
+   "val": false,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 3,
+   "spread": 84.55518997781533
+  },
+  {
+   "frame": 2631,
+   "task": "LiftTray",
+   "val": false,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 7,
+   "spread": 42.52562682849363
+  },
+  {
+   "frame": 1768,
+   "task": "StackTwoBlocks",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 5,
+   "spread": 32.28062246320343
+  },
+  {
+   "frame": 1813,
+   "task": "StackTwoBlocks",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 6,
+   "spread": 59.0322038679591
+  },
+  {
+   "frame": 1861,
+   "task": "StackTwoBlocks",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 4,
+   "spread": 36.12116991091742
+  },
+  {
+   "frame": 3784,
+   "task": "StackTwoBlocks",
+   "val": false,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 1,
+   "spread": 12.340977898320617
+  },
+  {
+   "frame": 3834,
+   "task": "StackTwoBlocks",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 6,
+   "spread": 40.46731027020529
+  },
+  {
+   "frame": 3995,
+   "task": "StackTwoBlocks",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 1,
+   "spread": 12.609598523326268
+  },
+  {
+   "frame": 1533,
+   "task": "StackSingleBookShelf",
+   "val": true,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 1,
+   "spread": 21.723467451101442
+  },
+  {
+   "frame": 1585,
+   "task": "StackSingleBookShelf",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 4,
+   "spread": 31.57014262055807
+  },
+  {
+   "frame": 1718,
+   "task": "StackSingleBookShelf",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 5,
+   "spread": 35.35486247797949
+  },
+  {
+   "frame": 3629,
+   "task": "StackSingleBookShelf",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 3,
+   "spread": 29.14868334771092
+  },
+  {
+   "frame": 3663,
+   "task": "StackSingleBookShelf",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 4,
+   "spread": 27.057959545634358
+  },
+  {
+   "frame": 3685,
+   "task": "StackSingleBookShelf",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 1,
+   "spread": 10.956610493213862
+  },
+  {
+   "frame": 100,
+   "task": "CubeHandover",
+   "val": true,
+   "K_bic": 4,
+   "modes_gmm": 4,
+   "modes_agg": 4,
+   "spread": 26.85180943345669
+  },
+  {
+   "frame": 114,
+   "task": "CubeHandover",
+   "val": true,
+   "K_bic": 4,
+   "modes_gmm": 4,
+   "modes_agg": 2,
+   "spread": 33.28023781179449
+  },
+  {
+   "frame": 136,
+   "task": "CubeHandover",
+   "val": true,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 1,
+   "spread": 23.792097999142626
+  },
+  {
+   "frame": 2058,
+   "task": "CubeHandover",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 5,
+   "spread": 27.03989929631289
+  },
+  {
+   "frame": 2068,
+   "task": "CubeHandover",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 5,
+   "spread": 34.32837497042196
+  },
+  {
+   "frame": 2184,
+   "task": "CubeHandover",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 6,
+   "spread": 33.88847577243561
+  },
+  {
+   "frame": 694,
+   "task": "PackBox",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 3,
+   "spread": 30.829515202096406
+  },
+  {
+   "frame": 860,
+   "task": "PackBox",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 1,
+   "spread": 17.471337764391766
+  },
+  {
+   "frame": 900,
+   "task": "PackBox",
+   "val": true,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 5,
+   "spread": 43.25045299863885
+  },
+  {
+   "frame": 2895,
+   "task": "PackBox",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 8,
+   "spread": 45.645960349644135
+  },
+  {
+   "frame": 3003,
+   "task": "PackBox",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 4,
+   "spread": 38.81723225612592
+  },
+  {
+   "frame": 3033,
+   "task": "PackBox",
+   "val": false,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 5,
+   "spread": 47.22417227226521
+  },
+  {
+   "frame": 964,
+   "task": "PickSingleBookFromTable",
+   "val": true,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 1,
+   "spread": 10.180188331645809
+  },
+  {
+   "frame": 1095,
+   "task": "PickSingleBookFromTable",
+   "val": true,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 3,
+   "spread": 26.780393114778917
+  },
+  {
+   "frame": 1136,
+   "task": "PickSingleBookFromTable",
+   "val": true,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 3,
+   "spread": 27.07818029853114
+  },
+  {
+   "frame": 3162,
+   "task": "PickSingleBookFromTable",
+   "val": false,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 1,
+   "spread": 10.12624247006445
+  },
+  {
+   "frame": 3256,
+   "task": "PickSingleBookFromTable",
+   "val": false,
+   "K_bic": 2,
+   "modes_gmm": 2,
+   "modes_agg": 1,
+   "spread": 21.010952946792564
+  },
+  {
+   "frame": 3279,
+   "task": "PickSingleBookFromTable",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 4,
+   "spread": 23.889225402133558
+  },
+  {
+   "frame": 1289,
+   "task": "RotateValve",
+   "val": true,
+   "K_bic": 3,
+   "modes_gmm": 3,
+   "modes_agg": 1,
+   "spread": 10.169849412490446
+  },
+  {
+   "frame": 1319,
+   "task": "RotateValve",
+   "val": true,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 1,
+   "spread": 10.795731473256733
+  },
+  {
+   "frame": 1323,
+   "task": "RotateValve",
+   "val": true,
+   "K_bic": 3,
+   "modes_gmm": 2,
+   "modes_agg": 1,
+   "spread": 14.872869268849037
+  },
+  {
+   "frame": 3404,
+   "task": "RotateValve",
+   "val": false,
+   "K_bic": 1,
+   "modes_gmm": 1,
+   "modes_agg": 1,
+   "spread": 7.4184514265725054
+  },
+  {
+   "frame": 3448,
+   "task": "RotateValve",
+   "val": false,
+   "K_bic": 2,
+   "modes_gmm": 1,
+   "modes_agg": 1,
+   "spread": 8.675768677848371
+  },
+  {
+   "frame": 3460,
+   "task": "RotateValve",
+   "val": false,
+   "K_bic": 4,
+   "modes_gmm": 4,
+   "modes_agg": 1,
+   "spread": 5.859976638656467
+  }
+ ],
+ "modes_gmm_all": 1.5833333333333333,
+ "multimodal_frac_all": 0.4375,
+ "modes_agg_all": 3.125,
+ "spread_all": 28.62144292098489,
+ "modes_gmm_val": 1.7083333333333333,
+ "multimodal_frac_val": 0.5,
+ "modes_agg_val": 2.8333333333333335,
+ "spread_val": 28.033510901808445,
+ "modes_gmm_train": 1.4583333333333333,
+ "multimodal_frac_train": 0.375,
+ "modes_agg_train": 3.4166666666666665,
+ "spread_train": 29.209374940161343,
+ "group": "E5 chunk length",
+ "samples": 1000000
+}

@@ -1,0 +1,16 @@
+a,b,split,n,cov_a,cov_b,only_a,only_b,mcnemar_p
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_006000k,all,24,0.5833333333333334,0.6666666666666666,0,2,0.5
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_006000k,val,16,0.5,0.5625,0,1,1.0
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_006000k,train,8,0.75,0.875,0,1,1.0
+nano_12M_cos/ckpt_006000k,nano_12M_cos/ckpt_012000k,all,24,0.6666666666666666,0.5,5,1,0.21875
+nano_12M_cos/ckpt_006000k,nano_12M_cos/ckpt_012000k,val,16,0.5625,0.25,5,0,0.0625
+nano_12M_cos/ckpt_006000k,nano_12M_cos/ckpt_012000k,train,8,0.875,1.0,0,1,1.0
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_012000k,all,24,0.5833333333333334,0.5,4,2,0.6875
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_012000k,val,16,0.5,0.25,4,0,0.125
+nano_12M_cos/ckpt_002000k,nano_12M_cos/ckpt_012000k,train,8,0.75,1.0,0,2,0.5
+nano_eb_6M_cos/ckpt_001000k,nano_eb_6M_cos/ckpt_006000k,all,24,0.5833333333333334,0.5416666666666666,3,2,1.0
+nano_eb_6M_cos/ckpt_001000k,nano_eb_6M_cos/ckpt_006000k,val,16,0.5,0.375,3,1,0.625
+nano_eb_6M_cos/ckpt_001000k,nano_eb_6M_cos/ckpt_006000k,train,8,0.75,0.875,0,1,1.0
+nano_ea_1M_cos/ckpt_001000k,nano_12M_cos/ckpt_012000k,all,24,0.5416666666666666,0.5,4,3,1.0
+nano_ea_1M_cos/ckpt_001000k,nano_12M_cos/ckpt_012000k,val,16,0.5,0.25,4,0,0.125
+nano_ea_1M_cos/ckpt_001000k,nano_12M_cos/ckpt_012000k,train,8,0.625,1.0,0,3,0.25

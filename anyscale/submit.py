@@ -9,9 +9,13 @@ The project budget is tens to a couple of hundred dollars in total, so every job
 - runs on one node (the head node runs the job; no autoscaling workers) with no retries;
 - has a hard timeout (--hours);
 - is priced at its worst case, (AWS + Anyscale $/h) x (hours + 0.1 h start-up). A job above ROBORL_MAX_JOB_USD
-  (default 25), or one that takes the ledger's worst-case total past ROBORL_BUDGET_USD (default 200), is refused
+  (default 25), or one that takes the ledger's total past ROBORL_BUDGET_USD (default 200), is refused
   unless --approved "<who, when>" records the owner's OK;
 - is appended to $ROBORL_DATA/anyscale_ledger.csv.
+
+The ledger's total counts a finished job at its measured cost, (ended_at - created_at) x the same $/h, read once from
+Anyscale and kept in $ROBORL_DATA/anyscale_measured.csv; a job still running (or never read) counts at its worst case.
+created_at is before the node starts, so the measured cost is an upper bound on the bill too.
 
 Company infrastructure names (the Anyscale cloud, the S3 prefix) come from .env, which is not committed; see
 .env.example.
@@ -35,6 +39,8 @@ AWS_RATES = {
 }
 EXCLUDES = [".git", ".venv", "exercises/.venv", "__pycache__", ".env", "*.pt", "*.ckpt", "*.npz"]
 LEDGER_FIELDS = ["utc", "job_id", "name", "instance", "hours", "worst_usd", "approved", "commit", "entrypoint"]
+MEASURED_FIELDS = ["job_id", "state", "created_utc", "ended_utc", "hours", "usd"]
+ENDED = {"SUCCEEDED", "FAILED", "TERMINATED", "ERRORED", "BROKEN", "OUT_OF_RETRIES"}
 
 
 def load_env() -> dict:
@@ -56,6 +62,44 @@ def ledger_path(env: dict) -> Path:
 def ledger_rows(env: dict) -> list[dict]:
     path = ledger_path(env)
     return list(csv.DictReader(path.open())) if path.exists() else []
+
+
+def measured_path(env: dict) -> Path:
+    return ledger_path(env).with_name("anyscale_measured.csv")
+
+
+def settle(env: dict, rows: list[dict]) -> dict:
+    """Measured cost of every ledger job that has ended: read from Anyscale once, then cached."""
+    path = measured_path(env)
+    done = {r["job_id"]: r for r in csv.DictReader(path.open())} if path.exists() else {}
+    cli = Path(sys.executable).with_name("anyscale")
+    new = []
+    for r in rows:
+        if r["job_id"] in done:
+            continue
+        out = subprocess.run([str(cli) if cli.exists() else "anyscale", "job", "status", "--id", r["job_id"], "-v"],
+                             capture_output=True, text=True, timeout=120).stdout
+        f = {}
+        for line in out.splitlines():
+            k, _, v = line.partition(":")
+            if k in ("state", "created_at", "ended_at") and v.strip() and k not in f:
+                f[k] = v.strip()
+        if f.get("state") not in ENDED or not f.get("ended_at") or not f.get("created_at"):
+            continue
+        t0, t1 = (dt.datetime.fromisoformat(f[k]) for k in ("created_at", "ended_at"))
+        hours = (t1 - t0).total_seconds() / 3600
+        usd = hours * AWS_RATES[r["instance"]] * (1 + ANYSCALE_FEE)
+        done[r["job_id"]] = m = dict(job_id=r["job_id"], state=f["state"], created_utc=f["created_at"],
+                                     ended_utc=f["ended_at"], hours=f"{hours:.4f}", usd=f"{usd:.2f}")
+        new.append(m)
+    if new:
+        first = not path.exists()
+        with path.open("a", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=MEASURED_FIELDS)
+            if first:
+                w.writeheader()
+            w.writerows(new)
+    return done
 
 
 def commit() -> str:
@@ -81,12 +125,20 @@ def main() -> None:
     env = load_env()
 
     rows = ledger_rows(env)
-    spent = sum(float(r["worst_usd"]) for r in rows)
+    measured = settle(env, rows)
+    cost = {r["job_id"]: float(measured[r["job_id"]]["usd"]) if r["job_id"] in measured else float(r["worst_usd"])
+            for r in rows}
+    spent = sum(cost.values())
+    worst_total = sum(float(r["worst_usd"]) for r in rows)
     if a.ledger:
         for r in rows:
+            m = measured.get(r["job_id"])
             print(f'{r["utc"]}  {r["job_id"]:32s} {r["instance"]:11s} {float(r["hours"]):5.2f} h  '
-                  f'worst ${float(r["worst_usd"]):7.2f}  {r["name"]}')
-        print(f"{len(rows)} jobs, worst-case total ${spent:,.2f} (actual is lower: jobs that finish early stop billing)")
+                  f'worst ${float(r["worst_usd"]):7.2f}  '
+                  + (f'measured ${float(m["usd"]):6.2f} ({m["state"].lower()})' if m else 'running (counted at worst)')
+                  + f'  {r["name"]}')
+        print(f"{len(rows)} jobs: ${spent:,.2f} counted (measured for {len(measured)} ended jobs, worst case for the "
+              f"rest); worst case for all ${worst_total:,.2f}")
         return
     if not a.name or not cmd:
         p.error("need a job name and an entrypoint after --")

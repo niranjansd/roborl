@@ -1,0 +1,365 @@
+{
+ "gain_share": {
+  "2M": {
+   "never": 0.15645954403218595,
+   "sometimes": 0.8435404559678141,
+   "always": 0.0,
+   "n": {
+    "never": 15,
+    "sometimes": 105,
+    "always": 0
+   }
+  },
+  "6M": {
+   "never": 0.09075907590759077,
+   "sometimes": 0.9092409240924094,
+   "always": 0.0,
+   "n": {
+    "never": 5,
+    "sometimes": 114,
+    "always": 1
+   }
+  },
+  "12M": {
+   "never": 0.20754716981132076,
+   "sometimes": 0.9245283018867927,
+   "always": -0.13207547169811323,
+   "n": {
+    "never": 4,
+    "sometimes": 109,
+    "always": 7
+   }
+  }
+ },
+ "passk": [
+  {
+   "generator": "2M",
+   "rl_pass1": 0.9472222222222222,
+   "rl_pass3": 0.975,
+   "bc_pass1": 0.3258333333333333,
+   "bc_pass10": 0.875,
+   "k_cross": NaN
+  },
+  {
+   "generator": "6M",
+   "rl_pass1": 0.9083333333333333,
+   "rl_pass3": 0.9666666666666667,
+   "bc_pass1": 0.5716666666666667,
+   "bc_pass10": 0.9583333333333334,
+   "k_cross": 5.0
+  },
+  {
+   "generator": "12M",
+   "rl_pass1": 0.7555555555555554,
+   "rl_pass3": 0.9,
+   "bc_pass1": 0.6083333333333333,
+   "bc_pass10": 0.9666666666666667,
+   "k_cross": 2.0
+  }
+ ],
+ "swap": [
+  {
+   "generator": "2M",
+   "actor": "2M",
+   "k": 76,
+   "n": 80,
+   "success": 0.95,
+   "bc": 0.33,
+   "bc_n": 400,
+   "own": 0.95,
+   "transfer": 1.0,
+   "p_vs_own": NaN
+  },
+  {
+   "generator": "2M",
+   "actor": "6M",
+   "k": 57,
+   "n": 80,
+   "success": 0.7125,
+   "bc": 0.33,
+   "bc_n": 400,
+   "own": 0.95,
+   "transfer": 0.6169354838709679,
+   "p_vs_own": 0.0009765625
+  },
+  {
+   "generator": "2M",
+   "actor": "12M",
+   "k": 20,
+   "n": 80,
+   "success": 0.25,
+   "bc": 0.33,
+   "bc_n": 400,
+   "own": 0.95,
+   "transfer": -0.12903225806451618,
+   "p_vs_own": 4.656612873077393e-10
+  },
+  {
+   "generator": "6M",
+   "actor": "2M",
+   "k": 74,
+   "n": 80,
+   "success": 0.925,
+   "bc": 0.5775,
+   "bc_n": 400,
+   "own": 0.9375,
+   "transfer": 0.9652777777777779,
+   "p_vs_own": 1.0
+  },
+  {
+   "generator": "6M",
+   "actor": "6M",
+   "k": 75,
+   "n": 80,
+   "success": 0.9375,
+   "bc": 0.5775,
+   "bc_n": 400,
+   "own": 0.9375,
+   "transfer": 1.0,
+   "p_vs_own": NaN
+  },
+  {
+   "generator": "6M",
+   "actor": "12M",
+   "k": 58,
+   "n": 80,
+   "success": 0.725,
+   "bc": 0.5775,
+   "bc_n": 400,
+   "own": 0.9375,
+   "transfer": 0.40972222222222215,
+   "p_vs_own": 0.0018310546875
+  },
+  {
+   "generator": "12M",
+   "actor": "2M",
+   "k": 64,
+   "n": 80,
+   "success": 0.8,
+   "bc": 0.5825,
+   "bc_n": 400,
+   "own": 0.7625,
+   "transfer": 1.208333333333334,
+   "p_vs_own": 0.38331031799316406
+  },
+  {
+   "generator": "12M",
+   "actor": "6M",
+   "k": 67,
+   "n": 80,
+   "success": 0.8375,
+   "bc": 0.5825,
+   "bc_n": 400,
+   "own": 0.7625,
+   "transfer": 1.4166666666666672,
+   "p_vs_own": 0.26317596435546875
+  },
+  {
+   "generator": "12M",
+   "actor": "12M",
+   "k": 61,
+   "n": 80,
+   "success": 0.7625,
+   "bc": 0.5825,
+   "bc_n": 400,
+   "own": 0.7625,
+   "transfer": 1.0,
+   "p_vs_own": NaN
+  }
+ ],
+ "transfer_forward": 1.1967592592592595,
+ "transfer_backward": 0.29920848267622463,
+ "rerun": [
+  {
+   "generator": "2M",
+   "arm": "base",
+   "round": 0,
+   "n": 40,
+   "agree": 0.675,
+   "indep": 0.575,
+   "e2_success": 0.45,
+   "now_success": 0.325,
+   "same_steps": NaN
+  },
+  {
+   "generator": "2M",
+   "arm": "base",
+   "round": 6,
+   "n": 40,
+   "agree": 0.75,
+   "indep": 0.611111111111111,
+   "e2_success": 0.35,
+   "now_success": 0.3,
+   "same_steps": NaN
+  },
+  {
+   "generator": "2M",
+   "arm": "zero",
+   "round": 0,
+   "n": 40,
+   "agree": 0.825,
+   "indep": NaN,
+   "e2_success": 0.65,
+   "now_success": 0.575,
+   "same_steps": 0.3
+  },
+  {
+   "generator": "6M",
+   "arm": "base",
+   "round": 0,
+   "n": 40,
+   "agree": 0.725,
+   "indep": 0.6333333333333333,
+   "e2_success": 0.575,
+   "now_success": 0.6,
+   "same_steps": NaN
+  },
+  {
+   "generator": "6M",
+   "arm": "base",
+   "round": 6,
+   "n": 40,
+   "agree": 0.75,
+   "indep": 0.625,
+   "e2_success": 0.7,
+   "now_success": 0.6,
+   "same_steps": NaN
+  },
+  {
+   "generator": "6M",
+   "arm": "zero",
+   "round": 0,
+   "n": 40,
+   "agree": 0.775,
+   "indep": NaN,
+   "e2_success": 0.5,
+   "now_success": 0.525,
+   "same_steps": 0.4
+  },
+  {
+   "generator": "12M",
+   "arm": "base",
+   "round": 0,
+   "n": 40,
+   "agree": 0.725,
+   "indep": 0.6277777777777777,
+   "e2_success": 0.5,
+   "now_success": 0.425,
+   "same_steps": NaN
+  },
+  {
+   "generator": "12M",
+   "arm": "base",
+   "round": 6,
+   "n": 40,
+   "agree": 0.65,
+   "indep": 0.6527777777777777,
+   "e2_success": 0.675,
+   "now_success": 0.625,
+   "same_steps": NaN
+  },
+  {
+   "generator": "12M",
+   "arm": "zero",
+   "round": 0,
+   "n": 40,
+   "agree": 0.8,
+   "indep": NaN,
+   "e2_success": 0.375,
+   "now_success": 0.375,
+   "same_steps": 0.525
+  }
+ ],
+ "totals": [
+  {
+   "generator": "12M",
+   "block": "b1_actor",
+   "size": 360,
+   "mean": 0.7555555555555555
+  },
+  {
+   "generator": "12M",
+   "block": "b1_base",
+   "size": 1200,
+   "mean": 0.6083333333333333
+  },
+  {
+   "generator": "12M",
+   "block": "b1_zero",
+   "size": 120,
+   "mean": 0.43333333333333335
+  },
+  {
+   "generator": "12M",
+   "block": "b2_actor_2M",
+   "size": 80,
+   "mean": 0.8
+  },
+  {
+   "generator": "12M",
+   "block": "b2_actor_6M",
+   "size": 80,
+   "mean": 0.8375
+  },
+  {
+   "generator": "2M",
+   "block": "b1_actor",
+   "size": 360,
+   "mean": 0.9472222222222222
+  },
+  {
+   "generator": "2M",
+   "block": "b1_base",
+   "size": 1200,
+   "mean": 0.3258333333333333
+  },
+  {
+   "generator": "2M",
+   "block": "b1_zero",
+   "size": 120,
+   "mean": 0.6083333333333333
+  },
+  {
+   "generator": "2M",
+   "block": "b2_actor_12M",
+   "size": 80,
+   "mean": 0.25
+  },
+  {
+   "generator": "2M",
+   "block": "b2_actor_6M",
+   "size": 80,
+   "mean": 0.7125
+  },
+  {
+   "generator": "6M",
+   "block": "b1_actor",
+   "size": 360,
+   "mean": 0.9083333333333333
+  },
+  {
+   "generator": "6M",
+   "block": "b1_base",
+   "size": 1200,
+   "mean": 0.5716666666666667
+  },
+  {
+   "generator": "6M",
+   "block": "b1_zero",
+   "size": 120,
+   "mean": 0.49166666666666664
+  },
+  {
+   "generator": "6M",
+   "block": "b2_actor_12M",
+   "size": 80,
+   "mean": 0.725
+  },
+  {
+   "generator": "6M",
+   "block": "b2_actor_2M",
+   "size": 80,
+   "mean": 0.925
+  }
+ ]
+}

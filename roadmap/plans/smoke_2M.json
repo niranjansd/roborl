@@ -1,0 +1,64 @@
+{
+ "preset": "smoke",
+ "task": "LiftTray",
+ "variation": "PositionAndOrientation",
+ "max_steps": 40,
+ "generator": {
+  "name": "2M",
+  "s3": "vla/runs/nano_12M_cos/ckpt_002000k",
+  "state_stats_sha": "4f23e7644bf84e3a"
+ },
+ "actors": {
+  "6M": {
+   "run": "dsrl4_6M",
+   "round": 6,
+   "trained_on": "6M",
+   "s3": "vla/dsrl/dsrl4_6M/ckpt/actor_r06.pt",
+   "file": "dsrl4_6M_actor_r06.pt",
+   "state_stats_sha": "4f23e7644bf84e3a"
+  }
+ },
+ "seed_sets": {
+  "smoke": [
+   200000,
+   200001
+  ]
+ },
+ "blocks": [
+  {
+   "name": "s_base",
+   "arm": "base",
+   "seeds": [
+    "smoke"
+   ],
+   "reps": 1
+  },
+  {
+   "name": "s_zero",
+   "arm": "zero",
+   "seeds": [
+    "smoke"
+   ],
+   "reps": 1
+  },
+  {
+   "name": "s_actor_6M",
+   "arm": "actor",
+   "actor": "6M",
+   "seeds": [
+    "smoke"
+   ],
+   "reps": 1
+  },
+  {
+   "name": "s_actor_6M_eps0.25",
+   "arm": "actor_eps",
+   "actor": "6M",
+   "eps": 0.25,
+   "seeds": [
+    "smoke"
+   ],
+   "reps": 1
+  }
+ ]
+}

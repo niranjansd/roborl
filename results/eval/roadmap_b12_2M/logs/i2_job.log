@@ -1,0 +1,115 @@
+[2026-12-13T07:59:31Z] [node] ==== node (t+0s)
+[2026-12-13T07:59:31Z] [node] run b12_2M | plan roadmap/plans/b12_2M.json | device cuda | workers 3 x 3 | job hours 3.5 | resume 0
+[2026-12-13T07:59:31Z] [node] roborl <job working dir> (commit 4a207c55dfc5a2471f3d4002690acff241336ff9-dirty) | scratch /mnt/local_storage/roborl_i2 | dest s3://<bucket>/<prefix>/vla/roadmap/b12_2M/
+[2026-12-13T07:59:31Z] [node] host <host> | 1 vCPU | Python 3.12.12 at <ray session>/runtime_resources/pip/57da7f68e2450e322af115a7300200e836321edd/virtualenv/bin/python
+               total        used        free      shared  buff/cache   available
+Mem:              15           5           2           0           6           9
+Swap:              0           0           0
+Sun Dec 13 07:59:31 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 615.71.09              KMD Version: 615.71.09     CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      Off |   00000000:31:00.0 Off |                    0 |
+| N/A   42C    P8             17W /   72W |       0MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+torch 2.9.0+cu128 NVIDIA L4
+[2026-12-13T07:59:38Z] [node] generator vla/runs/nano_12M_cos/ckpt_002000k | 1840 episodes in the plan
+[2026-12-13T07:59:38Z] [s3-check] ==== s3-check (t+7s)
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_i2/out/b12_2M/job_status.json -> s3://<bucket>/<prefix>/vla/roadmap/b12_2M/job_status.json
+[2026-12-13T07:59:39Z] [apt] ==== apt (t+8s)
+debconf: delaying package configuration, since apt-utils is not installed
+[2026-12-13T07:59:57Z] [apt] git version 2.34.1
+[2026-12-13T07:59:57Z] [clone] ==== clone (t+26s)
+ c8b79598c9fb9021652128020517d1847abe4c95 RoboEval (corl2026-challenge)
+ 375dbb94ef35645f7a02813f6dac44fbd95f0064 RoboEval/thirdparty/mujoco_menagerie (shadow_hand_v1-291-g375dbb9)
+ c23745b5ad24e98f66967ea795a07b2588ed6c79 openpi (c23745b)
+ d1dc83afd89ded4379851257fe5d85632d31d5ec openpi/third_party/aloha (d1dc83a)
+ f78abd68ee283de9f9be3c8f7e2a9ad60246e95c openpi/third_party/libero (f78abd6)
+[2026-12-13T08:00:24Z] [patches] ==== patches (t+53s)
+[2026-12-13T08:00:24Z] [patches] applied: patches/openpi/01-latest-jax-stack.patch
+[2026-12-13T08:00:24Z] [patches] applied: patches/openpi/02-orbax-step-metadata.patch
+[2026-12-13T08:00:24Z] [sim-venv] ==== sim-venv (t+53s)
+[2026-12-13T08:00:24Z] [sim-venv] uv 0.13.15 (x86_64-unknown-linux-gnu)
+Downloading uv (16.4MiB)
+ Downloaded uv
+Installed 1 package in 3ms
+sim env ok: mujoco 3.3.3 numpy 1.26.4
+sim venv EGL renderer: NVIDIA L4/PCIe/SSE2
+[2026-12-13T08:00:44Z] [checkpoint] ==== checkpoint (t+73s)
+downloaded 2 object(s), 397.4 MB: s3://<bucket>/<prefix>/vla/runs/nano_12M_cos/ckpt_002000k -> /mnt/local_storage/roborl_i2/ckpt/b12_2M
+/mnt/local_storage/roborl_i2/actors/b12_2M:
+total 55916
+drwxr-xr-x 2 ray users     4096 Dec 13 08:00 .
+drwxr-xr-x 3 ray users     4096 Dec 13 08:00 ..
+-rw-r--r-- 1 ray users 19081569 Dec 13 08:00 dsrl4_12M_actor_r06.pt
+-rw-r--r-- 1 ray users 19081569 Dec 13 08:00 dsrl4_2M_actor_r06.pt
+-rw-r--r-- 1 ray users 19081569 Dec 13 08:00 dsrl4_6M_actor_r06.pt
+
+/mnt/local_storage/roborl_i2/ckpt/b12_2M:
+total 388112
+drwxr-xr-x 2 ray users      4096 Dec 13 08:00 .
+drwxr-xr-x 3 ray users      4096 Dec 13 08:00 ..
+-rw-r--r-- 1 ray users      2571 Dec 13 08:00 config.json
+-rw-r--r-- 1 ray users 397411435 Dec 13 08:00 expert.pt
+[2026-12-13T08:00:47Z] [server] ==== server (t+76s)
+[2026-12-13T08:00:47Z] [server] server pid 11668; waiting up to 1500 s for ping
+[2026-12-13T08:01:03Z] [server] server up after 16 s
+server: chunk length 30, 8 actions executed per decision
+2026-12-13 08:01:02,290 roadmap.i2 plan b12 on 2M: 1840 episodes (1840 to run), actors {'2M': 'dsrl4_2M:r06', '6M': 'dsrl4_6M:r06', '12M': 'dsrl4_12M:r06'}
+2026-12-13 08:01:02,303 websockets.server server listening on 127.0.0.1:8765
+2026-12-13 08:01:02,303 vla.dsrl DSRL server on 127.0.0.1:8765
+2026-12-13 08:01:03,291 roadmap.i2 status {"phase": "run", "t": 1, "done": 0, "total": 1840, "this_run": 0, "skipped": 0, "todo": 1840, "active": 0, "episodes_per_h": 0.0, "eta_h": null, "decisions_per_s": 0.0, "mean_batch": 0.0, "infer_ms_per_batch": 0.0, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T08:01:03Z"}
+2026-12-13 08:01:03,685 websockets.server connection open
+[2026-12-13T08:01:03Z] [eval] ==== eval (t+92s)
+[2026-12-13T08:01:03Z] [eval] client timeout 11908 s (reserve 10 min for the summary and the upload)
+[2026-12-13T09:23:25Z] [eval] client exit 0 (0: the server said stop; 124: timeout)
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-13 09:23:24,362 w2 worker 2 done: 616 episodes
+2026-12-13 09:23:24,439 w0 worker 0 done: 609 episodes
+2026-12-13 09:23:24,508 w1 worker 1 done: 615 episodes
+2026-12-13 09:23:25,520 all 3 workers done
+2026-12-13 09:09:22,917 roadmap.i2 status {"phase": "run", "t": 4101, "done": 1562, "total": 1840, "this_run": 1562, "skipped": 0, "todo": 269, "active": 9, "episodes_per_h": 1371.3, "eta_h": 0.2, "decisions_per_s": 7.357, "mean_batch": 4.38, "infer_ms_per_batch": 593.0, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:09:22Z"}
+2026-12-13 09:10:23,227 roadmap.i2 status {"phase": "run", "t": 4161, "done": 1581, "total": 1840, "this_run": 1581, "skipped": 0, "todo": 250, "active": 9, "episodes_per_h": 1367.9, "eta_h": 0.18, "decisions_per_s": 7.357, "mean_batch": 4.38, "infer_ms_per_batch": 593.1, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:10:23Z"}
+2026-12-13 09:11:23,463 roadmap.i2 status {"phase": "run", "t": 4221, "done": 1601, "total": 1840, "this_run": 1601, "skipped": 0, "todo": 230, "active": 9, "episodes_per_h": 1365.4, "eta_h": 0.17, "decisions_per_s": 7.358, "mean_batch": 4.38, "infer_ms_per_batch": 593.0, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:11:23Z"}
+2026-12-13 09:12:24,005 roadmap.i2 status {"phase": "run", "t": 4282, "done": 1623, "total": 1840, "this_run": 1623, "skipped": 0, "todo": 208, "active": 9, "episodes_per_h": 1364.6, "eta_h": 0.15, "decisions_per_s": 7.36, "mean_batch": 4.38, "infer_ms_per_batch": 593.0, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:12:24Z"}
+2026-12-13 09:13:24,385 roadmap.i2 status {"phase": "run", "t": 4342, "done": 1643, "total": 1840, "this_run": 1643, "skipped": 0, "todo": 188, "active": 9, "episodes_per_h": 1362.2, "eta_h": 0.14, "decisions_per_s": 7.361, "mean_batch": 4.39, "infer_ms_per_batch": 592.9, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:13:24Z"}
+2026-12-13 09:14:24,714 roadmap.i2 status {"phase": "run", "t": 4402, "done": 1662, "total": 1840, "this_run": 1662, "skipped": 0, "todo": 169, "active": 9, "episodes_per_h": 1359.1, "eta_h": 0.12, "decisions_per_s": 7.363, "mean_batch": 4.39, "infer_ms_per_batch": 592.9, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:14:24Z"}
+2026-12-13 09:15:24,872 roadmap.i2 status {"phase": "run", "t": 4463, "done": 1682, "total": 1840, "this_run": 1682, "skipped": 0, "todo": 149, "active": 9, "episodes_per_h": 1356.9, "eta_h": 0.11, "decisions_per_s": 7.363, "mean_batch": 4.39, "infer_ms_per_batch": 592.9, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:15:24Z"}
+2026-12-13 09:16:25,133 roadmap.i2 status {"phase": "run", "t": 4523, "done": 1701, "total": 1840, "this_run": 1701, "skipped": 0, "todo": 130, "active": 9, "episodes_per_h": 1353.9, "eta_h": 0.1, "decisions_per_s": 7.362, "mean_batch": 4.39, "infer_ms_per_batch": 593.1, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:16:25Z"}
+2026-12-13 09:17:25,385 roadmap.i2 status {"phase": "run", "t": 4583, "done": 1722, "total": 1840, "this_run": 1722, "skipped": 0, "todo": 109, "active": 9, "episodes_per_h": 1352.6, "eta_h": 0.08, "decisions_per_s": 7.361, "mean_batch": 4.39, "infer_ms_per_batch": 593.2, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:17:25Z"}
+2026-12-13 09:18:25,626 roadmap.i2 status {"phase": "run", "t": 4643, "done": 1741, "total": 1840, "this_run": 1741, "skipped": 0, "todo": 90, "active": 9, "episodes_per_h": 1349.8, "eta_h": 0.07, "decisions_per_s": 7.36, "mean_batch": 4.39, "infer_ms_per_batch": 593.4, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:18:25Z"}
+2026-12-13 09:19:25,773 roadmap.i2 status {"phase": "run", "t": 4703, "done": 1759, "total": 1840, "this_run": 1759, "skipped": 0, "todo": 72, "active": 9, "episodes_per_h": 1346.3, "eta_h": 0.05, "decisions_per_s": 7.36, "mean_batch": 4.39, "infer_ms_per_batch": 593.4, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:19:25Z"}
+2026-12-13 09:20:26,020 roadmap.i2 status {"phase": "run", "t": 4764, "done": 1780, "total": 1840, "this_run": 1780, "skipped": 0, "todo": 51, "active": 9, "episodes_per_h": 1345.2, "eta_h": 0.04, "decisions_per_s": 7.361, "mean_batch": 4.39, "infer_ms_per_batch": 593.3, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:20:26Z"}
+2026-12-13 09:21:26,335 roadmap.i2 status {"phase": "run", "t": 4824, "done": 1798, "total": 1840, "this_run": 1798, "skipped": 0, "todo": 33, "active": 9, "episodes_per_h": 1341.8, "eta_h": 0.02, "decisions_per_s": 7.362, "mean_batch": 4.39, "infer_ms_per_batch": 593.3, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:21:26Z"}
+2026-12-13 09:22:26,343 roadmap.i2 status {"phase": "run", "t": 4884, "done": 1820, "total": 1840, "this_run": 1820, "skipped": 0, "todo": 11, "active": 9, "episodes_per_h": 1341.5, "eta_h": 0.01, "decisions_per_s": 7.364, "mean_batch": 4.39, "infer_ms_per_batch": 593.2, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:22:26Z"}
+2026-12-13 09:23:22,974 roadmap.i2 b1_actor       actor     actor 2M   eps 0   :  341 /  360 = 0.947 [0.919, 0.966]
+2026-12-13 09:23:22,974 roadmap.i2 b1_base        base      actor -    eps 0   :  391 / 1200 = 0.326 [0.2999, 0.3529]
+2026-12-13 09:23:22,974 roadmap.i2 b1_zero        zero      actor -    eps 0   :   73 /  120 = 0.608 [0.5189, 0.691]
+2026-12-13 09:23:22,974 roadmap.i2 b2_actor_12M   actor     actor 12M  eps 0   :   20 /   80 = 0.250 [0.1681, 0.3548]
+2026-12-13 09:23:22,974 roadmap.i2 b2_actor_6M    actor     actor 6M   eps 0   :   57 /   80 = 0.713 [0.6054, 0.8001]
+2026-12-13 09:23:25,086 roadmap.i2 final status {"phase": "done", "t": 4943, "done": 1840, "total": 1840, "this_run": 1840, "skipped": 0, "todo": 0, "active": 0, "episodes_per_h": 1340.1, "eta_h": 0.0, "decisions_per_s": 7.351, "mean_batch": 4.38, "infer_ms_per_batch": 592.9, "errors": 0, "retries": 0, "decision_mismatch": 0, "utc": "2026-12-13T09:23:25Z"}
+[2026-12-13T09:23:26Z] [summary] ==== summary (t+5035s)
+2026-12-13 09:23:26,684 roadmap.i2 b1_actor       actor     actor 2M   eps 0   :  341 /  360 = 0.947 [0.919, 0.966]
+2026-12-13 09:23:26,685 roadmap.i2 b1_base        base      actor -    eps 0   :  391 / 1200 = 0.326 [0.2999, 0.3529]
+2026-12-13 09:23:26,685 roadmap.i2 b1_zero        zero      actor -    eps 0   :   73 /  120 = 0.608 [0.5189, 0.691]
+2026-12-13 09:23:26,685 roadmap.i2 b2_actor_12M   actor     actor 12M  eps 0   :   20 /   80 = 0.250 [0.1681, 0.3548]
+2026-12-13 09:23:26,685 roadmap.i2 b2_actor_6M    actor     actor 6M   eps 0   :   57 /   80 = 0.713 [0.6054, 0.8001]
+b1_actor         actor     actor 2M   eps 0   :  341 /  360 = 0.947  [0.919, 0.966]  errors 0
+b1_base          base      actor -    eps 0   :  391 / 1200 = 0.326  [0.300, 0.353]  errors 0
+b1_zero          zero      actor -    eps 0   :   73 /  120 = 0.608  [0.519, 0.691]  errors 0
+b2_actor_12M     actor     actor 12M  eps 0   :   20 /   80 = 0.250  [0.168, 0.355]  errors 0
+b2_actor_6M      actor     actor 6M   eps 0   :   57 /   80 = 0.713  [0.605, 0.800]  errors 0
+1840 of 1840 episodes

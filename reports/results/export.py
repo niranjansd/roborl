@@ -8,6 +8,7 @@ What goes in (small text records, no checkpoints, videos or rollout stores):
   results/eval/<eval>/summary.json      per-task success and score of one eval sweep
   results/eval/<eval>/episodes.jsonl    one line per episode (task, seed, success, steps, metrics)
   results/eval/<eval>/status.json       whether the sweep finished
+  results/eval/roadmap_<run>/           the roadmap's cloud evaluations: plan, summary, episodes, job logs
   results/dsrl/<run>/...                the RL (DSRL) runs: config, learner/eval/episode logs, server/client/job logs
   results/levers/*.csv                  the lever study's computed tables (ledger, length curve, test-time settings)
   results/logs/jobs/<date>_<job>.log    stdout of each training / eval job (no smoke/infra jobs)
@@ -158,6 +159,21 @@ def evals():
     return rows
 
 
+def roadmap_evals():
+    """Per-episode records of the roadmap's cloud evaluations ($ROBORL_DATA/roadmap_eval/<run>/, from
+    roadmap/jobs/i2_eval.sh) as results/eval/roadmap_<run>/: plan, summary, one line per episode, and the job's logs."""
+    src = DATA / "roadmap_eval"
+    names = ("summary.json", "status.json", "episodes.jsonl", "errors.jsonl", "plan.json", "config.json",
+             "server_metadata.json", "job_status.json", "stages.txt")
+    for d in sorted(src.iterdir()) if src.exists() else []:
+        if not d.is_dir() or not (d / "summary.json").exists():
+            continue
+        for f in [*(d / n for n in names), *sorted((d / "logs").glob("*.log"))]:
+            if f.exists():
+                put_file(f, OUT / "eval" / f"roadmap_{d.name}" / f.relative_to(d))
+        print(f"roadmap eval {d.name}: {json.loads((d / 'summary.json').read_text()).get('episodes')} episodes")
+
+
 def dsrl():
     """Every text file of each DSRL (RL) run from $ROBORL_S3/vla/dsrl/<run>/, never ckpt/: config, learner (per-update
     critic/actor losses, entropy temperature, Q), eval rounds, episodes, curve, and logs/ (the learner server's log,
@@ -238,6 +254,9 @@ def readme(train_rows, eval_rows):
         "- `eval/<eval>/`: `summary.json` (per-task success and challenge score), `episodes.jsonl` (one line per episode), "
         "`status.json`. `*_eval40` sweeps are the lever study's 320 scenes (8 tasks x 40 seeds); "
         "`nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes.",
+        "- `eval/roadmap_b12_<model>/`: the roadmap's do-first round (BC, zero noise and RL controllers, including "
+        "swapped ones, on 120 LiftTray scenes per model; `plan.json` lists every episode). Write-up: "
+        "`reports/roadmap-do-first.md`; analysis code and tables: `../roadmap/`.",
         "- `dsrl/<run>/`: the RL training runs. DSRL = RL over the flow's starting noise (SAC-style actor/critic on the "
         "frozen BC policy). `learner.jsonl` (every 500 updates: critic/actor loss, entropy temperature, Q vs target, "
         "transitions), `evals.jsonl` (evaluation rounds per arm with 95% intervals), `episodes.jsonl`, `curve.png`, "
@@ -277,6 +296,7 @@ def main():
         shutil.rmtree(OUT / sub, ignore_errors=True)
     train_rows = training_runs()
     eval_rows = evals()
+    roadmap_evals()
     dsrl()
     levers()
     logs()

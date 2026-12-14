@@ -1,0 +1,83 @@
+{
+ "plan": "<job working dir>/roadmap/plans/b12_6M.json",
+ "ckpt": "/mnt/local_storage/roborl_i2/ckpt/b12_6M",
+ "generator_run": "nano_12M_cos",
+ "device": "cuda",
+ "max_batch": 32,
+ "server": {
+  "server": "roborl/roadmap/i2_eval.py",
+  "config": "i2_eval",
+  "action_horizon": 30,
+  "replan": 8,
+  "action_repr": "cumulative",
+  "cameras": [
+   "head",
+   "left_wrist",
+   "right_wrist"
+  ],
+  "checkpoint": "/mnt/local_storage/roborl_i2/ckpt/b12_6M",
+  "policy_id": "/mnt/local_storage/roborl_i2/ckpt/b12_6M",
+  "policy": {
+   "name": "nano_12M_cos",
+   "samples": 6000000,
+   "step": 93750,
+   "commit": "6b6702246b96f4e3b70098ff6b798919b31cd3b9",
+   "vlm": "HuggingFaceTB/SmolVLM2-256M-Video-Instruct",
+   "cameras": [
+    "head",
+    "left_wrist",
+    "right_wrist"
+   ],
+   "action_horizon": 30,
+   "flow_steps": 10,
+   "noise_temp": 1.0
+  },
+  "max_candidates": 1,
+  "defaults": {}
+ },
+ "commit": "4a207c55dfc5a2471f3d4002690acff241336ff9-dirty",
+ "argv": [
+  "<job working dir>/roadmap/i2_eval.py",
+  "serve",
+  "--plan",
+  "<job working dir>/roadmap/plans/b12_6M.json",
+  "--ckpt",
+  "/mnt/local_storage/roborl_i2/ckpt/b12_6M",
+  "--actor-dir",
+  "/mnt/local_storage/roborl_i2/actors/b12_6M",
+  "--out",
+  "/mnt/local_storage/roborl_i2/out/b12_6M",
+  "--device",
+  "cuda",
+  "--port",
+  "8765",
+  "--host",
+  "127.0.0.1"
+ ],
+ "actors": {
+  "2M": {
+   "run": "dsrl4_2M",
+   "round": 6,
+   "trained_on": "2M",
+   "s3": "vla/dsrl/dsrl4_2M/ckpt/actor_r06.pt",
+   "file": "dsrl4_2M_actor_r06.pt",
+   "state_stats_sha": "4f23e7644bf84e3a"
+  },
+  "6M": {
+   "run": "dsrl4_6M",
+   "round": 6,
+   "trained_on": "6M",
+   "s3": "vla/dsrl/dsrl4_6M/ckpt/actor_r06.pt",
+   "file": "dsrl4_6M_actor_r06.pt",
+   "state_stats_sha": "4f23e7644bf84e3a"
+  },
+  "12M": {
+   "run": "dsrl4_12M",
+   "round": 6,
+   "trained_on": "12M",
+   "s3": "vla/dsrl/dsrl4_12M/ckpt/actor_r06.pt",
+   "file": "dsrl4_12M_actor_r06.pt",
+   "state_stats_sha": "4f23e7644bf84e3a"
+  }
+ }
+}

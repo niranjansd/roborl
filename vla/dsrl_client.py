@@ -97,14 +97,28 @@ def make_slot_class(rollout):
 
         def begin(self, job, env, t_make):
             self.k = 0
+            self.flag_steps = {}
             self.state = "run"
             self.start(job, env, t_make)  # resets with the job's seed and sends the first policy request
+            self.note_flags()  # flags already latched at reset count as step 0
             if job.get("max_steps"):  # the server's episode budget (= the evaluation's unless a smoke test shrinks it)
                 self.max_steps = int(job["max_steps"])
 
+        def note_flags(self):
+            """The env step at which each sub-goal flag first latched ({"flag<i>": step}; flags only latch on).
+            Reported in the end message as "flag_steps"; servers that do not read it are unaffected."""
+            for f, v in self.env._evaluator._stage_flags.items():
+                if v and f"flag{f}" not in self.flag_steps:
+                    self.flag_steps[f"flag{f}"] = int(self.t)
+
+        def step(self):
+            out = super().step()  # one env step (rollout.Slot, unchanged)
+            self.note_flags()
+            return out
+
         def end_message(self, ep: dict | None, error: str | None) -> dict:
             msg = {"type": "dsrl_end", "ep": int(self.job["job_id"]), "error": error, "steps": int(self.t),
-                   "decisions": self.k}
+                   "decisions": self.k, "flag_steps": dict(getattr(self, "flag_steps", {}))}
             if ep is not None:
                 m = ep.get("metrics") or {}
                 msg.update(progress=self.progress(), success=bool(ep["success"]), termination=ep["termination"],

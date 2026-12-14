@@ -1,0 +1,110 @@
+{
+ "episodes": 1840,
+ "generator": "12M",
+ "blocks": {
+  "b1_actor": {
+   "arm": "actor",
+   "actor": "12M",
+   "eps": 0.0,
+   "n": 360,
+   "successes": 272,
+   "rate": 0.7556,
+   "ci95": [
+    0.7086,
+    0.7971
+   ],
+   "errors": 0,
+   "seeds": 120,
+   "per_rep": {
+    "0": 0.7417,
+    "1": 0.7667,
+    "2": 0.7583
+   },
+   "decisions_mean": 18.12
+  },
+  "b1_base": {
+   "arm": "base",
+   "actor": null,
+   "eps": 0.0,
+   "n": 1200,
+   "successes": 730,
+   "rate": 0.6083,
+   "ci95": [
+    0.5804,
+    0.6356
+   ],
+   "errors": 0,
+   "seeds": 120,
+   "per_rep": {
+    "0": 0.5833,
+    "1": 0.65,
+    "2": 0.625,
+    "3": 0.625,
+    "4": 0.575,
+    "5": 0.5833,
+    "6": 0.6167,
+    "7": 0.6083,
+    "8": 0.6,
+    "9": 0.6167
+   },
+   "decisions_mean": 19.32
+  },
+  "b1_zero": {
+   "arm": "zero",
+   "actor": null,
+   "eps": 0.0,
+   "n": 120,
+   "successes": 52,
+   "rate": 0.4333,
+   "ci95": [
+    0.3481,
+    0.5227
+   ],
+   "errors": 0,
+   "seeds": 120,
+   "per_rep": {
+    "0": 0.4333
+   },
+   "decisions_mean": 21.74
+  },
+  "b2_actor_2M": {
+   "arm": "actor",
+   "actor": "2M",
+   "eps": 0.0,
+   "n": 80,
+   "successes": 64,
+   "rate": 0.8,
+   "ci95": [
+    0.6995,
+    0.873
+   ],
+   "errors": 0,
+   "seeds": 40,
+   "per_rep": {
+    "0": 0.85,
+    "1": 0.75
+   },
+   "decisions_mean": 16.06
+  },
+  "b2_actor_6M": {
+   "arm": "actor",
+   "actor": "6M",
+   "eps": 0.0,
+   "n": 80,
+   "successes": 67,
+   "rate": 0.8375,
+   "ci95": [
+    0.7416,
+    0.9025
+   ],
+   "errors": 0,
+   "seeds": 40,
+   "per_rep": {
+    "0": 0.85,
+    "1": 0.825
+   },
+   "decisions_mean": 15.9
+  }
+ },
+ "utc": "2026-12-13T09:21:42Z"
+}
