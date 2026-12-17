@@ -1,0 +1,6 @@
+run,model,samples_M,schedule,spread_mm,bc,bc_lo,bc_hi,bc_n,rl,rl_lo,rl_hi,rl_n,gain,attempts,tests
+dsrl4_2M,2M snapshot,2.0,rate near peak,34.906,0.4,0.2996,0.5095,80,0.925,0.8459,0.9652,80,0.525,2999,6
+dsrl4_cool2M,2.4M cooldown,2.4,finished,32.105,0.4875,0.3811,0.5951,80,0.9375,0.8619,0.973,80,0.45,2999,6
+dsrl4_6M,6M snapshot,6.0,rate at half,22.637,0.6375,0.5281,0.7343,80,0.925,0.8459,0.9652,80,0.2875,2999,6
+dsrl4_fin6M,6M finished,6.0,finished,21.903,0.575,0.4657,0.6774,80,0.9375,0.8619,0.973,80,0.3625,2999,6
+dsrl4_12M,12M finished,12.0,finished,12.959,0.5875,0.478,0.6889,80,0.7375,0.6318,0.8214,80,0.15,2999,6
