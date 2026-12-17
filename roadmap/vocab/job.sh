@@ -16,6 +16,7 @@
 # Resume: outputs already under the destination are downloaded first; finished frames are skipped.
 # Local glue test: ROBORL_S3=file:///abs/dir DEVICE=cpu ROBORL_WORK=<dir> with tiny probe args.
 set -Eeuo pipefail
+export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
 
 USAGE="usage: job.sh <modes> <run name> <gens> [probe args...]"
 MODES=${1:?$USAGE}

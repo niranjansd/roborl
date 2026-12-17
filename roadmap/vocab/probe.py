@@ -4,7 +4,7 @@ and whether the rare ones can still be reached. Generator only: no simulator, no
 
     python -I roadmap/vocab/probe.py --mode sample --bundle frames48.npz --ckpts <dir> --gens nano_12M_cos/ckpt_002000k \
         --out <dir> [--device cuda] [--dtype bf16]
-    python -I roadmap/vocab/probe.py --mode invert ... [--restarts 2 --iters 60 --budgets 0.5,1,inf --batch 512]
+    python -I roadmap/vocab/probe.py --mode invert ... [--iters 30 --budgets 0.5,inf --batch 256 --frames ...]
     python -I roadmap/vocab/probe.py --mode bench ...           # throughput and memory, writes bench.json
 
 The generator. The nano VLA's action expert maps a starting noise z (a 30 x 14 Gaussian, 420 numbers) to an action
@@ -18,15 +18,17 @@ whose noise has RMS <= 0.5). Saves the raw first action (14 dims) and both arms'
 binning into the reference grid (grid.py) happens in the analysis. The same noises (seed 0) for every generator.
 
 --mode invert (E1.2, optimized action coverage). Per frame, arm and reference target (grid.targets(): 26 directions x 2
-speeds + hold, and 6 negative controls beyond the demo range), search the noise so the generator's first move of that
-arm lands on the target: z* = argmin_z |G(s, z)_1,arm - a*|^2 / max(|a*|, 1 mm)^2, by Adam (lr 0.05) through the
-differentiable sampler, for --iters steps from --restarts random starts, at three noise budgets: RMS(z) <= 0.5 (what
-DSRL can use; projected after every step; starts on that sphere), <= 1 (the size of a random draw) and unconstrained
-(starts at a random draw). The other arm, the rotations and the grippers are free. A problem stops when its move lands
-in the target's bin. Hits are found with the --dtype forward and re-checked in fp32 at the end; only fp32-confirmed
-hits count. Saved per (frame, budget, arm, target, restart): confirmed hit, step of the first hit, RMS(z) at the hit,
-best loss, the move reached (mm) and the starting move.
-Same starts (seed 1) for every generator, so generators are compared on common random numbers.
+speeds + hold, and 6 negative controls beyond the demo range), at two noise budgets: RMS(z) <= 0.5 (what DSRL's actor
+can use) and unconstrained ("is the action absent, or only improbable?"). First the frame's own E1.1 noises are
+decoded (the same seed-0 draws: sigma 1 for the unconstrained budget, 0.5 x the sigma-0.5 draws, kept inside the
+ball, for RMS 0.5): a target one of them already lands on is reached with no search. For every other target, search
+z* = argmin_z |G(s, z)_1,arm - a*|^2 / max(|a*|, 1 mm)^2 by Adam (lr 0.05, --iters steps) through the differentiable
+sampler, starting from the candidate noise whose move is nearest the target and projecting z back inside the budget
+after every step. The other arm, the rotations and the grippers are free. A search stops when its move lands in the
+target's bin. Every kept noise is re-checked in plain fp32; only confirmed landings count. Saved per (frame, budget,
+arm, target): confirmed hit, step of the hit (0 = found by sampling), RMS(z) at the hit, how many of the candidate
+noises already landed there (sampled), best loss, the move reached (mm) and the warm start's move.
+Attention runs through PyTorch's fused kernel (checked against e1lib's explicit softmax to ~1e-6).
 """
 from __future__ import annotations
 
@@ -90,15 +92,57 @@ def _layer(L, x, cond, rope, kp, vp, pre_bias, Bf, n):
     return x + L.down(F.gelu(L.gate(h), approximate="tanh") * L.up(h)) * g
 
 
+def _layer_sdpa(L, x, cond, rope, kp, vp, mask, Bf, n):
+    """The same layer with PyTorch's fused attention (scaled_dot_product_attention, grouped-query): the frame's prefix
+    K/V are concatenated in front of each row's own keys, padded prefix tokens masked out. Far less memory than the
+    explicit softmax above (no [rows x queries x prefix] score tensors kept for the backward pass)."""
+    c = L.c
+    N, T, _ = x.shape
+    kv, hd = c.kv, c.hd
+    h, g = L.n1(x, cond)
+    q = rope(L.q(h).view(N, T, c.heads, hd).transpose(1, 2))
+    k = rope(L.k(h).view(N, T, kv, hd).transpose(1, 2))
+    v = L.v(h).view(N, T, kv, hd).transpose(1, 2)
+    if mask is None:  # one frame per call (Bf = 1) and its prefix already cut to the valid tokens: no mask needed
+        Lp = kp.shape[2]
+        K = torch.cat([kp.expand(N, kv, Lp, hd).to(k.dtype), k], 2)
+        V = torch.cat([vp.expand(N, kv, Lp, hd).to(v.dtype), v], 2)
+    else:
+        Lp = kp.shape[2]
+        K = torch.cat([kp[:, None].expand(Bf, n, kv, Lp, hd).reshape(N, kv, Lp, hd).to(k.dtype), k], 2)
+        V = torch.cat([vp[:, None].expand(Bf, n, kv, Lp, hd).reshape(N, kv, Lp, hd).to(v.dtype), v], 2)
+    rep = c.heads // kv  # grouped-query attention: query head j uses kv head j // rep (explicit, so the fused
+    K, V = K.repeat_interleave(rep, 1), V.repeat_interleave(rep, 1)  # kernels, not the math fallback, are used)
+    o = F.scaled_dot_product_attention(q, K, V, attn_mask=mask)  # [N, heads, T, hd]
+    x = x + L.o(o.transpose(1, 2).flatten(2)) * g
+    h, g = L.n2(x, cond)
+    return x + L.down(F.gelu(L.gate(h), approximate="tanh") * L.up(h)) * g
+
+
+ATTN = "sdpa"  # "manual" = e1lib's explicit softmax (the reference the sdpa path is checked against)
+
+
 def velocity(e, x_t, t, s, kvs, pmask, lengths):
     Bf, n, H, A = x_t.shape
     N, T = Bf * n, 1 + H
     x = torch.cat([e.state_in(s).repeat_interleave(n, 0)[:, None], e.act_in(x_t.reshape(N, H, A))], 1)
     cond = e.time_embedding(t.reshape(N)).to(x.dtype)
     rope = rope_fn(lengths.repeat_interleave(n, 0)[:, None] + torch.arange(T, device=x.device), e.c.hd, e.c.rope_theta)
-    pre_bias = torch.zeros(Bf, 1, 1, pmask.shape[1], device=x.device).masked_fill(~pmask[:, None, None], float("-inf"))
-    for layer, (kp, vp) in zip(e.layers, kvs):
-        x = _layer(layer, x, cond, rope, kp, vp, pre_bias, Bf, n)
+    if ATTN == "sdpa":
+        if Bf == 1:  # right-padded prefix (lengths = valid tokens): cut the padding instead of masking it
+            Lv = int(lengths[0])
+            kvs = [(kp[:, :, :Lv], vp[:, :, :Lv]) for kp, vp in kvs]
+            mask = None
+        else:
+            mask = torch.cat([pmask.repeat_interleave(n, 0), torch.ones(N, T, dtype=torch.bool, device=x.device)], 1)
+            mask = mask[:, None, None, :]  # [N, 1, 1, Lp + T]: True = attend
+        for layer, (kp, vp) in zip(e.layers, kvs):
+            x = _layer_sdpa(layer, x, cond, rope, kp, vp, mask, Bf, n)
+    else:
+        pre_bias = torch.zeros(Bf, 1, 1, pmask.shape[1], device=x.device).masked_fill(~pmask[:, None, None],
+                                                                                      float("-inf"))
+        for layer, (kp, vp) in zip(e.layers, kvs):
+            x = _layer(layer, x, cond, rope, kp, vp, pre_bias, Bf, n)
     return e.act_out(e.norm(x, cond)[0])[:, 1:].reshape(Bf, n, H, A)
 
 
@@ -168,13 +212,12 @@ def run_sample(e, Fr, frames, n, dtype, batch, log):
 
 
 # ---------------------------------------------------------------- E1.2
-def problems(budgets, restarts, stride=1):
-    """Flattened problem list: (budget index, arm, target index, restart) and the target points/bins (mm). stride > 1
-    keeps every stride-th problem (local smoke tests only)."""
+def problems(budgets, restarts):
+    """Flattened problem list: (budget index, arm, target index, restart) and the target points/bins (mm)."""
     pts, bins = grid.targets("0.05s")
     P = [(bi, arm, ti, r) for bi in range(len(budgets)) for arm in range(2) for ti in range(len(pts))
          for r in range(restarts)]
-    return np.array(P)[::stride], pts, bins
+    return np.array(P), pts, bins
 
 
 def bin_torch(d_mm, h=grid.HORIZONS["0.05s"]):
@@ -186,56 +229,98 @@ def bin_torch(d_mm, h=grid.HORIZONS["0.05s"]):
     return torch.where(n >= h["max"], torch.full_like(b, grid.OVER_BIN), b)
 
 
-def run_invert(e, Fr, frames, budgets, restarts, iters, dtype, batch, log, prev=None, stride=1):
+def candidates(e, Fr, i, n, dtype, batch, budgets):
+    """The E1.1 noises of frame i (seed 0, the same as --mode sample) as warm starts, per budget: sigma 1 draws for an
+    unconstrained budget, 0.5 x the sigma-0.5 draws (scaled back onto the ball if their RMS exceeds it) otherwise.
+    Returns per budget (z [n, 30, 14] cpu, both arms' first moves [n, 2, 3] mm)."""
     dev = next(e.parameters()).device
-    P, pts, bins = problems(budgets, restarts, stride)
+    z0 = torch.randn(len(SIGMAS), n, 30, 14, generator=torch.Generator().manual_seed(0))
+    s, kvs, pm, ln = Fr.inputs(e, i)
+    out = []
+    for b in budgets:
+        z = z0[0].clone() if not math.isfinite(b) else SIGMAS[1] * z0[1]
+        if math.isfinite(b):
+            r = z.pow(2).mean((1, 2), keepdim=True).sqrt()
+            z = z * torch.clamp(b / r, max=1.0)
+        moves = []
+        for a in range(0, n, batch):
+            with torch.no_grad(), autocast(dev, dtype):
+                x = sample(e, z[a:a + batch].to(dev)[None], s, kvs, pm, ln)[0].float()
+            raw = raw_first(e, x)
+            moves.append(1000 * torch.stack([raw[:, 0:3], raw[:, 6:9]], 1).cpu())
+        out.append((z, torch.cat(moves)))
+    return out
+
+
+def run_invert(e, Fr, frames, budgets, iters, dtype, batch, log, prev=None, n_cand=1024):
+    """E1.2 for the given frames. Problems: (budget, arm, target) for the 53 reference targets + 6 negative controls.
+    A target counts as reached if one of the frame's own n_cand noises within the budget already lands in its bin
+    (it_hit = 0, no search); otherwise Adam (lr 0.05, `iters` steps) starts from the candidate noise whose move is
+    nearest the target (warm start) and keeps z inside the budget. All kept noises are re-checked in fp32."""
+    dev = next(e.parameters()).device
+    P, pts, bins = problems(budgets, 1)
     nP = len(P)
     shape = (Fr.n, nP)
     out = prev or dict(hit=np.zeros(shape, bool), it_hit=np.full(shape, -1, np.int16),
                        rms_hit=np.full(shape, np.nan, np.float32), best_loss=np.full(shape, np.nan, np.float32),
                        d_end=np.full(shape + (3,), np.nan, np.float32), d_start=np.full(shape + (3,), np.nan, np.float32),
-                       rms_end=np.full(shape, np.nan, np.float32), done=np.zeros(Fr.n, bool))
-    g = torch.Generator().manual_seed(1)
-    eps = torch.randn(nP, 30, 14, generator=g)  # one start per problem, shared by all frames and generators
-    bud = torch.tensor([budgets[b] for b in P[:, 0]], dtype=torch.float32)
-    rms0 = eps.pow(2).mean((1, 2)).sqrt()
-    fin = torch.isfinite(bud)
-    z_init = torch.where(fin[:, None, None], eps * (bud.clamp(max=1e9) / rms0)[:, None, None], eps)
-    tgt = torch.from_numpy(pts[P[:, 2]]).float()
-    tbin = torch.from_numpy(bins[P[:, 2]])
-    arm = torch.from_numpy(P[:, 1])
-    scale = tgt.norm(dim=-1).clamp(min=1.0)
+                       rms_end=np.full(shape, np.nan, np.float32), sampled=np.zeros(shape, np.int16),
+                       done=np.zeros(Fr.n, bool))
+    tgt_all = torch.from_numpy(pts[P[:, 2]]).float()
+    tbin_all = torch.from_numpy(bins[P[:, 2]])
+    scale_all = tgt_all.norm(dim=-1).clamp(min=1.0)
     b1, b2, ae = 0.9, 0.999, 1e-8
     for i in frames:
         if out["done"][i]:
             continue
-        s, kvs, pm, ln = Fr.inputs(e, i)
         t0 = time.time()
-        for a in range(0, nP, batch):
-            sl = slice(a, min(a + batch, nP))
-            z = z_init[sl].clone().to(dev)
-            T, TB, AR, SC = tgt[sl].to(dev), tbin[sl].to(dev), arm[sl].to(dev), scale[sl].to(dev)
-            BU = bud[sl].to(dev)
+        cands = candidates(e, Fr, i, n_cand, dtype, batch, budgets)
+        z_init = torch.zeros(nP, 30, 14)
+        seen = np.zeros(nP, bool)
+        for j, (bi, arm, ti, _) in enumerate(P):
+            zc, mv = cands[bi]
+            d = mv[:, arm]  # [n, 3]
+            inb = torch.from_numpy(grid.assign(d.numpy()) == bins[ti])
+            out["sampled"][i, j] = int(inb.sum())
+            if inb.any():
+                seen[j] = True
+                z_init[j] = zc[int(torch.nonzero(inb)[0])]
+            else:
+                loss = (d - tgt_all[j]).pow(2).sum(-1) / scale_all[j] ** 2
+                z_init[j] = zc[int(loss.argmin())]
+        s, kvs, pm, ln = Fr.inputs(e, i)
+        z_keep_all = z_init.clone()
+        it_all = torch.where(torch.from_numpy(seen), 0, -1)
+        best_all = torch.full((nP,), float("inf"))
+        dstart_all = torch.full((nP, 3), float("nan"))
+        todo = np.flatnonzero(~seen)
+        for a in range(0, len(todo), batch):
+            idx = torch.from_numpy(todo[a:a + batch])
+            z = z_init[idx].clone().to(dev)
+            T, TB, SC = tgt_all[idx].to(dev), tbin_all[idx].to(dev), scale_all[idx].to(dev)
+            AR = torch.from_numpy(P[idx.numpy(), 1]).to(dev)
+            BU = torch.tensor([budgets[b] for b in P[idx.numpy(), 0]], device=dev)
+            lim = torch.where(torch.isfinite(BU), BU, torch.full_like(BU, 1e9))[:, None, None]
             m1, m2 = torch.zeros_like(z), torch.zeros_like(z)
-            nb = z.shape[0]
+            nb = len(idx)
             hit_it = torch.full((nb,), -1, dtype=torch.long, device=dev)
-            z_keep = z.clone()  # z at the first hit, else z with the lowest loss
+            z_keep = z.clone()
             best = torch.full((nb,), float("inf"), device=dev)
+            d_start = torch.full((nb, 3), float("nan"), device=dev)
             active = torch.arange(nb, device=dev)
-            d_start = None
             for it in range(iters + 1):
                 if not len(active):
                     break
                 zz = z[active].clone().requires_grad_(it < iters)
                 with autocast(dev, dtype), torch.set_grad_enabled(it < iters):
                     x = sample(e, zz[None], s, kvs, pm, ln, ckpt=True)[0]
-                    raw = raw_first(e, x.float())  # [na, 14]
-                    pos = torch.stack([raw[:, 0:3], raw[:, 6:9]], 1)  # [na, 2, 3] m
-                    d = 1000 * pos[torch.arange(len(active), device=dev), AR[active]]  # targeted arm, mm
-                    loss = ((d - T[active]).pow(2).sum(-1) / SC[active].pow(2))
+                    raw = raw_first(e, x.float())
+                    pos = torch.stack([raw[:, 0:3], raw[:, 6:9]], 1)
+                    d = 1000 * pos[torch.arange(len(active), device=dev), AR[active]]
+                    loss = (d - T[active]).pow(2).sum(-1) / SC[active].pow(2)
                 with torch.no_grad():
                     if it == 0:
-                        d_start = d.detach().clone()
+                        d_start[active] = d.detach()
                     lb = loss.detach()
                     better = lb < best[active]
                     best[active[better]] = lb[better]
@@ -254,29 +339,40 @@ def run_invert(e, Fr, frames, budgets, restarts, iters, dtype, batch, log, prev=
                     mh, vh = m1[ak] / (1 - b1 ** (it + 1)), m2[ak] / (1 - b2 ** (it + 1))
                     z[ak] -= LR * mh / (vh.sqrt() + ae)
                     r = z[ak].pow(2).mean((1, 2), keepdim=True).sqrt()
-                    lim = torch.where(torch.isfinite(BU[ak]), BU[ak], torch.full_like(BU[ak], 1e9))[:, None, None]
-                    z[ak] *= torch.clamp(lim / (r + 1e-12), max=1.0)
+                    z[ak] *= torch.clamp(lim[ak] / (r + 1e-12), max=1.0)
                     active = ak
-            with torch.no_grad():  # fp32 re-check of the kept noise
-                xr = sample(e, z_keep[None], s, kvs, pm, ln)[0]
-                rr = raw_first(e, xr)
-                pos = torch.stack([rr[:, 0:3], rr[:, 6:9]], 1)
-                dk = 1000 * pos[torch.arange(nb, device=dev), AR]
-                ok = (bin_torch(dk) == TB) & (hit_it >= 0)
-                rk = z_keep.pow(2).mean((1, 2)).sqrt()
-            out["hit"][i, sl] = ok.cpu().numpy()
-            out["it_hit"][i, sl] = torch.where(ok, hit_it, torch.full_like(hit_it, -1)).cpu().numpy()
-            out["rms_hit"][i, sl] = torch.where(ok, rk, torch.full_like(rk, float("nan"))).cpu().numpy()
-            out["best_loss"][i, sl] = best.cpu().numpy()
-            out["d_end"][i, sl] = dk.cpu().numpy()
-            out["d_start"][i, sl] = d_start.cpu().numpy() if d_start is not None else np.nan
-            out["rms_end"][i, sl] = rk.cpu().numpy()
+            z_keep_all[idx] = z_keep.cpu()
+            it_all[idx] = hit_it.cpu()
+            best_all[idx] = best.cpu()
+            dstart_all[idx] = d_start.cpu()
+        # fp32 re-check (no TF32) of every kept noise, sampled or searched
+        tf = torch.backends.cuda.matmul.allow_tf32
+        torch.backends.cuda.matmul.allow_tf32 = False
+        dk = torch.zeros(nP, 3)
+        for a in range(0, nP, batch):
+            with torch.no_grad():
+                xr = sample(e, z_keep_all[a:a + batch].to(dev)[None], s, kvs, pm, ln)[0]
+            rr = raw_first(e, xr)
+            pos = 1000 * torch.stack([rr[:, 0:3], rr[:, 6:9]], 1).cpu()
+            dk[a:a + batch] = pos[torch.arange(pos.shape[0]), torch.from_numpy(P[a:a + batch, 1])]
+        torch.backends.cuda.matmul.allow_tf32 = tf
+        ok = (torch.from_numpy(grid.assign(dk.numpy())) == tbin_all) & (it_all >= 0)
+        rk = z_keep_all.pow(2).mean((1, 2)).sqrt()
+        out["hit"][i] = ok.numpy()
+        out["it_hit"][i] = torch.where(ok, it_all, -1).numpy()
+        out["rms_hit"][i] = torch.where(ok, rk, float("nan")).numpy()
+        out["best_loss"][i] = torch.where(torch.from_numpy(seen), 0.0, best_all).numpy()
+        out["d_end"][i] = dk.numpy()
+        out["d_start"][i] = dstart_all.numpy()
+        out["rms_end"][i] = rk.numpy()
         out["done"][i] = True
         h = out["hit"][i]
-        log(f"invert frame {i}: {time.time() - t0:.0f}s, hits " + ", ".join(
-            f"budget {budgets[b]}: {h[P[:, 0] == b].mean():.2f}" for b in range(len(budgets))))
+        log(f"invert frame {i}: {time.time() - t0:.0f}s, searched {len(todo)} of {nP}; reached " + ", ".join(
+            f"budget {budgets[b]}: sampled {seen[(P[:, 0] == b) & (P[:, 2] < 53)].mean():.2f} -> "
+            f"{h[(P[:, 0] == b) & (P[:, 2] < 53)].mean():.2f} (negatives {h[(P[:, 0] == b) & (P[:, 2] >= 53)].mean():.2f})"
+            for b in range(len(budgets))))
     out.update(problems=P, target_pts=pts, target_bins=bins, budgets=np.array(budgets, dtype=np.float64),
-               restarts=restarts, iters=iters, lr=LR)
+               restarts=1, iters=iters, lr=LR, n_cand=n_cand)
     return out
 
 
@@ -286,7 +382,8 @@ def run_bench(e, Fr, dtype_list, log):
     s, kvs, pm, ln = Fr.inputs(e, 0)
     res = []
     for dtype in dtype_list:
-        for n in (256, 1024):
+        for n in (256, 512):
+            torch.cuda.empty_cache() if dev.type == "cuda" else None
             z = torch.randn(1, n, 30, 14, device=dev)
             with torch.no_grad(), autocast(dev, dtype):
                 sample(e, z, s, kvs, pm, ln)
@@ -299,7 +396,8 @@ def run_bench(e, Fr, dtype_list, log):
             r = dict(kind="sample", dtype=dtype, n=n, chunks_per_s=3 * n / (time.time() - t0))
             res.append(r)
             log(json.dumps(r))
-        for n in (128, 256, 512, 1024):
+        for n in (64, 128, 256):
+            torch.cuda.empty_cache() if dev.type == "cuda" else None
             try:
                 if dev.type == "cuda":
                     torch.cuda.reset_peak_memory_stats()
@@ -332,17 +430,24 @@ def bench_agreement(e, Fr, log, frames=8, n=1024):
     agree1, agree8 = [], []
     for i in range(min(frames, Fr.n)):
         s, kvs, pm, ln = Fr.inputs(e, i)
-        outs = []
-        for dtype in ("fp32", "bf16"):
-            with torch.no_grad(), autocast(dev, dtype):
-                x = sample(e, z0, s, kvs, pm, ln)[0].float()
-            raw = (x * e.act_std + e.act_mean).cpu().numpy() * 1000
-            outs.append(raw)
+        outs = {}
+        tf = torch.backends.cuda.matmul.allow_tf32
+        for name, dtype, tf32 in (("fp32", "fp32", False), ("tf32", "fp32", True), ("bf16", "bf16", tf)):
+            torch.backends.cuda.matmul.allow_tf32 = tf32
+            for a in range(0, n, 256):
+                with torch.no_grad(), autocast(dev, dtype):
+                    x = sample(e, z0[:, a:a + 256], s, kvs, pm, ln)[0].float()
+                outs.setdefault(name, []).append((x * e.act_std + e.act_mean).cpu().numpy() * 1000)
+        torch.backends.cuda.matmul.allow_tf32 = tf
+        outs = {k: np.concatenate(v) for k, v in outs.items()}
         for (lo, hi) in grid.ARMS_POS:
-            agree1.append((grid.assign(outs[0][:, 0, lo:hi]) == grid.assign(outs[1][:, 0, lo:hi])).mean())
-            agree8.append((grid.assign(outs[0][:, 7, lo:hi], "0.4s") == grid.assign(outs[1][:, 7, lo:hi], "0.4s")).mean())
-    r = dict(kind="bf16_vs_fp32_bins", frames=min(frames, Fr.n), n=n, agree_0p05s=float(np.mean(agree1)),
-             agree_0p4s=float(np.mean(agree8)), worst_0p05s=float(np.min(agree1)))
+            ref1, ref8 = grid.assign(outs["fp32"][:, 0, lo:hi]), grid.assign(outs["fp32"][:, 7, lo:hi], "0.4s")
+            agree1.append([(grid.assign(outs[k][:, 0, lo:hi]) == ref1).mean() for k in ("tf32", "bf16")])
+            agree8.append([(grid.assign(outs[k][:, 7, lo:hi], "0.4s") == ref8).mean() for k in ("tf32", "bf16")])
+    a1, a8 = np.array(agree1), np.array(agree8)
+    r = dict(kind="bins_vs_pure_fp32", frames=min(frames, Fr.n), n=n, tf32_0p05s=float(a1[:, 0].mean()),
+             bf16_0p05s=float(a1[:, 1].mean()), tf32_0p4s=float(a8[:, 0].mean()), bf16_0p4s=float(a8[:, 1].mean()),
+             worst_tf32_0p05s=float(a1[:, 0].min()))
     log(json.dumps(r))
     return r
 
@@ -361,21 +466,19 @@ def main():
     p.add_argument("--gens", required=True, help="comma-separated run/ckpt names")
     p.add_argument("--out", required=True)
     p.add_argument("--device", default="cuda")
-    p.add_argument("--dtype", default="bf16", choices=("bf16", "fp32"))
+    p.add_argument("--dtype", default="fp32", choices=("bf16", "fp32"), help="fp32 runs with TF32 matmuls")
     p.add_argument("--frames", default="", help="comma-separated frame indices into the bundle (default: all)")
     p.add_argument("--n", type=int, default=1024)
-    p.add_argument("--restarts", type=int, default=2)
-    p.add_argument("--iters", type=int, default=60)
-    p.add_argument("--budgets", default="0.5,1,inf")
+    p.add_argument("--iters", type=int, default=30)
+    p.add_argument("--budgets", default="0.5,inf")
     p.add_argument("--batch", type=int, default=512)
     p.add_argument("--threads", type=int, default=0)
-    p.add_argument("--stride", type=int, default=1, help="local smoke tests: keep every k-th inversion problem")
     p.add_argument("--max-min", type=float, default=0, help="stop starting new frames after this many minutes")
     a = p.parse_args()
     if a.threads:
         torch.set_num_threads(a.threads)
     dev = torch.device(a.device)
-    torch.backends.cuda.matmul.allow_tf32 = False  # fp32 re-checks stay fp32
+    torch.backends.cuda.matmul.allow_tf32 = True  # bulk work; the E1.2 hit re-check turns it off
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     Fr = Frames(Path(a.bundle), dev)
@@ -390,7 +493,7 @@ def main():
         e = load_expert(Path(a.ckpts) / name, dev)
         tagn = name.replace("/", "__")
         if a.mode == "bench":
-            res = run_bench(e, Fr, ["fp32", "bf16"], log) + [bench_agreement(e, Fr, log)]
+            res = [bench_agreement(e, Fr, log)] + run_bench(e, Fr, ["fp32", "bf16"], log)
             (out / "bench.json").write_text(json.dumps(dict(generator=name, device=str(dev), results=res), indent=1))
             return
         dst = out / f"e1{'1' if a.mode == 'sample' else '2'}_{tagn}.npz"
@@ -398,8 +501,8 @@ def main():
         prev = None
         if dst.exists():
             old = dict(np.load(dst))
-            prev = {k: old[k] for k in ("hit", "it_hit", "rms_hit", "best_loss", "d_end", "d_start", "rms_end", "done")
-                    if k in old} if a.mode == "invert" else None
+            prev = {k: old[k] for k in ("hit", "it_hit", "rms_hit", "best_loss", "d_end", "d_start", "rms_end", "sampled",
+                                        "done") if k in old} if a.mode == "invert" else None
             todo = [i for i in frames if not old["done"][i]]
             if not todo:
                 log(f"{name}: already done")
@@ -418,9 +521,9 @@ def main():
                     r["done"] |= prev["done"]
                 prev = r
             else:
-                r = run_invert(e, Fr, [i], budgets, a.restarts, a.iters, a.dtype, a.batch, log, prev, a.stride)
+                r = run_invert(e, Fr, [i], budgets, a.iters, a.dtype, a.batch, log, prev, a.n)
                 prev = {k: r[k] for k in ("hit", "it_hit", "rms_hit", "best_loss", "d_end", "d_start", "rms_end",
-                                          "done")}
+                                          "sampled", "done")}
             np.savez(dst.with_suffix(".part.npz"), generator=name, dtype=a.dtype, **r)
             dst.with_suffix(".part.npz").replace(dst)
         log(f"{name}: wrote {dst.name}")
