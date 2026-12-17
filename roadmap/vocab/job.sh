@@ -11,7 +11,7 @@
 # Arguments: <modes>     comma list of probe modes run in order: bench, sample (E1.1), invert (E1.2)
 #            <run name>  [A-Za-z0-9._-]+
 #            <gens>      comma list of run/ckpt names under $ROBORL_S3/vla/runs/
-#            [probe args...] passed to every probe call (e.g. --restarts 2 --iters 60 --batch 512)
+#            [probe args...] passed to every probe call (e.g. --frames 0,3,6 --iters 40 --batch 256)
 # Inputs: $ROBORL_S3/vla/roadmap/vocab/frames48.npz (roadmap/vocab/bundle.py --upload) and the checkpoints.
 # Resume: outputs already under the destination are downloaded first; finished frames are skipped.
 # Local glue test: ROBORL_S3=file:///abs/dir DEVICE=cpu ROBORL_WORK=<dir> with tiny probe args.
