@@ -13,7 +13,8 @@
 #            <gens>      comma list of run/ckpt names under $ROBORL_S3/vla/runs/
 #            [probe args...] passed to every probe call (e.g. --frames 0,3,6 --iters 40 --batch 256)
 # Inputs: $ROBORL_S3/vla/roadmap/vocab/frames48.npz (roadmap/vocab/bundle.py --upload) and the checkpoints.
-# Resume: outputs already under the destination are downloaded first; finished frames are skipped.
+# Resume: this job's own outputs already under the destination are downloaded first; finished frames are skipped.
+# Other jobs' files in the same run folder are never kept or re-uploaded.
 # Local glue test: ROBORL_S3=file:///abs/dir DEVICE=cpu ROBORL_WORK=<dir> with tiny probe args.
 set -Eeuo pipefail
 export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
@@ -45,8 +46,10 @@ TAG=$(echo "${MODES}_${GENS%%,*}" | tr '/,' '__')  # per-job log names, so paral
 upload_all() { "${S3U[@]}" upload "$OUT" "$DEST" --exclude '*.part.npz' > /dev/null || log "WARNING: upload failed"; }
 on_exit() {
   local rc=$?
-  pkill -P "${UPL_PID:-0}" 2> /dev/null || true  # the uploader's sleep, so no orphan holds the job's output open
-  kill "${UPL_PID:-0}" 2> /dev/null || true
+  if [[ -n ${UPL_PID:-} ]]; then  # never "kill 0": that signals the whole process group, this handler included
+    pkill -P "$UPL_PID" 2> /dev/null || true  # the uploader's sleep, so no orphan holds the job's output open
+    kill "$UPL_PID" 2> /dev/null || true
+  fi
   echo "{\"exit\": $rc, \"wall_s\": $(( $(date +%s) - T_START )), \"utc\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" \
     > "$OUT/job_status_$TAG.json"
   upload_all
@@ -55,11 +58,22 @@ on_exit() {
 trap on_exit EXIT
 
 log "node: $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2> /dev/null || echo 'no GPU')"
+IFS=, read -ra G <<< "$GENS"
+OWN=("probe_$TAG.log" "job_status_$TAG.json")  # this job's files; [[ $MODES == *bench* ]] adds bench.json
+for g in "${G[@]}"; do OWN+=("e11_${g/\//__}.npz" "e12_${g/\//__}.npz"); done
+[[ $MODES == *bench* ]] && OWN+=(bench.json)
 if "${S3U[@]}" exists "$DEST"; then
-  "${S3U[@]}" download "$DEST" "$OUT" > /dev/null && log "resume: $(ls "$OUT" | tr '\n' ' ')"
+  # Resume from this job's own files only. Jobs share a run folder, and the uploader sends everything in $OUT: a copy
+  # of another job's unfinished file kept here would overwrite that job's newer upload (lost two E1.2 runs, 12-17).
+  "${S3U[@]}" download "$DEST" "$OUT" > /dev/null
+  for f in "$OUT"/*; do
+    [[ -e $f ]] || continue
+    keep=0; for o in "${OWN[@]}"; do [[ $(basename "$f") == "$o" ]] && keep=1; done
+    (( keep )) || rm -f -- "$f"
+  done
+  log "resume: $(ls "$OUT" | tr '\n' ' ')"
 fi
 "${S3U[@]}" download "$S3/vla/roadmap/vocab/frames48.npz" "$WORK" > /dev/null
-IFS=, read -ra G <<< "$GENS"
 for g in "${G[@]}"; do
   [[ $g =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || die "bad generator name '$g'"
   "${S3U[@]}" download "$S3/vla/runs/$g" "$WORK/ckpts/$g" > /dev/null
