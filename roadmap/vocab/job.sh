@@ -40,6 +40,7 @@ DEST=$S3/vla/roadmap/vocab/$RUN
 WORK=${ROBORL_WORK:-/tmp/vocab}
 OUT=$WORK/out
 mkdir -p "$WORK/ckpts" "$OUT"
+TAG=$(echo "${MODES}_${GENS%%,*}" | tr '/,' '__')  # per-job log names, so parallel jobs sharing a run don't collide
 
 upload_all() { "${S3U[@]}" upload "$OUT" "$DEST" --exclude '*.part.npz' > /dev/null || log "WARNING: upload failed"; }
 on_exit() {
@@ -47,7 +48,7 @@ on_exit() {
   pkill -P "${UPL_PID:-0}" 2> /dev/null || true  # the uploader's sleep, so no orphan holds the job's output open
   kill "${UPL_PID:-0}" 2> /dev/null || true
   echo "{\"exit\": $rc, \"wall_s\": $(( $(date +%s) - T_START )), \"utc\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" \
-    > "$OUT/job_status.json"
+    > "$OUT/job_status_$TAG.json"
   upload_all
   log "exit $rc; results: $DEST/"
 }
@@ -74,5 +75,5 @@ for mode in "${M[@]}"; do
   (( LEFT > 0 )) || { log "no time left for $mode"; break; }
   log "==== $mode ($LEFT min left before the reserve)"
   python -I "$ROOT/roadmap/vocab/probe.py" --mode "$mode" --bundle "$WORK/frames48.npz" --ckpts "$WORK/ckpts" \
-    --gens "$GENS" --out "$OUT" --device "${DEVICE:-cuda}" --max-min "$LEFT" "$@" 2>&1 | tee -a "$OUT/probe.log"
+    --gens "$GENS" --out "$OUT" --device "${DEVICE:-cuda}" --max-min "$LEFT" "$@" 2>&1 | tee -a "$OUT/probe_$TAG.log"
 done
