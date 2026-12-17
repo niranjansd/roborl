@@ -3,7 +3,7 @@
 (E1.2, noise inversion). Roadmap brainstorm 2026-12-12, Phase 1. System python (numpy, scipy, pandas, matplotlib),
 CPU, under a minute:
 
-    python3 -I roadmap/vocab/analyze.py --runs <dir>[,<dir>...] --out <dir> [--example FRAME,ARM]
+    python3 -I roadmap/vocab/analyze.py --runs <dir>[,<dir>...] --out <dir> [--example FRAME,ARM] [--conv <dir>]
 
 Inputs
   --runs     folders holding probe.py's outputs (its docstring defines them): e11_<run>__<ckpt>.npz (sampling) and/or
@@ -139,6 +139,7 @@ VERDICT = {("up", "up"): "expanding action capability", ("down", "flat"): "proba
            ("down", "down"): "possible practical capability collapse",
            ("up", "flat"): "more equitable access to existing actions"}
 PICKS = (2_000_000, 6_000_000, 12_000_000)  # the 12M run's models quoted in titles (the three RL was tested on)
+PICKS_GEN = ("nano_12M_cos/ckpt_002000k", "nano_12M_cos/ckpt_006000k", "nano_12M_cos/ckpt_012000k")
 
 # ---------------------------------------------------------------- style (as roadmap/i1/analyze.py and e2/plots_e2.py)
 INK, INK2, GREY = "#191919", "#666666", "#9c9c9c"
@@ -507,6 +508,8 @@ def e12_table(E12: dict, cells: dict, B: dict, meta: pd.DataFrame) -> pd.DataFra
                 **{f"coverage_it{int(100 * f)}": (hit & (sel("it") <= f * iters)).sum() / max(1, np.isfinite(Rr).sum())
                    for f in (0.25, 0.5)},
                 neg_reach=mean(sel("reached", neg)), neg_reach_dir=mean(sel("reached_dir", neg)),
+                neg_typical_dir=mean(np.where(np.isfinite(sel("reached_dir", neg)),
+                                              (sel("reached_dir", neg) == 1) & (sel("rms", neg) <= RMS_RANDOM_MAX), np.nan)),
                 neg_sampled=mean(np.where(np.isfinite(sel("sampled", neg)), sel("sampled", neg) > 0, np.nan)),
                 neg_max_mm=np.nanmedian(sel("max_mm", neg)) if np.isfinite(sel("max_mm", neg)).any() else np.nan,
                 it_median=np.median(it) if len(it) else np.nan, it_q90=q(it, 0.9),
@@ -519,6 +522,30 @@ def e12_table(E12: dict, cells: dict, B: dict, meta: pd.DataFrame) -> pd.DataFra
                 n_hits=int(hit.sum()), n_search_hits=int(sh.sum()), n_cells=int(np.isfinite(Rr).sum())))
     info = meta[["generator", "label", "group", "family", "samples"]]
     return info.merge(pd.DataFrame(rows), on="generator") if rows else pd.DataFrame()
+
+
+def conv_table(conv_dir: Path, meta: pd.DataFrame) -> pd.DataFrame:
+    """The longer-search check (probe --iters 150 on a few frames): per generator x frame x budget, the share of the
+    53 reference targets reached by step k (from it_hit), and reached with noise of ordinary size (draw or RMS <= 1.1)."""
+    rows = []
+    labels = dict(zip(meta.generator, meta.label))
+    for f in sorted(Path(conv_dir).glob("e12_*.npz")):
+        if f.name.endswith(".part.npz"):
+            continue
+        z = np.load(f)
+        g = f.stem[4:].replace("__", "/")
+        P = z["problems"]
+        ref = P[:, 2] < K
+        for i in np.flatnonzero(z["done"]):
+            for b, bud in enumerate(z["budgets"]):
+                s = (P[:, 0] == b) & ref
+                h, it, rms = z["hit"][i, s].astype(bool), z["it_hit"][i, s], z["rms_hit"][i, s]
+                typ = h & ((z["sampled"][i, s] > 0) | (rms <= RMS_RANDOM_MAX))
+                for k in (10, 20, 40, 80, int(z["iters"])):
+                    rows.append(dict(generator=g, label=labels.get(g, g), frame=int(i), budget=float(bud),
+                                     budget_label=budget_label(bud), steps=k, reached=float((h & (it <= k)).mean()),
+                                     reached_typical=float((typ & (it <= k)).mean())))
+    return pd.DataFrame(rows)
 
 
 def prob_class(cnt: np.ndarray) -> np.ndarray:
@@ -665,6 +692,8 @@ def generator_table(meta, e11, e12, joint) -> pd.DataFrame:
             tag = "inf" if not np.isfinite(b) else f"{b:g}"
             G[f"cov_{tag}"] = G.generator.map(d.coverage)
             G[f"neg_{tag}"] = G.generator.map(d.neg_reach)
+            if not np.isfinite(b) and "coverage_typical" in d:  # unconstrained hits at ordinary noise size
+                G["cov_typ"] = G.generator.map(d.coverage_typical)
             if len(joint):
                 j = joint[(joint.sigma == SIG_MAIN) & (joint.budget == b) & (joint.split == "all") &
                           (joint.prob_class == CLASSES[0])].set_index("generator")
@@ -672,7 +701,7 @@ def generator_table(meta, e11, e12, joint) -> pd.DataFrame:
     return G
 
 
-OUTCOME_METRICS = ("eff", "top1", "D", "eff_04s", "eff_sig05", "eff_pooled", "cov_inf", "cov_1", "cov_0.5",
+OUTCOME_METRICS = ("eff", "top1", "D", "eff_04s", "eff_sig05", "eff_pooled", "cov_inf", "cov_typ", "cov_1", "cov_0.5",
                    "cov_never_inf", "cov_never_0.5")
 OUTCOMES = ("success", "rl", "spread_e1", "success_lifttray")
 
@@ -880,25 +909,31 @@ def jget(joint: pd.DataFrame, g: str, b: float, cls: str, col: str = "reached") 
 
 
 def fig_reach(e12: pd.DataFrame, meta: pd.DataFrame, out: Path, synth: bool) -> str:
-    """Per budget: for each generator, the share of the 53 actions some random draw already shows, the share the noise
-    search adds, and the share not reached."""
-    gens = [g for g in meta.generator if g in set(e12.generator)]
+    """For each generator, the share of the 53 actions some random draw already shows, the share the noise search adds,
+    and the share not reached; three panels: within RMS 0.5 (what DSRL can use), with noise of ordinary size (the
+    unconstrained search's hits at RMS <= 1.1, plus draws) and with noise of any size."""
+    smp = dict(zip(meta.generator, meta.samples))
+    gens = sorted([g for g in meta.generator if g in set(e12.generator)], key=lambda g: smp.get(g, np.inf))  # stable
     bud = list(e12.budget.unique())
     budgets = sorted(b for b in bud if np.isfinite(b)) + [b for b in bud if not np.isfinite(b)]
+    inf = [b for b in budgets if not np.isfinite(b)]
+    panels = [(b, "all") for b in budgets if np.isfinite(b)] + ([(inf[0], "typical"), (inf[0], "all")] if inf else [])
     cols = gen_colors(gens, meta)
     labels = dict(zip(meta.generator, meta.label))
     has_s = e12.coverage_sampled.notna().any()
-    fig, axs = plt.subplots(1, len(budgets), figsize=(13, 4.6 + 0.43 * len(gens)), sharey=True, squeeze=False)
+    fig, axs = plt.subplots(1, len(panels), figsize=(4.4 * len(panels), 4.9 + 0.43 * len(gens)), sharey=True,
+                            squeeze=False)
     axs = axs[0]
     y = np.arange(len(gens))[::-1]
-    for ax, b in zip(axs, budgets):
+    for ax, (b, mode) in zip(axs, panels):
         d = e12[e12.budget == b].set_index("generator")
         for yi, g in zip(y, gens):
             if g not in d.index:
                 ax.text(1, yi, "not run", va="center", fontsize=12, color=INK2)
                 continue
             r = d.loc[g]
-            cov, sam = 100 * r.coverage, 100 * r.coverage_sampled if has_s else np.nan
+            cov = 100 * (r.coverage_typical if mode == "typical" else r.coverage)
+            sam = 100 * r.coverage_sampled if has_s else np.nan
             ax.barh(yi, 100, 0.72, color="#efefef", zorder=2)
             if np.isfinite(sam):
                 ax.barh(yi, sam, 0.72, color=cols[g], zorder=3)
@@ -906,58 +941,40 @@ def fig_reach(e12: pd.DataFrame, meta: pd.DataFrame, out: Path, synth: bool) -> 
                         edgecolor="white", lw=0)
             else:
                 ax.barh(yi, cov, 0.72, color=cols[g], zorder=3)
-            txt = f"{cov:.0f}%" + (f" (+{cov - sam:.0f})" if np.isfinite(sam) else "")
+            txt = f"{cov:.0f}%"
             inside = cov > 80
             box = dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.85)
             ax.text(cov - 1 if inside else cov + 1, yi, txt, va="center", ha="right" if inside else "left",
-                    fontsize=12.5, color="white" if inside and not np.isfinite(sam) else INK, zorder=4,
-                    bbox=box if inside and np.isfinite(sam) else None)
+                    fontsize=13, color=INK, zorder=4, bbox=box if inside else None)
         ax.set_xlim(0, 100)
         ax.set_xticks(range(0, 101, 20))
         ax.grid(axis="y", visible=False)
-        ax.set_xlabel("% of the 53 actions")
-        why = BUDGET_WHY.get(float(b), "any size")
-        neg, negd = d.neg_reach.max(), d.neg_reach_dir.max()  # "over" takes any direction: report both
-        ctl = (f"150 mm controls reached ≤ {pct(negd)}" + (f" ({pct(neg)} any way)" if neg > negd else "")
-               if np.isfinite(neg) else "")
-        ax.set_title(f"noise {budget_label(b)} ({why})\n{ctl}", fontsize=14)
-    axs[0].set_yticks(y, [labels[g] for g in gens], fontsize=13)
-    for t, g in zip(axs[0].get_yticklabels(), gens):
-        t.set_color(cols[g])
-    hand = [Patch(color=INK2, label="a random draw already lands there (no search)" if has_s else "reached")]
+        ax.set_xlabel("% of the 53 actions reached")
+        negd = (d.neg_typical_dir if mode == "typical" else d.neg_reach_dir).max()
+        ctl = f"150 mm controls reached: ≤ {pct(negd)}" if np.isfinite(negd) else ""
+        head = {"all": f"noise {budget_label(b)}" + (" (what RL can use)" if np.isfinite(b) else ""),
+                "typical": f"noise of ordinary size (RMS ≤ {RMS_RANDOM_MAX:g})"}[mode]
+        ax.set_title(f"{head}\n{ctl}", fontsize=14)
+    axs[0].set_yticks(y, [labels[g] for g in gens], fontsize=13, color=INK)  # text in ink, not the series colour
+    hand = [Patch(color=INK2, label="a random draw already lands there" if has_s else "reached")]
     if has_s:
-        hand += [Patch(facecolor=INK2, alpha=0.38, hatch="///", edgecolor="white", label="added by noise search")]
+        hand += [Patch(facecolor=INK2, alpha=0.38, hatch="///", edgecolor="white", label="found by noise search")]
     hand += [Patch(color="#efefef", label="not reached")]
     fig.legend(handles=hand, loc="lower center", ncol=3, frameon=False, fontsize=13, columnspacing=1.6)
-    pair = pick_pair(gens, meta)
-    last = budgets[-1]
-    dl = e12[e12.budget == last].set_index("generator")
-    names = " and ".join(tiny(g, meta) for g in pair)
-    if has_s and pair and all(np.isfinite(dl.loc[g].search_reach) for g in pair):
-        line1 = ("Of the actions no random draw shows, noise search reaches "
-                 + " and ".join(f"{pct(dl.loc[g].search_reach)} at {tiny(g, meta)}" for g in pair)
-                 + f" ({budget_label(last)})")
-    else:
-        line1 = ("Share of the 53 actions reached by noise search: "
-                 + ", ".join(f"{tiny(g, meta)} {pct(dl.loc[g].coverage)}" for g in pair) + f" ({budget_label(last)})")
+    pair = [g for g in PICKS_GEN if g in gens] or pick_pair(gens, meta)
+    first = e12[e12.budget == budgets[0]].set_index("generator")
+    line1 = (f"Moves still reachable within {budget_label(budgets[0])}: "
+             + " → ".join(pct(first.loc[g].coverage) for g in pair) + " ("
+             + " → ".join(tiny(g, meta) for g in pair) + ")")
     r0 = e12.iloc[0]
     st = f"{int(r0.restarts)} start" + ("s" if int(r0.restarts) != 1 else "")
-    if has_s:
-        nc = f"{int(r0.n_cand):,} " if np.isfinite(r0.n_cand) else ""
-        sub = [f"Solid: one of E1.1's {nc}random draws in the budget already lands that arm's 0.05 s move in the "
-               f"action's bin.\nHatched: added by Adam search on the noise ({int(r0.iters)} steps, {st}, from the "
-               f"nearest draw); fp32-checked. Labels: total (+ added).\n"]
-    else:  # probe files written before the `sampled` field
-        sub = [f"Reached: Adam search on the noise ({int(r0.iters)} steps, {st}) lands that arm's 0.05 s move in the "
-               f"action's bin (fp32-checked).\n"]
-    if pair and all(np.isfinite(dl.loc[g].share_rms_gt_1_1) for g in pair):
-        hs = [dl.loc[g] for g in pair]
-        both = " and ".join
-        sub.append(f"{names}, {budget_label(last)}: {both(pct(h.share_rms_gt_1_1) for h in hs)} of the search hits "
-                   f"needed noise RMS > {RMS_RANDOM_MAX:g} (a random draw: {100 * P_RMS_GT:.1f}%).\n"
-                   f"Coverage after half the Adam steps: {both(pct(h.coverage_it50) for h in hs)} (at the end "
-                   f"{both(pct(h.coverage) for h in hs)}); still rising means more steps could reach more.\n")
-    sub.append(f"{frames_note(e12)} × 2 arms. Controls: 150 mm moves, 2.5× the largest demo move.")
+    sub = [f"Solid: one of E1.1's 1,024 random draws per situation already lands that arm's 0.05 s move in the "
+           f"move's bin.\nHatched: found by Adam search on the noise ({int(r0.iters)} steps, {st}, from the nearest "
+           f"draw; fp32-checked).\nMiddle: the right panel's hits that used noise no larger than random draws have "
+           f"(RMS ≤ {RMS_RANDOM_MAX:g}; a draw exceeds it with p = {P_RMS_GT:.3f}).\n"
+           f"Controls: 150 mm moves, 2.5× the largest demo move, counted only in their own direction.\n",
+           f"{frames_note(e12)} × 2 arms. More search steps reach more for the late models: the bars are lower "
+           f"bounds."]
     top = title(fig, line1, "".join(sub), synth)
     finish(fig, out, "fig_vocab_reach.png", top, bottom=0.75 / fig.get_size_inches()[1])
     return line1
@@ -1126,15 +1143,15 @@ RL_SHORT = {"2M snapshot": "2M", "2.4M cooldown": "2.4M cool-down", "6M snapshot
 
 
 def fig_outcomes(G: pd.DataFrame, T: pd.DataFrame, out: Path, synth: bool) -> str:
-    """Rows: effective number, coverage (unconstrained filled, RMS 0.5 open). Columns: BC success, RL success
-    (LiftTray), sample spread."""
+    """Rows: effective number, coverage (RMS 0.5 open, ordinary-size noise filled). Columns: BC success, RL success
+    (LiftTray), sample spread. On the RL panels the first series of a row carries the model names."""
     rows = []
     if "eff" in G and G.eff.notna().any():
         rows.append(("effective number of actions\n(one situation, 0.05 s)", [("eff", True, "")]))
-    covs = [c for c in ("cov_inf", "cov_0.5") if c in G and G[c].notna().any()]
+    cov_lab = {"cov_0.5": "RMS ≤ 0.5", "cov_typ": "ordinary size", "cov_inf": "any noise"}
+    covs = [c for c in ("cov_0.5", "cov_typ") if c in G and G[c].notna().any()]
     if covs:
-        rows.append(("% of the 53 actions reached",
-                     [(c, c == "cov_inf", "any noise" if c == "cov_inf" else "RMS ≤ 0.5") for c in covs]))
+        rows.append(("% of the 53 actions reached", [(c, c != "cov_0.5", cov_lab[c]) for c in covs]))
     ycols = [("success", "BC success, 320 scenes (%)", 100), ("rl", "RL success, LiftTray (%)", 100),
              ("spread_e1", "sample spread at 0.4 s (mm)", 1)]
     fig, axs = plt.subplots(len(rows), 3, figsize=(13, 4.4 * len(rows) + 2.0), squeeze=False)
@@ -1153,7 +1170,7 @@ def fig_outcomes(G: pd.DataFrame, T: pd.DataFrame, out: Path, synth: bool) -> st
                                    color=COL[fam] if filled else "white", edgecolors=COL[fam], linewidths=1.8)
                 if y == "rl":
                     xy = (scale * d[m].to_numpy(), ys * d[y].to_numpy(), [RL_SHORT.get(v, v) for v in d.rl_model])
-                    if filled:  # label the filled points; the open ones are obstacles
+                    if m == series[0][0]:  # label the row's first series; the others are obstacles
                         todo.append([ax, *xy, []])
                     elif todo and todo[-1][0] is ax:
                         todo[-1][4] = np.c_[xy[0], xy[1]]
@@ -1176,14 +1193,14 @@ def fig_outcomes(G: pd.DataFrame, T: pd.DataFrame, out: Path, synth: bool) -> st
             ax.margins(x=0.25 if y == "rl" else 0.12)  # RL panels: room for the point labels
             lo, hi = ax.get_ylim()
             ax.set_ylim(lo, hi + (0.22 + 0.1 * len(series)) * (hi - lo))  # room for the statistics box
-    fams = set(G.dropna(subset=["eff"] if "eff" in G else covs[:1]).family)
-    extra = [Line2D([], [], color=INK2, marker="o", lw=0, ms=8, label="filled: any noise"),
+    fams = set(G.dropna(subset=[c for c in ["eff", *covs] if c in G], how="all").family)  # every plotted model
+    extra = [Line2D([], [], color=INK2, marker="o", lw=0, ms=8, label="filled: noise of ordinary size"),
              Line2D([], [], color=INK2, marker="s", lw=0, ms=8, mfc="white", label="open: RMS ≤ 0.5")] if covs else []
     h = [Line2D([], [], color=COL[f], marker="o", lw=0, ms=8, label=FAM[f]) for f in FAM_ORDER if f in fams]
     fig.legend(handles=h + extra, loc="lower center", ncol=3, frameon=False, fontsize=13, columnspacing=1.4,
                handletextpad=0.3)
     crit, line1 = "", "Vocabulary measures against outcomes (too few models to test beyond spread)"
-    for m, word in (("eff", "Effective number"), ("cov_inf", "Coverage with any noise")):  # first testable one
+    for m, word in (("eff", "Effective number"), ("cov_0.5", "Coverage within RMS 0.5")):  # first testable one
         t = T[(T.metric == m) & (T.outcome == "success")]
         if len(t) and np.isfinite(t.iloc[0].partial_rho):
             t = t.iloc[0]
@@ -1217,6 +1234,7 @@ def main():
     p.add_argument("--metrics", default=str(METRICS))
     p.add_argument("--rl", default=str(RL_CSV))
     p.add_argument("--example", default="", help="FRAME,ARM for fig_vocab_example (default: the median case)")
+    p.add_argument("--conv", default="", help="folder of a longer-search probe run (--iters 150): conv_steps.csv")
     a = p.parse_args()
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -1287,6 +1305,12 @@ def main():
                           f"reached {pct(r.reached)} (n = {r.n_cells}{', too few to judge' if r.n_cells < 20 else ''})")
     for c in checks:
         print("check:", c)
+
+    if a.conv:  # the longer-search check: how much a 40-step search misses
+        cv = conv_table(Path(a.conv).expanduser(), meta)
+        cv.to_csv(out / "conv_steps.csv", index=False)
+        print(cv.pivot_table(index=["label", "frame", "budget_label"], columns="steps", values="reached").round(2)
+              .to_string())
 
     # change along training, outcomes
     ch = change_table(E11, E12, fr, cells, meta) if E11 else pd.DataFrame()

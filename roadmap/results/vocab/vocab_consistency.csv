@@ -1,0 +1,11 @@
+generator,budget,budget_label,sigma,n_cells,agree_seen,max_abs_gap,share_gap_gt_2,exact
+nano_12M_cos/ckpt_002000k,0.5,RMS ≤ 0.5,0.5,1696,0.9946933962264151,18.0,0.0294811320754717,False
+nano_12M_cos/ckpt_002000k,inf,unconstrained,1.0,1696,1.0,1.0,0.0,True
+nano_12M_cos/ckpt_006000k,0.5,RMS ≤ 0.5,0.5,1696,0.9964622641509434,9.0,0.02653301886792453,False
+nano_12M_cos/ckpt_006000k,inf,unconstrained,1.0,1696,1.0,1.0,0.0,True
+nano_12M_cos/ckpt_012000k,0.5,RMS ≤ 0.5,0.5,1696,0.9952830188679245,9.0,0.018867924528301886,False
+nano_12M_cos/ckpt_012000k,inf,unconstrained,1.0,1696,1.0,1.0,0.0,True
+nano_eb_6M_cos/ckpt_006000k,0.5,RMS ≤ 0.5,0.5,1696,0.9952830188679245,11.0,0.022995283018867923,False
+nano_eb_6M_cos/ckpt_006000k,inf,unconstrained,1.0,1696,1.0,1.0,0.0,True
+nano_eb_cool2M/ckpt_000400k,0.5,RMS ≤ 0.5,0.5,1696,0.9941037735849056,14.0,0.022995283018867923,False
+nano_eb_cool2M/ckpt_000400k,inf,unconstrained,1.0,1696,1.0,1.0,0.0,True

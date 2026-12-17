@@ -1,12 +1,13 @@
-"""Export the roadmap's do-first round to the repo (system python3 -I, from the roborl folder).
+"""Export the roadmap's results to the repo (system python3 -I, from the roborl folder).
 
-    python3 -I roadmap/export_results.py
+    python3 -I roadmap/export_results.py [tables] [report] [vocab]     (default: all three)
 
 - results/reports/roadmap-do-first.md: the lab-notebook tab "RoboRL roadmap · do-first results", with figure links
   rewritten to fig/roadmap/<name>.png (the figures are copied there), the file list pointed at this repo, and the
   open "remaining steps" table left out;
 - roadmap/results/{b12,i1,jac,i2}/: the analysis tables and notes behind the report (text only: sampled chunks (.npz)
-  and RL-controller weights (.pt) stay local).
+  and RL-controller weights (.pt) stay local);
+- vocab (E1.1/E1.2): roadmap/results/vocab/ and results/reports/roadmap-vocab.md with fig/roadmap/vocab/.
 
 The per-episode records of the three cloud jobs are exported by reports/results/export.py (results/eval/roadmap_b12_*).
 All text goes through that file's scrubber, which aborts if an infra name survives.
@@ -50,7 +51,8 @@ TABLE_SETS = [
 
 
 def tables():
-    shutil.rmtree(TABLES, ignore_errors=True)
+    for _, dest, _ in TABLE_SETS:  # only the folders written here (vocab() owns roadmap/results/vocab)
+        shutil.rmtree(TABLES / dest, ignore_errors=True)
     n = 0
     for src, dest, globs in TABLE_SETS:
         for g in globs:
@@ -65,8 +67,9 @@ def report():
     text = (SRC / "do_first_report.md").read_text()
     a, b = text.index("## Remaining steps, for discussion"), text.index("## Files")
     text = text[:a] + FILES
-    shutil.rmtree(FIGDIR, ignore_errors=True)
-    FIGDIR.mkdir(parents=True)
+    FIGDIR.mkdir(parents=True, exist_ok=True)
+    for f in FIGDIR.glob("*.png"):  # only this report's figures (vocab() owns fig/roadmap/vocab/)
+        f.unlink()
 
     def sub(m):
         p = Path(m.group(1))
@@ -82,6 +85,53 @@ def report():
     print(f"wrote {REPORT} and {len(list(FIGDIR.glob('*.png')))} figures in {FIGDIR}")
 
 
+VOCAB_FILES = """## Files
+
+- **Code:** `roadmap/vocab/` in this repo:
+  - `grid.py`: the 53 moves;
+  - `bundle.py`: the 48 states;
+  - `probe.py`: sampling and noise search;
+  - `job.sh`: the cloud job;
+  - `analyze.py`: tables and figures.
+- **Tables:** `roadmap/results/vocab/`:
+  - `vocab_e11.csv`, `vocab_e12.csv`, `vocab_joint.csv`;
+  - `vocab_change.csv`, the four-way table with intervals;
+  - `vocab_vs_outcomes.csv`;
+  - `conv_steps.csv`, the 150-step check.
+- **Raw probe outputs** (sampled moves and searched noises, .npz) stay local.
+"""
+
+
+def vocab():
+    """E1.1/E1.2 (roadmap/vocab): tables to roadmap/results/vocab/, the report to results/reports/roadmap-vocab.md with
+    its figures in fig/roadmap/vocab/. Leaves the do-first export alone."""
+    src, dest = SRC / "vocab", TABLES / "vocab"
+    shutil.rmtree(dest, ignore_errors=True)
+    files = sorted((src / "analysis").glob("*.csv")) + [src / "analysis" / "summary.json"]
+    for f in files:
+        X.put_text(f.read_text(), dest / f.name)
+    text = (src / "vocab_report.md").read_text()
+    text = text[:text.index("## Files")] + VOCAB_FILES
+    text = text.replace("**The question (yours):**", "**The question:**")
+    figdir = FIGDIR / "vocab"
+    shutil.rmtree(figdir, ignore_errors=True)
+    figdir.mkdir(parents=True)
+
+    def sub(m):
+        p = Path(m.group(1))
+        X.put_file(p, figdir / p.name)
+        return f"fig/roadmap/vocab/{p.name}"
+
+    text = LINK.sub(sub, text)
+    head = (f'<!-- Exported from the lab notebook tab "E1.1/E1.2: noise share and reach of moves" ({date.today()}). '
+            "Figures are in fig/roadmap/vocab/; the code in ../../roadmap/vocab/, the tables in "
+            "../../roadmap/results/vocab/. -->\n\n")
+    out = REPO / "results" / "reports" / "roadmap-vocab.md"
+    X.put_text(head + text, out)
+    print(f"vocab: {len(files)} tables in {dest}; wrote {out} and {len(list(figdir.glob('*.png')))} figures")
+
+
 if __name__ == "__main__":
-    tables()
-    report()
+    parts = sys.argv[1:] or ["tables", "report", "vocab"]  # e.g. `vocab` alone re-exports only E1.1/E1.2
+    for part in parts:
+        {"tables": tables, "report": report, "vocab": vocab}[part]()

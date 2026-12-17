@@ -1,0 +1,41 @@
+generator,label,frame,budget,budget_label,steps,reached,reached_typical
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,0.5,RMS ≤ 0.5,10,0.16037735849056603,0.16037735849056603
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,0.5,RMS ≤ 0.5,20,0.4339622641509434,0.4339622641509434
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,0.5,RMS ≤ 0.5,40,0.9811320754716981,0.9811320754716981
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,0.5,RMS ≤ 0.5,80,0.9905660377358491,0.9905660377358491
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,0.5,RMS ≤ 0.5,150,0.9905660377358491,0.9905660377358491
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,inf,unconstrained,10,0.5377358490566038,0.49056603773584906
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,inf,unconstrained,20,0.7924528301886793,0.7358490566037735
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,inf,unconstrained,40,0.9339622641509434,0.8584905660377359
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,inf,unconstrained,80,1.0,0.9245283018867925
+nano_12M_cos/ckpt_002000k,12M run at 2M,9,inf,unconstrained,150,1.0,0.9245283018867925
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,0.5,RMS ≤ 0.5,10,0.9433962264150944,0.9433962264150944
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,0.5,RMS ≤ 0.5,20,0.9905660377358491,0.9905660377358491
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,0.5,RMS ≤ 0.5,40,1.0,1.0
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,0.5,RMS ≤ 0.5,80,1.0,1.0
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,0.5,RMS ≤ 0.5,150,1.0,1.0
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,inf,unconstrained,10,1.0,1.0
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,inf,unconstrained,20,1.0,1.0
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,inf,unconstrained,40,1.0,1.0
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,inf,unconstrained,80,1.0,1.0
+nano_12M_cos/ckpt_002000k,12M run at 2M,24,inf,unconstrained,150,1.0,1.0
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,0.5,RMS ≤ 0.5,10,0.02830188679245283,0.02830188679245283
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,0.5,RMS ≤ 0.5,20,0.02830188679245283,0.02830188679245283
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,0.5,RMS ≤ 0.5,40,0.02830188679245283,0.02830188679245283
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,0.5,RMS ≤ 0.5,80,0.02830188679245283,0.02830188679245283
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,0.5,RMS ≤ 0.5,150,0.02830188679245283,0.02830188679245283
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,inf,unconstrained,10,0.04716981132075472,0.04716981132075472
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,inf,unconstrained,20,0.1320754716981132,0.04716981132075472
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,inf,unconstrained,40,0.3018867924528302,0.04716981132075472
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,inf,unconstrained,80,0.9622641509433962,0.04716981132075472
+nano_12M_cos/ckpt_012000k,"12M run, finished",9,inf,unconstrained,150,0.9905660377358491,0.04716981132075472
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,0.5,RMS ≤ 0.5,10,0.16981132075471697,0.16981132075471697
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,0.5,RMS ≤ 0.5,20,0.3113207547169811,0.3113207547169811
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,0.5,RMS ≤ 0.5,40,0.49056603773584906,0.49056603773584906
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,0.5,RMS ≤ 0.5,80,0.6415094339622641,0.6415094339622641
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,0.5,RMS ≤ 0.5,150,0.7169811320754716,0.7169811320754716
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,inf,unconstrained,10,0.7547169811320755,0.7264150943396226
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,inf,unconstrained,20,0.9150943396226415,0.8207547169811321
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,inf,unconstrained,40,0.9716981132075472,0.839622641509434
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,inf,unconstrained,80,0.9811320754716981,0.839622641509434
+nano_12M_cos/ckpt_012000k,"12M run, finished",24,inf,unconstrained,150,0.9811320754716981,0.839622641509434
