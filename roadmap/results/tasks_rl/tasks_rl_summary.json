@@ -1,0 +1,295 @@
+{
+ "rl~reach05": {
+  "within_task_spearman": {
+   "mean": 0.8999999999999998,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.8999999999999998
+   }
+  },
+  "task_demeaned": {
+   "r": 0.15843030770480382,
+   "slope": 0.0679083313521041,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "gain~reach05": {
+  "within_task_spearman": {
+   "mean": 0.9999999999999999,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.9999999999999999
+   }
+  },
+  "task_demeaned": {
+   "r": 0.7881134668644204,
+   "slope": 0.5689751655103782,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "rl1000~reach05": {
+  "within_task_spearman": {
+   "mean": 0.9999999999999999,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.9999999999999999
+   }
+  },
+  "task_demeaned": {
+   "r": 0.02040784541518757,
+   "slope": 0.009210451833486188,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "gain1000~reach05": {
+  "within_task_spearman": {
+   "mean": 0.8999999999999998,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.8999999999999998
+   }
+  },
+  "task_demeaned": {
+   "r": 0.7223811304391183,
+   "slope": 0.5102772859917605,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "fixed~reach05": {
+  "within_task_spearman": {
+   "mean": 0.9999999999999999,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.9999999999999999
+   }
+  },
+  "task_demeaned": {
+   "r": 0.8157352790396047,
+   "slope": 0.7876764627548539,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "rl~reach_typ": {
+  "within_task_spearman": {
+   "mean": 0.7,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.7
+   }
+  },
+  "task_demeaned": {
+   "r": 0.1663699535880911,
+   "slope": 0.13370890343260233,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "gain~reach_typ": {
+  "within_task_spearman": {
+   "mean": 0.8999999999999998,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.8999999999999998
+   }
+  },
+  "task_demeaned": {
+   "r": 0.7237023566130534,
+   "slope": 0.9796370173470228,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "rl1000~reach_typ": {
+  "within_task_spearman": {
+   "mean": 0.8999999999999998,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.8999999999999998
+   }
+  },
+  "task_demeaned": {
+   "r": 0.047612696894565786,
+   "slope": 0.04029092144139314,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "gain1000~reach_typ": {
+  "within_task_spearman": {
+   "mean": 0.9999999999999999,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.9999999999999999
+   }
+  },
+  "task_demeaned": {
+   "r": 0.6691147321225589,
+   "slope": 0.8862190353558135,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "fixed~reach_typ": {
+  "within_task_spearman": {
+   "mean": 0.8999999999999998,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.8999999999999998
+   }
+  },
+  "task_demeaned": {
+   "r": 0.7744233341184573,
+   "slope": 1.4020958099471297,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "rl~eff": {
+  "within_task_spearman": {
+   "mean": 0.0,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.0
+   }
+  },
+  "task_demeaned": {
+   "r": 0.3593499428135552,
+   "slope": 0.014658551671470918,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "gain~eff": {
+  "within_task_spearman": {
+   "mean": 0.09999999999999999,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.09999999999999999
+   }
+  },
+  "task_demeaned": {
+   "r": 0.6771038261840688,
+   "slope": 0.046520944015336345,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "rl1000~eff": {
+  "within_task_spearman": {
+   "mean": 0.09999999999999999,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.09999999999999999
+   }
+  },
+  "task_demeaned": {
+   "r": 0.12602746510675905,
+   "slope": 0.005412995544338274,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "gain1000~eff": {
+  "within_task_spearman": {
+   "mean": 0.3,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.3
+   }
+  },
+  "task_demeaned": {
+   "r": 0.5544898985360683,
+   "slope": 0.0372753878882037,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "fixed~eff": {
+  "within_task_spearman": {
+   "mean": 0.09999999999999999,
+   "n_tasks": 1,
+   "per_task": {
+    "LiftTray": 0.09999999999999999
+   }
+  },
+  "task_demeaned": {
+   "r": 0.7352819808958374,
+   "slope": 0.06756802657314194,
+   "n": 17,
+   "n_tasks": 7
+  }
+ },
+ "2M->cool2M": {
+  "n_tasks": 1,
+  "mean_reach_change": -0.06761006289308169,
+  "mean_rl_change": -0.025000000000000022,
+  "spearman": NaN,
+  "per_task": {
+   "reach05": {
+    "LiftTray": -0.068
+   },
+   "rl": {
+    "LiftTray": -0.025
+   }
+  }
+ },
+ "2M->6M": {
+  "n_tasks": 7,
+  "mean_reach_change": -0.3310871518418688,
+  "mean_rl_change": 0.0035714285714285665,
+  "spearman": -0.4504687313477795,
+  "per_task": {
+   "reach05": {
+    "CubeHandover": -0.167,
+    "LiftPot": -0.184,
+    "LiftTray": -0.308,
+    "PackBox": -0.242,
+    "PickSingleBookFromTable": -0.447,
+    "RotateValve": -0.434,
+    "StackTwoBlocks": -0.536
+   },
+   "rl": {
+    "CubeHandover": -0.013,
+    "LiftPot": -0.013,
+    "LiftTray": -0.012,
+    "PackBox": -0.225,
+    "PickSingleBookFromTable": -0.125,
+    "RotateValve": 0.138,
+    "StackTwoBlocks": 0.275
+   }
+  }
+ },
+ "2M->fin6M": {
+  "n_tasks": 1,
+  "mean_reach_change": -0.37578616352201255,
+  "mean_rl_change": -0.11250000000000004,
+  "spearman": NaN,
+  "per_task": {
+   "reach05": {
+    "LiftTray": -0.376
+   },
+   "rl": {
+    "LiftTray": -0.113
+   }
+  }
+ },
+ "2M->12M": {
+  "n_tasks": 1,
+  "mean_reach_change": -0.6320754716981132,
+  "mean_rl_change": -0.23750000000000004,
+  "spearman": NaN,
+  "per_task": {
+   "reach05": {
+    "LiftTray": -0.632
+   },
+   "rl": {
+    "LiftTray": -0.238
+   }
+  }
+ }
+}

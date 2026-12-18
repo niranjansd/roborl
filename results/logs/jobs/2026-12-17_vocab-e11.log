@@ -1,0 +1,32 @@
+2026-12-17 17:00:28,292	INFO job_manager.py:568 -- Runtime env is setting up.
+7177
+[2026-12-17T17:02:00Z] node: NVIDIA L4, 23034 MiB
+[2026-12-17T17:02:32Z] inputs ready (t+32s)
+[2026-12-17T17:02:32Z] ==== bench (112 min left before the reserve)
+[17:02:51] [   0.2 min] {"kind": "sample", "dtype": "fp32", "n": 256, "chunks_per_s": 82.27615420818053}
+[17:03:48] [   1.2 min] {"kind": "sample", "dtype": "fp32", "n": 1024, "chunks_per_s": 71.36543531801428}
+[17:04:10] [   1.6 min] {"kind": "grad", "dtype": "fp32", "n": 128, "chunk_grads_per_s": 25.75019037099822, "peak_gb": 5.58370048}
+[17:04:55] [   2.3 min] {"kind": "grad", "dtype": "fp32", "n": 256, "chunk_grads_per_s": 22.81352063927042, "peak_gb": 10.657055232}
+[17:06:33] [   3.9 min] {"kind": "grad", "dtype": "fp32", "n": 512, "chunk_grads_per_s": 20.80310941640891, "peak_gb": 20.8897152}
+[17:06:49] [   4.2 min] {"kind": "grad", "dtype": "fp32", "n": 1024, "oom": true}
+[17:06:56] [   4.3 min] {"kind": "sample", "dtype": "bf16", "n": 256, "chunks_per_s": 143.11895155933644}
+Traceback (most recent call last):
+  File "<job working dir>/roadmap/vocab/probe.py", line 430, in <module>
+    main()
+  File "<job working dir>/roadmap/vocab/probe.py", line 393, in main
+    res = run_bench(e, Fr, ["fp32", "bf16"], log) + [bench_agreement(e, Fr, log)]
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<job working dir>/roadmap/vocab/probe.py", line 292, in run_bench
+    sample(e, z, s, kvs, pm, ln)
+  File "<job working dir>/roadmap/vocab/probe.py", line 114, in sample
+    v = velocity(e, x, t, s, kvs, pmask, lengths)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<job working dir>/roadmap/vocab/probe.py", line 101, in velocity
+    x = _layer(layer, x, cond, rope, kp, vp, pre_bias, Bf, n)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<job working dir>/roadmap/vocab/probe.py", line 84, in _layer
+    p_pre, p_suf = (s_pre - m).exp(), (s_suf - m).exp()
+                    ~~~~~~^~~
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 244.00 MiB. GPU 0 has a total capacity of 22.11 GiB of which 159.38 MiB is free. Including non-PyTorch memory, this process has 21.95 GiB memory in use. Of the allocated memory 21.30 GiB is allocated by PyTorch, and 426.76 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+[2026-12-17T17:06:59Z] exit 1; results: s3://<bucket>/<prefix>/vla/roadmap/vocab/vocab_e11/
+

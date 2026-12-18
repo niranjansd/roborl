@@ -142,7 +142,9 @@ stop_pid() {  # $1 pid, $2 grace seconds after SIGTERM
 on_exit() {
   local rc=$?
   set +e
-  [ -n "$UPLOADER_PID" ] && kill "$UPLOADER_PID" 2>/dev/null
+  if [ -n "$UPLOADER_PID" ]; then  # its pending sleep too, which would hold the log tee (and the job) open
+    pkill -P "$UPLOADER_PID" 2>/dev/null || true; kill "$UPLOADER_PID" 2>/dev/null || true
+  fi
   if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
     log "stopping the DSRL server (pid $SERVER_PID; SIGTERM saves ckpt/learner.pt)"
     stop_pid "$SERVER_PID" 90

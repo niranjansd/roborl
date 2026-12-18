@@ -1,0 +1,16 @@
+2026-12-17 17:38:55,172	INFO job_manager.py:568 -- Runtime env is setting up.
+7173
+[2026-12-17T17:40:23Z] node: NVIDIA L4, 23034 MiB
+[2026-12-17T17:40:28Z] inputs ready (t+5s)
+[2026-12-17T17:40:28Z] ==== invert (130 min left before the reserve)
+<ray session>/runtime_resources/pip/08d6118ed89ba1b27ea789f8cdc10c5f69f402a8/virtualenv/lib/python3.12/site-packages/torch/backends/cuda/__init__.py:131: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)
+  return torch._C._get_cublas_allow_tf32()
+[17:52:52] [  12.4 min] invert frame 9: 740s, searched 229 of 236; reached budget 0.5: sampled 0.03 -> 0.03 (negatives 0.00), budget inf: sampled 0.04 -> 0.99 (negatives 1.00)
+[17:58:42] [  18.2 min] invert frame 24: 350s, searched 185 of 236; reached budget 0.5: sampled 0.05 -> 0.72 (negatives 0.00), budget inf: sampled 0.43 -> 0.98 (negatives 1.00)
+[17:58:42] [  18.2 min] nano_12M_cos/ckpt_012000k: wrote e12_nano_12M_cos__ckpt_012000k.npz
+[18:04:17] [  23.8 min] invert frame 9: 335s, searched 218 of 236; reached budget 0.5: sampled 0.02 -> 0.99 (negatives 0.00), budget inf: sampled 0.09 -> 1.00 (negatives 1.00)
+[18:08:35] [  28.1 min] invert frame 24: 258s, searched 77 of 236; reached budget 0.5: sampled 0.53 -> 1.00 (negatives 0.00), budget inf: sampled 0.97 -> 1.00 (negatives 1.00)
+[18:08:35] [  28.1 min] nano_12M_cos/ckpt_002000k: wrote e12_nano_12M_cos__ckpt_002000k.npz
+[W1217 18:08:35.496697326 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())
+[2026-12-17T18:08:37Z] exit 0; results: s3://<bucket>/<prefix>/vla/roadmap/vocab/vocab_e12_conv/
+

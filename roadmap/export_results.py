@@ -1,13 +1,15 @@
 """Export the roadmap's results to the repo (system python3 -I, from the roborl folder).
 
-    python3 -I roadmap/export_results.py [tables] [report] [vocab]     (default: all three)
+    python3 -I roadmap/export_results.py [tables] [report] [vocab] [tasks_rl]     (default: all four)
 
 - results/reports/roadmap-do-first.md: the lab-notebook tab "RoboRL roadmap · do-first results", with figure links
   rewritten to fig/roadmap/<name>.png (the figures are copied there), the file list pointed at this repo, and the
   open "remaining steps" table left out;
 - roadmap/results/{b12,i1,jac,i2}/: the analysis tables and notes behind the report (text only: sampled chunks (.npz)
   and RL-controller weights (.pt) stay local);
-- vocab (E1.1/E1.2): roadmap/results/vocab/ and results/reports/roadmap-vocab.md with fig/roadmap/vocab/.
+- vocab (E1.1/E1.2): roadmap/results/vocab/ and results/reports/roadmap-vocab.md with fig/roadmap/vocab/;
+- tasks_rl (RL from the five BC models per task vs reach): roadmap/results/tasks_rl/ and
+  results/reports/roadmap-tasks-rl.md with fig/roadmap/tasks_rl/.
 
 The per-episode records of the three cloud jobs are exported by reports/results/export.py (results/eval/roadmap_b12_*).
 All text goes through that file's scrubber, which aborts if an infra name survives.
@@ -131,7 +133,51 @@ def vocab():
     print(f"vocab: {len(files)} tables in {dest}; wrote {out} and {len(list(figdir.glob('*.png')))} figures")
 
 
+TASKS_RL_FILES = """## Files
+
+- **Code:** `roadmap/vocab/tasks_rl.py` in this repo (tables and figures). The RL runs used `vla/dsrl.py` through
+  `anyscale/jobs/dsrl.sh`; the reach numbers come from `roadmap/vocab/probe.py` on all 6 demo states per task.
+- **Tables:** `roadmap/results/tasks_rl/`:
+  - `tasks_rl.csv`: one row per task x model (reach, BC and RL success with counts, tests after 1,000 attempts and at
+    the end, attempts done);
+  - `tasks_rl_summary.json`: the across-task fits.
+- **RL runs:** `results/dsrl/dsrl4t_<task>_<model>/` (config, eval rounds, every episode, learner log, job logs); the
+  LiftTray runs are `results/dsrl/dsrl4_*`.
+"""
+
+
+def tasks_rl():
+    """RL from the five BC models on each task vs per-task reach (roadmap/vocab/tasks_rl.py): tables to
+    roadmap/results/tasks_rl/, the report to results/reports/roadmap-tasks-rl.md with figures in fig/roadmap/tasks_rl/.
+    The method notes and predictions written before the results stay private."""
+    src, dest = SRC / "vocab" / "tasks_rl", TABLES / "tasks_rl"
+    shutil.rmtree(dest, ignore_errors=True)
+    files = [src / "tasks_rl.csv", src / "tasks_rl_summary.json"]
+    for f in files:
+        X.put_text(f.read_text(), dest / f.name)
+    text = (src / "tasks_rl_report.md").read_text()
+    text = text[:text.index("## Method")] + text[text.index("## Method"):].replace(
+        "roborl/roadmap/vocab/tasks_rl.py", "roadmap/vocab/tasks_rl.py")
+    text = text.replace("**The question (yours):**", "**The question:**") + "\n" + TASKS_RL_FILES
+    figdir = FIGDIR / "tasks_rl"
+    shutil.rmtree(figdir, ignore_errors=True)
+    figdir.mkdir(parents=True)
+
+    def sub(m):
+        p = Path(m.group(1))
+        X.put_file(p, figdir / p.name)
+        return f"fig/roadmap/tasks_rl/{p.name}"
+
+    text = LINK.sub(sub, text)
+    head = (f'<!-- Exported from the lab notebook tab "Reach vs RL per task" ({date.today()}). Figures are in '
+            "fig/roadmap/tasks_rl/; the code in ../../roadmap/vocab/tasks_rl.py, the tables in "
+            "../../roadmap/results/tasks_rl/, the RL runs in ../dsrl/dsrl4t_*/. -->\n\n")
+    out = REPO / "results" / "reports" / "roadmap-tasks-rl.md"
+    X.put_text(head + text, out)
+    print(f"tasks_rl: {len(files)} tables in {dest}; wrote {out} and {len(list(figdir.glob('*.png')))} figures")
+
+
 if __name__ == "__main__":
-    parts = sys.argv[1:] or ["tables", "report", "vocab"]  # e.g. `vocab` alone re-exports only E1.1/E1.2
+    parts = sys.argv[1:] or ["tables", "report", "vocab", "tasks_rl"]  # e.g. `vocab` alone re-exports only E1.1/E1.2
     for part in parts:
-        {"tables": tables, "report": report, "vocab": vocab}[part]()
+        {"tables": tables, "report": report, "vocab": vocab, "tasks_rl": tasks_rl}[part]()
