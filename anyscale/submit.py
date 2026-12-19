@@ -30,6 +30,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE = "anyscale/ray:2.51.1-slim-py312-cu128"
+# Anyscale job names start with this; the owner asked that they never say "robot" (2026-12-19)
+JOB_PREFIX = "learnrl"
 ANYSCALE_FEE = 0.25  # Anyscale's charge as a fraction of the AWS instance price
 STARTUP_H = 0.1
 # Public AWS on-demand prices, us-east-1, $/h. GPUs: g6 = 1x L4 24 GB, g5 = 1x A10G 24 GB, g6e = 1x L40S 48 GB.
@@ -113,7 +115,7 @@ def main() -> None:
     cmd = argv[argv.index("--") + 1:] if "--" in argv else []
     argv = argv[:argv.index("--")] if "--" in argv else argv
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("name", nargs="?", help="short job name; the Anyscale job is roborl-<name>-<commit>")
+    p.add_argument("name", nargs="?", help="short job name; the Anyscale job is learnrl-<name>-<commit>")
     p.add_argument("--instance", default="g6.xlarge", choices=sorted(AWS_RATES, key=AWS_RATES.get))
     p.add_argument("--hours", type=float, default=1.0, help="hard timeout")
     p.add_argument("--pip", default="", help="comma-separated pip packages installed before the entrypoint")
@@ -151,7 +153,7 @@ def main() -> None:
     worst = rate * (a.hours + STARTUP_H)
     sha = commit()
     entrypoint = " ".join(cmd)
-    print(f"job        roborl-{a.name}-{sha[:8]}\ninstance   {a.instance} (${rate:.2f}/h incl. Anyscale)\n"
+    print(f"job        {JOB_PREFIX}-{a.name}-{sha[:8]}\ninstance   {a.instance} (${rate:.2f}/h incl. Anyscale)\n"
           f"timeout    {a.hours:g} h\nworst case ${worst:.2f}   (per-job cap ${max_job:g}; ledger so far "
           f"${spent:.2f} of ${budget:g})\nentrypoint {entrypoint}\npip        {a.pip or '-'}")
     over = [why for why, bad in [(f"over the ${max_job:g} per-job cap", worst > max_job),
@@ -170,7 +172,7 @@ def main() -> None:
     env_vars = {"PYTHONUNBUFFERED": "1", "GIT_COMMIT": sha, "ROBORL_S3": s3, "ROBORL_ON_ANYSCALE": "1"}
     env_vars.update(dict(kv.split("=", 1) for kv in a.env))
     config = JobConfig(
-        name=f"roborl-{a.name}-{sha[:8]}",
+        name=f"{JOB_PREFIX}-{a.name}-{sha[:8]}",
         image_uri=IMAGE,
         compute_config=ComputeConfig(cloud=cloud, head_node=HeadNodeConfig(instance_type=a.instance), worker_nodes=[]),
         working_dir=str(ROOT),
