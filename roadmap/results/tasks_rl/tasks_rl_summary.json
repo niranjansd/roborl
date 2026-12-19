@@ -1,248 +1,367 @@
 {
  "rl~reach05": {
   "within_task_spearman": {
-   "mean": 0.8999999999999998,
-   "n_tasks": 1,
+   "mean": 0.09456182350266107,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.8999999999999998
+    "CubeHandover": -0.5642880936468347,
+    "LiftPot": 0.39999999999999997,
+    "LiftTray": 0.8999999999999998,
+    "PackBox": 0.8207826816681233,
+    "PickSingleBookFromTable": 0.49999999999999994,
+    "RotateValve": -0.09999999999999999,
+    "StackSingleBookShelf": -0.3,
+    "StackTwoBlocks": -0.8999999999999998
    }
   },
   "task_demeaned": {
-   "r": 0.15843030770480382,
-   "slope": 0.0679083313521041,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.10254889183741812,
+   "slope": 0.04029663968055652,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "gain~reach05": {
   "within_task_spearman": {
-   "mean": 0.9999999999999999,
-   "n_tasks": 1,
+   "mean": 0.6375,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.9999999999999999
+    "CubeHandover": 0.8999999999999998,
+    "LiftPot": 0.6,
+    "LiftTray": 0.9999999999999999,
+    "PackBox": 0.9999999999999999,
+    "PickSingleBookFromTable": 0.8999999999999998,
+    "RotateValve": 0.6,
+    "StackSingleBookShelf": 0.6,
+    "StackTwoBlocks": -0.49999999999999994
    }
   },
   "task_demeaned": {
-   "r": 0.7881134668644204,
-   "slope": 0.5689751655103782,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.6716829751423448,
+   "slope": 0.371181453867223,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "rl1000~reach05": {
   "within_task_spearman": {
-   "mean": 0.9999999999999999,
-   "n_tasks": 1,
+   "mean": 0.09870108239574227,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.9999999999999999
+    "CubeHandover": -0.8207826816681233,
+    "LiftPot": 0.7,
+    "LiftTray": 0.9999999999999999,
+    "PackBox": 0.46169025843831935,
+    "PickSingleBookFromTable": 0.49999999999999994,
+    "RotateValve": -0.051298917604257706,
+    "StackSingleBookShelf": -0.09999999999999999,
+    "StackTwoBlocks": -0.8999999999999998
    }
   },
   "task_demeaned": {
-   "r": 0.02040784541518757,
-   "slope": 0.009210451833486188,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.07345486005912227,
+   "slope": 0.030046726210576098,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "gain1000~reach05": {
   "within_task_spearman": {
-   "mean": 0.8999999999999998,
-   "n_tasks": 1,
+   "mean": 0.5874999999999999,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.8999999999999998
+    "CubeHandover": 0.7,
+    "LiftPot": 0.6,
+    "LiftTray": 0.8999999999999998,
+    "PackBox": 0.7999999999999999,
+    "PickSingleBookFromTable": 0.8999999999999998,
+    "RotateValve": 0.8999999999999998,
+    "StackSingleBookShelf": 0.49999999999999994,
+    "StackTwoBlocks": -0.6
    }
   },
   "task_demeaned": {
-   "r": 0.7223811304391183,
-   "slope": 0.5102772859917605,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.65987406156377,
+   "slope": 0.36093154039724257,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "fixed~reach05": {
   "within_task_spearman": {
-   "mean": 0.9999999999999999,
-   "n_tasks": 1,
+   "mean": 0.5499999999999999,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.9999999999999999
+    "CubeHandover": 0.49999999999999994,
+    "LiftPot": 0.7,
+    "LiftTray": 0.9999999999999999,
+    "PackBox": 0.9999999999999999,
+    "PickSingleBookFromTable": 0.7999999999999999,
+    "RotateValve": 0.6,
+    "StackSingleBookShelf": 0.3,
+    "StackTwoBlocks": -0.49999999999999994
    }
   },
   "task_demeaned": {
-   "r": 0.8157352790396047,
-   "slope": 0.7876764627548539,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.6205183992851708,
+   "slope": 0.4807705400204347,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "rl~reach_typ": {
   "within_task_spearman": {
-   "mean": 0.7,
-   "n_tasks": 1,
+   "mean": 0.14404520362956805,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.7
+    "CubeHandover": -0.36842105263157904,
+    "LiftPot": 0.39999999999999997,
+    "LiftTray": 0.7,
+    "PackBox": 0.8207826816681233,
+    "PickSingleBookFromTable": 0.7,
+    "RotateValve": -0.3,
+    "StackSingleBookShelf": 0.09999999999999999,
+    "StackTwoBlocks": -0.8999999999999998
    }
   },
   "task_demeaned": {
-   "r": 0.1663699535880911,
-   "slope": 0.13370890343260233,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.1156423017771694,
+   "slope": 0.08236645402856754,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "gain~reach_typ": {
   "within_task_spearman": {
-   "mean": 0.8999999999999998,
-   "n_tasks": 1,
+   "mean": 0.684334929310112,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.8999999999999998
+    "CubeHandover": 0.9746794344808963,
+    "LiftPot": 0.6,
+    "LiftTray": 0.8999999999999998,
+    "PackBox": 0.9999999999999999,
+    "PickSingleBookFromTable": 0.9999999999999999,
+    "RotateValve": 0.7,
+    "StackSingleBookShelf": 0.7999999999999999,
+    "StackTwoBlocks": -0.49999999999999994
    }
   },
   "task_demeaned": {
-   "r": 0.7237023566130534,
-   "slope": 0.9796370173470228,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.6358478693481249,
+   "slope": 0.6368995324045229,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "rl1000~reach_typ": {
   "within_task_spearman": {
-   "mean": 0.8999999999999998,
-   "n_tasks": 1,
+   "mean": 0.15574603402897683,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.8999999999999998
+    "CubeHandover": -0.7105263157894738,
+    "LiftPot": 0.7,
+    "LiftTray": 0.8999999999999998,
+    "PackBox": 0.46169025843831935,
+    "PickSingleBookFromTable": 0.7,
+    "RotateValve": -0.20519567041703082,
+    "StackSingleBookShelf": 0.3,
+    "StackTwoBlocks": -0.8999999999999998
    }
   },
   "task_demeaned": {
-   "r": 0.047612696894565786,
-   "slope": 0.04029092144139314,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.0784073902294851,
+   "slope": 0.05813389266398559,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "gain1000~reach_typ": {
   "within_task_spearman": {
-   "mean": 0.9999999999999999,
-   "n_tasks": 1,
+   "mean": 0.6525978352085153,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.9999999999999999
+    "CubeHandover": 0.8207826816681234,
+    "LiftPot": 0.6,
+    "LiftTray": 0.9999999999999999,
+    "PackBox": 0.7999999999999999,
+    "PickSingleBookFromTable": 0.9999999999999999,
+    "RotateValve": 0.7999999999999999,
+    "StackSingleBookShelf": 0.7999999999999999,
+    "StackTwoBlocks": -0.6
    }
   },
   "task_demeaned": {
-   "r": 0.6691147321225589,
-   "slope": 0.8862190353558135,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.6179664660122222,
+   "slope": 0.6126669710399409,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "fixed~reach_typ": {
   "within_task_spearman": {
-   "mean": 0.8999999999999998,
-   "n_tasks": 1,
+   "mean": 0.6208607411069187,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.8999999999999998
+    "CubeHandover": 0.6668859288553503,
+    "LiftPot": 0.7,
+    "LiftTray": 0.8999999999999998,
+    "PackBox": 0.9999999999999999,
+    "PickSingleBookFromTable": 0.8999999999999998,
+    "RotateValve": 0.7,
+    "StackSingleBookShelf": 0.6,
+    "StackTwoBlocks": -0.49999999999999994
    }
   },
   "task_demeaned": {
-   "r": 0.7744233341184573,
-   "slope": 1.4020958099471297,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.6097702364527352,
+   "slope": 0.8563379445176706,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "rl~eff": {
   "within_task_spearman": {
-   "mean": 0.0,
-   "n_tasks": 1,
+   "mean": 0.03336074110691878,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.0
+    "CubeHandover": -0.15389675281277312,
+    "LiftPot": 0.3,
+    "LiftTray": 0.0,
+    "PackBox": 0.8207826816681233,
+    "PickSingleBookFromTable": 0.49999999999999994,
+    "RotateValve": -0.3,
+    "StackSingleBookShelf": 0.09999999999999999,
+    "StackTwoBlocks": -0.9999999999999999
    }
   },
   "task_demeaned": {
-   "r": 0.3593499428135552,
-   "slope": 0.014658551671470918,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.23719533102043153,
+   "slope": 0.00976451300146997,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "gain~eff": {
   "within_task_spearman": {
-   "mean": 0.09999999999999999,
-   "n_tasks": 1,
+   "mean": 0.5125,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.09999999999999999
+    "CubeHandover": 0.8999999999999998,
+    "LiftPot": 0.3,
+    "LiftTray": 0.09999999999999999,
+    "PackBox": 0.9999999999999999,
+    "PickSingleBookFromTable": 0.8999999999999998,
+    "RotateValve": 0.7,
+    "StackSingleBookShelf": 0.7999999999999999,
+    "StackTwoBlocks": -0.6
    }
   },
   "task_demeaned": {
-   "r": 0.6771038261840688,
-   "slope": 0.046520944015336345,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.678724799114434,
+   "slope": 0.03929363776134236,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "rl1000~eff": {
   "within_task_spearman": {
-   "mean": 0.09999999999999999,
-   "n_tasks": 1,
+   "mean": 0.030762905898403345,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.09999999999999999
+    "CubeHandover": -0.41039134083406165,
+    "LiftPot": 0.49999999999999994,
+    "LiftTray": 0.09999999999999999,
+    "PackBox": 0.46169025843831935,
+    "PickSingleBookFromTable": 0.49999999999999994,
+    "RotateValve": -0.20519567041703082,
+    "StackSingleBookShelf": 0.3,
+    "StackTwoBlocks": -0.9999999999999999
    }
   },
   "task_demeaned": {
-   "r": 0.12602746510675905,
-   "slope": 0.005412995544338274,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.14586783734856704,
+   "slope": 0.006250902999826687,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "gain1000~eff": {
   "within_task_spearman": {
-   "mean": 0.3,
-   "n_tasks": 1,
+   "mean": 0.48749999999999993,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.3
+    "CubeHandover": 0.7999999999999999,
+    "LiftPot": 0.3,
+    "LiftTray": 0.3,
+    "PackBox": 0.7999999999999999,
+    "PickSingleBookFromTable": 0.8999999999999998,
+    "RotateValve": 0.7999999999999999,
+    "StackSingleBookShelf": 0.7999999999999999,
+    "StackTwoBlocks": -0.7999999999999999
    }
   },
   "task_demeaned": {
-   "r": 0.5544898985360683,
-   "slope": 0.0372753878882037,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.6244106530759158,
+   "slope": 0.03578002775969909,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "fixed~eff": {
   "within_task_spearman": {
-   "mean": 0.09999999999999999,
-   "n_tasks": 1,
+   "mean": 0.46249999999999997,
+   "n_tasks": 8,
    "per_task": {
-    "LiftTray": 0.09999999999999999
+    "CubeHandover": 0.6,
+    "LiftPot": 0.49999999999999994,
+    "LiftTray": 0.09999999999999999,
+    "PackBox": 0.9999999999999999,
+    "PickSingleBookFromTable": 0.7999999999999999,
+    "RotateValve": 0.7,
+    "StackSingleBookShelf": 0.6,
+    "StackTwoBlocks": -0.6
    }
   },
   "task_demeaned": {
-   "r": 0.7352819808958374,
-   "slope": 0.06756802657314194,
-   "n": 17,
-   "n_tasks": 7
+   "r": 0.6319508170525462,
+   "slope": 0.05129476629934518,
+   "n": 40,
+   "n_tasks": 8
   }
  },
  "2M->cool2M": {
-  "n_tasks": 1,
-  "mean_reach_change": -0.06761006289308169,
-  "mean_rl_change": -0.025000000000000022,
-  "spearman": NaN,
+  "n_tasks": 8,
+  "mean_reach_change": -0.1008254716981132,
+  "mean_rl_change": 0.007812499999999986,
+  "spearman": -0.6428571428571429,
   "per_task": {
    "reach05": {
-    "LiftTray": -0.068
+    "CubeHandover": -0.036,
+    "LiftPot": -0.044,
+    "LiftTray": -0.068,
+    "PackBox": -0.024,
+    "PickSingleBookFromTable": -0.145,
+    "RotateValve": -0.134,
+    "StackSingleBookShelf": -0.137,
+    "StackTwoBlocks": -0.22
    },
    "rl": {
-    "LiftTray": -0.025
+    "CubeHandover": 0.0,
+    "LiftPot": -0.225,
+    "LiftTray": -0.025,
+    "PackBox": -0.125,
+    "PickSingleBookFromTable": 0.125,
+    "RotateValve": 0.162,
+    "StackSingleBookShelf": 0.137,
+    "StackTwoBlocks": 0.012
    }
   }
  },
  "2M->6M": {
-  "n_tasks": 7,
-  "mean_reach_change": -0.3310871518418688,
-  "mean_rl_change": 0.0035714285714285665,
-  "spearman": -0.4504687313477795,
+  "n_tasks": 8,
+  "mean_reach_change": -0.3525943396226414,
+  "mean_rl_change": -0.009375000000000008,
+  "spearman": -0.2515015150017844,
   "per_task": {
    "reach05": {
     "CubeHandover": -0.167,
@@ -251,6 +370,7 @@
     "PackBox": -0.242,
     "PickSingleBookFromTable": -0.447,
     "RotateValve": -0.434,
+    "StackSingleBookShelf": -0.503,
     "StackTwoBlocks": -0.536
    },
    "rl": {
@@ -260,35 +380,64 @@
     "PackBox": -0.225,
     "PickSingleBookFromTable": -0.125,
     "RotateValve": 0.138,
+    "StackSingleBookShelf": -0.1,
     "StackTwoBlocks": 0.275
    }
   }
  },
  "2M->fin6M": {
-  "n_tasks": 1,
-  "mean_reach_change": -0.37578616352201255,
-  "mean_rl_change": -0.11250000000000004,
-  "spearman": NaN,
+  "n_tasks": 8,
+  "mean_reach_change": -0.4015330188679246,
+  "mean_rl_change": 0.031249999999999972,
+  "spearman": -0.4761904761904762,
   "per_task": {
    "reach05": {
-    "LiftTray": -0.376
+    "CubeHandover": -0.203,
+    "LiftPot": -0.269,
+    "LiftTray": -0.376,
+    "PackBox": -0.297,
+    "PickSingleBookFromTable": -0.516,
+    "RotateValve": -0.443,
+    "StackSingleBookShelf": -0.513,
+    "StackTwoBlocks": -0.596
    },
    "rl": {
-    "LiftTray": -0.113
+    "CubeHandover": 0.1,
+    "LiftPot": -0.088,
+    "LiftTray": -0.113,
+    "PackBox": -0.175,
+    "PickSingleBookFromTable": 0.037,
+    "RotateValve": 0.05,
+    "StackSingleBookShelf": 0.175,
+    "StackTwoBlocks": 0.262
    }
   }
  },
  "2M->12M": {
-  "n_tasks": 1,
-  "mean_reach_change": -0.6320754716981132,
-  "mean_rl_change": -0.23750000000000004,
-  "spearman": NaN,
+  "n_tasks": 8,
+  "mean_reach_change": -0.66312893081761,
+  "mean_rl_change": -0.04062500000000002,
+  "spearman": -0.19047619047619052,
   "per_task": {
    "reach05": {
-    "LiftTray": -0.632
+    "CubeHandover": -0.531,
+    "LiftPot": -0.484,
+    "LiftTray": -0.632,
+    "PackBox": -0.759,
+    "PickSingleBookFromTable": -0.712,
+    "RotateValve": -0.772,
+    "StackSingleBookShelf": -0.736,
+    "StackTwoBlocks": -0.678
    },
    "rl": {
-    "LiftTray": -0.238
+    "CubeHandover": 0.062,
+    "LiftPot": -0.213,
+    "LiftTray": -0.238,
+    "PackBox": -0.225,
+    "PickSingleBookFromTable": -0.175,
+    "RotateValve": 0.1,
+    "StackSingleBookShelf": 0.012,
+    "StackTwoBlocks": 0.35
    }
   }
  }

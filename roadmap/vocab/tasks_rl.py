@@ -20,11 +20,11 @@ Reach per task: E1.2 (roadmap/vocab/probe.py --mode invert) on the 6 demo states
 RL per task: DSRL v4 (vla/dsrl.py: MC critic target, 10 critics, noise budget RMS 0.5, utd 5) with the task's own
 episode budget (BUDGET_SECONDS x 20 Hz: 200 steps for LiftPot / LiftTray, 300 PickSingleBookFromTable, 400 for
 CubeHandover / PackBox / RotateValve / StackTwoBlocks, 800 StackSingleBookShelf) and up to 1,500 training attempts
-or the job's wall-clock cap, whichever comes first (the 400-step tasks stop at ~1,100-1,400 attempts; LiftTray's
+or the job's wall-clock cap, whichever comes first (4 of 35 runs stopped early, at 1,268-1,473 attempts; LiftTray's
 runs had 3,000 and are read at their tests after 1,000 and 1,500).
 Tests use the same 40 scenes per task for every model (seeds 200000-200039):
-  base = the BC model with random noise, tested before and after training (80 tries minus the ~9 that were the
-         first episode of a fresh env slot, which succeed far less often on the same scenes: see fresh_slot)
+  base = the BC model with random noise, tested before and after training (80 tries minus the 9 that were the
+         first episode of a fresh env slot: see fresh_slot)
   rl   = the trained controller's test after 1,000 attempts + its next test (1,500 on LiftTray, else the final test
          where training stopped: rl_end_at) (80 tries); rl1000 = the 1,000 test alone (40 tries, same point for all)
   gain = rl - base
@@ -102,10 +102,12 @@ def wilson(k: float, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def fresh_slot(e: dict) -> bool:
-    """FRESH_SLOT: the first episode an env slot runs right after building its env (timing_s.make_env > 0). On the
-    17 LiftTray + per-task runs, the BC model with random noise succeeded on 24.8% of these (153 episodes, round 0)
-    against 39.2% on the same seeds in the final round (43 vs 21 discordant scenes, p = 0.008); later round-0
-    episodes: 37.4% vs 40.4% (p = 0.27). Only round 0's first 9 base episodes are ever first in a slot."""
+    """FRESH_SLOT: the first episode an env slot runs right after building its env (timing_s.make_env > 0). Found
+    post hoc on the first 17 runs: the BC model with random noise succeeded on 24.8% of these (153 episodes, round 0)
+    against 39.2% on the same seeds in the final round (p = 0.008). It did not replicate on the next 23 runs (34.8%
+    vs 36.2%, p = 0.81); other round-0 episodes read 37.3% vs 40.6% over all 40 (p = 0.06). Still dropped, so every
+    run's BC is computed the same way (+0.9 points on average). Only round 0's first 9 base episodes are ever first
+    in a slot."""
     return (e.get("timing_s") or {}).get("make_env", 0) > 0
 
 
@@ -305,8 +307,8 @@ def fig_grid(d: pd.DataFrame, out: Path) -> str:
     h, lab = axes.flat[0].get_legend_handles_labels()
     top = A.title(fig, "Per task: reach within RL's noise budget (bars), success before and after RL (dots)",
                   "Bars: share of 53 first moves the model can still produce with noise RMS ≤ 0.5 (6 demo states x 2 "
-                  "arms per task).\nDots: the same 40 test scenes, 80 tries per dot, 95% intervals. Tasks ordered by "
-                  "the reach the 6M snapshot lost.")
+                  "arms per task).\nDots: the same 40 test scenes (BC 71 tries, after RL 80), 95% intervals. Tasks ordered "
+                  "by the reach the 6M snapshot lost.")
     fig.legend(h, lab, loc="upper right", bbox_to_anchor=(0.995, top + 0.005), ncol=3, frameon=False, fontsize=13)
     A.finish(fig, out, "fig_tasks_rl.png", top - 0.035)
     return "fig_tasks_rl.png"
@@ -324,13 +326,13 @@ def fig_pairs(d: pd.DataFrame, out: Path) -> str:
         ax.axvline(0, color=A.GREY, lw=1)
         ax.scatter(100 * pc.reach05, 100 * pc.rl, s=70, color=MODELS[b][3], zorder=3)
         for r in pc.itertuples():
-            below = r.task == "LiftPot"  # sits next to CubeHandover at the same y in the 6M panel
+            below = b == "6M" and r.task == "LiftPot"  # sits next to CubeHandover at the same y in the 6M panel
             ax.annotate(TASK_LABEL[r.task], (100 * r.reach05, 100 * r.rl), xytext=(6, -16 if below else 4),
                         textcoords="offset points", ha="right" if below else "left", fontsize=12.5, color=A.INK)
         if len(pc) >= 3:
             rho = stats.spearmanr(pc.reach05, pc.rl).statistic
-            ax.text(0.02, 0.03, f"Spearman ρ = {rho:+.2f} over {len(pc)} tasks".replace("-", "−"), transform=ax.transAxes, fontsize=13,
-                    color=INK2)
+            ax.text(0.98, 0.97, f"Spearman ρ = {rho:+.2f} over {len(pc)} tasks".replace("-", "−"), transform=ax.transAxes,
+                    fontsize=13, color=INK2, ha="right", va="top")  # top right: no task sits there in either panel
         ax.set_title(lab)
         ax.set_xlabel("change in reach within RMS 0.5 (points)")
     axes[0].set_ylabel("change in success after RL (points)")
@@ -358,6 +360,41 @@ def curve_points(task: str, m: str) -> pd.DataFrame:
     return pd.DataFrame(pts)
 
 
+LABEL_X = 1640  # x of the curves' label column
+
+
+def fig_models(d: pd.DataFrame, out: Path) -> str:
+    """Model level: BC and after-RL success per task (thin) and the mean over tasks (thick), models in reach order."""
+    tasks = [t for t in ordered_tasks(d) if d[(d.task == t)].rl.notna().all()]
+    reach = d[d.task.isin(tasks)].groupby("model").reach05.mean().reindex(ORDER)
+    x = np.arange(len(ORDER))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 6.2), sharey=True)
+    for ax, (col, lab) in zip(axes, (("base", "BC model with random noise"), ("rl", "after RL (1,000-attempt test + next)"))):
+        p = d[d.task.isin(tasks)].pivot(index="task", columns="model", values=col).reindex(columns=ORDER)
+        for t in tasks:
+            ax.plot(x, 100 * p.loc[t], "-", color="#c9c9c9", lw=1.2, zorder=1)
+        mean = 100 * p.mean()
+        ax.plot(x, mean, "-o", color="#0e3d7e", lw=2.6, ms=10, mec="white", mew=1.5, zorder=3)
+        for i, v in enumerate(mean):
+            ax.annotate(f"{v:.0f}", (i, v), xytext=(0, 11), textcoords="offset points", ha="center", fontsize=13,
+                        color=A.INK, fontweight="bold")
+        ax.set_title(lab, loc="left")
+        ax.set_xticks(x, [f"{m}\nreach {100 * r:.0f}" for m, r in zip(ORDER, reach)], fontsize=12)
+        ax.set_xlim(-0.35, len(ORDER) - 0.65)
+        ax.set_ylim(-3, 103)
+        ax.grid(axis="x", visible=False)
+    axes[0].set_ylabel("success (%)")
+    # name the thin lines once, at the right edge of the RL panel
+    axes[1].annotate("each grey line: one task", (len(ORDER) - 1, 100 * d[d.task.isin(tasks) & (d.model == ORDER[-1])].rl.min()),
+                     xytext=(-8, -16), textcoords="offset points", ha="right", fontsize=12, color=INK2)
+    top = A.title(fig, f"Averaged over {len(tasks)} tasks, RL brings every model to about the same success",
+                  "Models in order of reach within RMS 0.5 (mean over the tasks, under each name). Thick line and "
+                  "numbers: the mean over tasks.\nBC: 71 tries per task; after RL: 80 tries per task, same 40 scenes "
+                  "per task for every model.")
+    A.finish(fig, out, "fig_tasks_models.png", top)
+    return "fig_tasks_models.png"
+
+
 def fig_curves(d: pd.DataFrame, out: Path) -> str:
     """One panel per task: success against training attempts, one line per model."""
     tasks = ordered_tasks(d)
@@ -371,17 +408,18 @@ def fig_curves(d: pd.DataFrame, out: Path) -> str:
             col = MODELS[m][3]
             ax.plot(c.x, 100 * c.y, "-o", color=col, lw=2, ms=6, mec="white", mew=1.2, zorder=3)
             ends.append((float(c.x.iloc[-1]), 100 * float(c.y.iloc[-1]), m, col))
-        # direct labels at the line ends, nudged apart vertically
+        # direct labels in one column right of the last test (runs the time limit stopped end further left),
+        # nudged apart vertically, each tied to its line end by a thin leader in the line's colour
         ends.sort(key=lambda t: t[1])
         last = -99.0
         for x, y, m, col in ends:
-            yl = max(y, last + 7)
-            ax.annotate(m, (x, y), xytext=(x + 40, yl), fontsize=12, color=A.INK, va="center",
-                        arrowprops=dict(arrowstyle="-", color=col, lw=0.8) if abs(yl - y) > 2 else None)
+            yl = max(y, last + 7.5)
+            ax.annotate(m, (x, y), xytext=(LABEL_X, yl), fontsize=12, color=A.INK, va="center",
+                        arrowprops=dict(arrowstyle="-", color=col, lw=0.9, shrinkA=2, shrinkB=3))
             last = yl
         ax.set_title(TASK_LABEL[task], fontsize=13, fontweight="bold", loc="left")
         ax.set_title(f"{BUDGET_STEPS[task]} steps", fontsize=11, color=INK2, loc="right")
-        ax.set_xlim(-60, 1850)
+        ax.set_xlim(-60, 2080)
         ax.set_xticks([0, 500, 1000, 1500])
         ax.set_ylim(-3, 103)
     for ax in axes[:, 0]:
@@ -392,7 +430,7 @@ def fig_curves(d: pd.DataFrame, out: Path) -> str:
         ax.axis("off")
     top = A.title(fig, "Per task: success of the trained controller during RL, from each BC model",
                   "x = 0: the BC model with random noise (tested before and after training). Then the tests after 500 "
-                  "and 1,000 attempts,\nand the last test (1,500, or earlier where the 4.6 h job limit stopped "
+                  "and 1,000 attempts,\nand the last test (1,500, or earlier where the job's time limit stopped "
                   "training). One 40-scene test is uncertain by about ±15 points.")
     A.finish(fig, out, "fig_tasks_curves.png", top)
     return "fig_tasks_curves.png"
@@ -432,6 +470,7 @@ def main():
         fig_grid(d, out)
         fig_pairs(d, out)
         fig_curves(d, out)
+        fig_models(d, out)
 
 
 if __name__ == "__main__":
