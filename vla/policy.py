@@ -1,8 +1,10 @@
-"""The trained nano VLA as a policy: raw simulator observations in, an action chunk out.
+"""The trained VLA (nano or micro16, from the checkpoint's config) as a policy: raw simulator observations in, an
+action chunk out.
 
     policy = VLAPolicy.load("/path/to/ckpt_03000k")          # expert.pt + config.json from vla/train.py
     chunk = policy.predict(images, proprio, grippers, task_id)  # [B, H, 14] cumulative action representation
     policy.horizon                                               # H, the checkpoint's chunk length (30 if not stored)
+    policy.variant                                               # the backbone, config.json "variant" (nano if absent)
 
 The vision encoder runs live here (in training its output came from the cache); everything else is the training
 model. serve.py wraps this in RoboEvalSolution's websocket protocol so its rollout.py can drive the simulator.
@@ -17,7 +19,8 @@ import numpy as np
 import torch
 
 from vla import action_repr as ar
-from vla.common import CAMERAS, HORIZON, VLM_WIDTH, config_horizon, image_features, load_tokenizer, load_vlm, preprocess
+from vla.common import (BACKBONES, CAMERAS, HORIZON, config_horizon, config_variant, image_features, load_tokenizer,
+                        load_vlm, preprocess)
 from vla.model import VLA, ExpertCfg
 
 
@@ -28,17 +31,21 @@ class VLAPolicy:
     def __init__(self, model: VLA, config: dict, device: str, steps: int = 10, temp: float = 1.0):
         self.model, self.config, self.device, self.steps, self.temp = model, config, device, steps, temp
         self.horizon = int(model.horizon)
+        self.variant = config_variant(config)
 
     @classmethod
     def load(cls, ckpt: str, device: str = "cuda", steps: int = 10, temp: float = 1.0) -> "VLAPolicy":
         """On a GPU the frozen backbone runs in bf16 under autocast (as in training); on the CPU everything is fp32,
-        because CPUs without AMX / AVX512-BF16 emulate bf16 matmuls slowly."""
+        because CPUs without AMX / AVX512-BF16 emulate bf16 matmuls slowly. The backbone is the checkpoint's variant."""
         ckpt = Path(ckpt)
         config = json.loads((ckpt / "config.json").read_text())
         assert tuple(config["cameras"]) == CAMERAS, config["cameras"]
+        variant = config_variant(config)
+        assert config.get("vlm", BACKBONES[variant].vlm_id) == BACKBONES[variant].vlm_id, (config.get("vlm"), variant)
         dtype = torch.bfloat16 if str(device).startswith("cuda") else torch.float32
-        vlm = load_vlm(device, dtype=dtype, revision=config.get("vlm_revision", "main"))
-        model = VLA(vlm, load_tokenizer(config.get("vlm_revision", "main")), ExpertCfg(**config["expert"]))
+        revision = config.get("vlm_revision", "main")
+        vlm = load_vlm(device, dtype=dtype, revision=revision, variant=variant)
+        model = VLA(vlm, load_tokenizer(revision, variant=variant), ExpertCfg(**config["expert"]))
         assert model.horizon == config_horizon(config), (model.horizon, config_horizon(config))
         model.expert.load_state_dict(torch.load(ckpt / "expert.pt", map_location="cpu"))
         model.expert.to(device).eval()
@@ -47,8 +54,8 @@ class VLAPolicy:
     def metadata(self) -> dict:
         c = self.config
         return dict(name=c.get("name"), samples=c.get("samples"), step=c.get("step"), commit=c.get("commit"),
-                    vlm=c.get("vlm"), cameras=list(CAMERAS), action_horizon=self.horizon, flow_steps=self.steps,
-                    noise_temp=self.temp)
+                    vlm=c.get("vlm"), variant=self.variant, cameras=list(CAMERAS), action_horizon=self.horizon,
+                    flow_steps=self.steps, noise_temp=self.temp)
 
     @torch.no_grad()
     def predict(self, images: dict, proprio: np.ndarray, grippers: np.ndarray, task_id: np.ndarray,
@@ -63,7 +70,7 @@ class VLAPolicy:
         task = torch.as_tensor(np.asarray(task_id), dtype=torch.long, device=self.device)
         cuda = str(self.device).startswith("cuda")
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=cuda):
-            feats = image_features(self.model.vlm, preprocess(frames)).reshape(B, -1, VLM_WIDTH)
+            feats = image_features(self.model.vlm, preprocess(frames)).reshape(B, -1, self.model.width)
             actions = self.model.sample(feats, task, state, steps=self.steps, generator=generator, n=n, temp=self.temp)
         actions = actions.float().cpu().numpy()
         return actions.reshape(B, n, *actions.shape[1:]) if n > 1 else actions
@@ -73,7 +80,7 @@ class VLAPolicy:
     # encode + decode(noise=torch.randn(B, H, 14, generator=g)) == predict(generator=g)  (vla/dsrl.py --selftest).
     @torch.no_grad()
     def encode(self, images: dict, proprio: np.ndarray, grippers: np.ndarray, task_id: np.ndarray) -> dict:
-        """-> {"feats": [B, 3*64, 576] image tokens (SigLIP + connector), "state": [B, 30] raw model state
+        """-> {"feats": [B, 3*64, width] image tokens (SigLIP + connector), "state": [B, 30] raw model state
         (action_repr.make_state), "task": [B]}, on the policy's device."""
         frames = torch.from_numpy(np.stack([np.asarray(images[c]) for c in CAMERAS], 1))  # [B, 3, H, W, 3]
         B = frames.shape[0]
@@ -81,7 +88,7 @@ class VLAPolicy:
         state = torch.from_numpy(ar.make_state(proprio, grippers)).float().to(self.device)
         task = torch.as_tensor(np.asarray(task_id), dtype=torch.long, device=self.device)
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=str(self.device).startswith("cuda")):
-            feats = image_features(self.model.vlm, preprocess(frames)).reshape(B, -1, VLM_WIDTH)
+            feats = image_features(self.model.vlm, preprocess(frames)).reshape(B, -1, self.model.width)
         return {"feats": feats, "state": state, "task": task}
 
     @torch.no_grad()

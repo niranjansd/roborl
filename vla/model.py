@@ -1,11 +1,11 @@
-"""The small VLA: a frozen SmolVLM2-256M prefix and a trainable flow-matching action expert (π0 / SmolVLA layout).
+"""The small VLA: a frozen SmolVLM2 prefix and a trainable flow-matching action expert (π0 / SmolVLA layout).
 
 Training sees cached image features (cache_features.py); the policy (policy.py) computes them live with the same
-frozen encoder. Shapes for one sample:
+frozen encoder. Shapes for one sample (nano; micro16 in brackets, see expert_cfg):
   prefix  : ~225 tokens = 3 cameras x (64 image tokens + 3 markers) + chat words + instruction, through the frozen LM
-  suffix  : 1 state token + H noisy action tokens, through the expert (30 layers, width 432); H = ExpertCfg.horizon,
-            the chunk length (30 = 1.5 s at 20 Hz for every run before E5; saved in config.json's "expert" dict, and
-            a checkpoint whose config lacks it is a 30-step model)
+  suffix  : 1 state token + H noisy action tokens, through the expert (30 layers, width 432 [16, 720]); H =
+            ExpertCfg.horizon, the chunk length (30 = 1.5 s at 20 Hz for every run before E5; saved in config.json's
+            "expert" dict, and a checkpoint whose config lacks it is a 30-step model)
   attention: at layer i, every suffix token attends to [LM layer i keys/values over the prefix, suffix keys/values]
 The expert's layers start as the identity (adaLN-Zero, as in DiT): every residual branch is multiplied by a gate
 that the flow time predicts and that is initialised to zero.
@@ -19,7 +19,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from vla.common import ACTION_DIM, HORIZON, STATE_DIM, Prompt
+from vla.common import ACTION_DIM, BACKBONES, HORIZON, STATE_DIM, VARIANT, Prompt
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,19 @@ class ExpertCfg:
     rope_theta: float = 100000.0  # the LM's RoPE base, so expert positions continue the prefix's
     horizon: int = HORIZON   # action chunk length H (steps at 20 Hz); only the normalisation buffers' shape and the
     # number of action tokens depend on it, so the weights' shapes do not: an H-step expert has the same parameters
+
+
+def expert_cfg(variant: str = VARIANT, horizon: int = HORIZON) -> ExpertCfg:
+    """The expert's shape for a backbone variant, by the rules behind nano's numbers (expert_cfg("nano") equals
+    ExpertCfg()): one layer per kept LM layer; the LM's query heads, KV heads, head dim and RoPE base (to share its
+    attention); width 0.75 x the LM width (SmolVLA); MLP 8/3 x the width (nano: 432 -> 1152; the small-VLA
+    benchmark's micro16, 720 -> 1920, reports/smallvla/bench_small_vla.py). micro16: 16 layers, width 720, MLP 1920,
+    15 / 5 heads."""
+    bb = BACKBONES[variant]
+    width, mlp = bb.width * 3 // 4, bb.width * 2  # 8/3 x (0.75 x LM width) = 2 x LM width
+    assert width * 4 == bb.width * 3 and mlp * 3 == width * 8, (bb.width, width, mlp)
+    return ExpertCfg(depth=bb.lm_layers, width=width, mlp=mlp, heads=bb.heads, kv=bb.kv, hd=bb.hd,
+                     rope_theta=bb.rope_theta, horizon=horizon)
 
 
 class RMS(nn.Module):
@@ -137,7 +150,8 @@ class Expert(nn.Module):
 
 
 class VLA(nn.Module):
-    """Frozen SmolVLM2 (passed in) + trainable expert."""
+    """Frozen SmolVLM2 (passed in, common.load_vlm) + trainable expert (its shape: expert_cfg(variant), or a
+    checkpoint's config["expert"])."""
 
     def __init__(self, vlm, tokenizer, cfg: ExpertCfg = ExpertCfg()):
         super().__init__()
@@ -146,7 +160,10 @@ class VLA(nn.Module):
         self.expert = Expert(cfg)
         tc = vlm.text_model.config
         assert (tc.num_attention_heads, tc.num_key_value_heads, tc.num_hidden_layers) == (cfg.heads, cfg.kv, cfg.depth)
+        assert len(vlm.text_model.layers) == cfg.depth, (len(vlm.text_model.layers), cfg.depth)  # one per expert layer
+        assert (getattr(tc, "head_dim", None) or tc.hidden_size // tc.num_attention_heads) == cfg.hd
         assert float(tc.rope_theta) == cfg.rope_theta
+        self.width = int(tc.hidden_size)  # the image tokens' width (common.Backbone.width)
 
     def config(self) -> dict:
         return asdict(self.expert.c)
@@ -158,7 +175,7 @@ class VLA(nn.Module):
 
     @torch.no_grad()
     def prefix(self, feats, task):
-        """feats [B, 3*64, 576] image tokens, task [B] -> per-layer LM K/V, prefix mask, prefix lengths.
+        """feats [B, 3*64, width] image tokens, task [B] -> per-layer LM K/V, prefix mask, prefix lengths.
         The LM is frozen and causal, exactly as pretrained; it runs forward only."""
         tm = self.vlm.text_model
         x, mask = self.prompt.embeds(tm.embed_tokens, feats, task)

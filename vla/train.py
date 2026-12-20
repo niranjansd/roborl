@@ -1,8 +1,9 @@
-"""Behaviour cloning of the nano VLA on the RoboEval demos: only the action expert trains, on cached image features.
+"""Behaviour cloning of the small VLA on the RoboEval demos: only the action expert trains, on cached image features.
 
     # cloud (Anyscale L4): cache from S3 -> local disk, train, checkpoints + metrics -> $ROBORL_S3/vla/runs/<name>/
     .venv/bin/python anyscale/submit.py vla-train --instance g6.xlarge --hours 7 \
         --pip torch==2.9.0,transformers==4.57.1,boto3,scipy -- python vla/train.py --name nano_bc1 --samples 3e6
+    # the next size up: --variant micro16 (SmolVLM2-500M, first 16 LM layers; its own feature cache, see vla/common.py)
     # home PC smoke test on the local smoke cache (tiny, <1/4 of the GPU), or on the CPU (fp32, no GPU at all):
     ../.venv-vla/bin/python vla/train.py --smoke --cache /path/to/scratch/cache --name smoke
     CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=3 ../.venv-vla/bin/python vla/train.py --smoke --device cpu \
@@ -13,6 +14,10 @@ What one step does (the supervised-learning view): sample 64 demo frames; inputs
 prefix (forward only); the expert learns, by flow matching, to turn noise into that action chunk. 5% of episodes
 are held out: the validation flow loss uses fixed noise and times (comparable across checkpoints), and the
 "sampled action error" runs the full 10-step sampler, like the policy does in the simulator.
+
+Backbone (--variant, default nano): the frozen VLM, the expert's shape (model.expert_cfg) and the feature cache
+($ROBORL_S3/<common.BACKBONES[variant].cache>, or a local --cache built by cache_features.py --variant <same>; a cache
+of another variant is refused). Saved as config.json's "variant"; every script that loads the checkpoint reads it.
 
 Chunk length (experiment E5): --horizon H (default 30) trains a model that predicts H actions; the targets and pad masks
 are the first H steps of the cached 30-step chunks (the "cumulative" representation is relative to the chunk start, so a
@@ -45,8 +50,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from vla.common import CAMERAS, HORIZON, TOKENS_PER_CAM, VLM_ID, VLM_WIDTH, load_tokenizer, load_vlm  # noqa: E402
-from vla.model import VLA, ExpertCfg  # noqa: E402
+from vla.common import BACKBONES, CAMERAS, HORIZON, TOKENS_PER_CAM, VARIANT, load_tokenizer, load_vlm  # noqa: E402
+from vla.model import VLA, expert_cfg  # noqa: E402
 
 ON_CLOUD = os.environ.get("ROBORL_ON_ANYSCALE") == "1"
 SMALL = ("state", "actions", "pad", "episode", "frame", "task", "instr")
@@ -72,14 +77,15 @@ def s3_parts(uri: str) -> tuple[str, str]:
     return b, k.rstrip("/")
 
 
-def fetch_cache(dest: Path) -> Path:
-    """Copy every finished variation of $ROBORL_S3/vla/cache/v1 to local disk (parallel ranged downloads)."""
+def fetch_cache(dest: Path, cache: str = BACKBONES[VARIANT].cache) -> Path:
+    """Copy every finished variation of $ROBORL_S3/<cache> (vla/cache/v1 = nano's) to local disk (parallel ranged
+    downloads)."""
     import boto3
     from boto3.s3.transfer import TransferConfig
 
     s3 = boto3.client("s3")
     bucket, prefix = s3_parts(os.environ["ROBORL_S3"])
-    prefix += "/vla/cache/v1/"
+    prefix += f"/{cache}/"
     keys = []
     for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
         keys += [(o["Key"], o["Size"]) for o in page.get("Contents", [])]
@@ -108,9 +114,19 @@ def fetch_cache(dest: Path) -> Path:
 class Demos:
     """All cached variations: features stay memory-mapped on disk; states, actions and ids are loaded in RAM."""
 
-    def __init__(self, root: Path, val_every: int = 20, horizon: int = HORIZON):
+    def __init__(self, root: Path, val_every: int = 20, horizon: int = HORIZON, variant: str = VARIANT):
         self.dirs = sorted(d for d in root.iterdir() if (d / "meta.json").exists())
+        bb = BACKBONES[variant]
+        for d in self.dirs:  # a cache of another backbone is never read (caches before variants are nano's)
+            meta = json.loads((d / "meta.json").read_text())
+            got = (meta.get("variant", "nano"), meta.get("model"))
+            if got != (variant, bb.vlm_id):
+                raise SystemExit(f"{d}: a cache of {got}, not of --variant {variant} ({bb.vlm_id})")
         self.feats = [np.load(d / "feats.npy", mmap_mode="r") for d in self.dirs]
+        self.width = bb.width  # image token width
+        bad = [d.name for d, f in zip(self.dirs, self.feats) if f.shape[1:] != (len(CAMERAS), TOKENS_PER_CAM, bb.width)]
+        if bad:
+            raise SystemExit(f"feats.npy of {bad} are not [N, {len(CAMERAS)}, {TOKENS_PER_CAM}, {bb.width}]")
         parts = {k: [np.load(d / f"{k}.npy") for d in self.dirs] for k in SMALL}
         self.var = np.concatenate([np.full(len(p), i, np.int16) for i, p in enumerate(parts["state"])])
         self.row = np.concatenate([np.arange(len(p)) for p in parts["state"]])
@@ -197,11 +213,11 @@ class Demos:
     def batch(self, idx: np.ndarray):
         order = np.argsort(self.var[idx].astype(np.int64) * 10_000_000 + self.row[idx])  # sequential-ish disk reads
         idx = idx[order]
-        feats = np.empty((len(idx), len(CAMERAS), TOKENS_PER_CAM, VLM_WIDTH), np.float16)
+        feats = np.empty((len(idx), len(CAMERAS), TOKENS_PER_CAM, self.width), np.float16)
         for v in np.unique(self.var[idx]):
             m = self.var[idx] == v
             feats[m] = self.feats[v][self.row[idx][m]]  # rows ascending within a variation (sorted above)
-        return dict(feats=torch.from_numpy(feats.reshape(len(idx), -1, VLM_WIDTH)),
+        return dict(feats=torch.from_numpy(feats.reshape(len(idx), -1, self.width)),
                     task=torch.from_numpy(self.task[idx].astype(np.int64)),
                     state=torch.from_numpy(self.state[idx]), actions=torch.from_numpy(self.actions[idx]),
                     pad=torch.from_numpy(self.pad[idx]))
@@ -279,7 +295,11 @@ def evaluate(model: VLA, demos: Demos, val: np.ndarray, batch: int) -> dict:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--name", required=True)
-    p.add_argument("--cache", default="s3", help="'s3' = $ROBORL_S3/vla/cache/v1, or a local cache folder")
+    p.add_argument("--variant", choices=tuple(BACKBONES), default=VARIANT,
+                   help="backbone (vla/common.py BACKBONES): nano = SmolVLM2-256M; micro16 = SmolVLM2-500M, first 16 "
+                        "LM layers. Sets the expert's shape and the cache; saved as config.json's variant")
+    p.add_argument("--cache", default="s3",
+                   help="'s3' = $ROBORL_S3/<the variant's cache> (nano: vla/cache/v1), or a local cache folder")
     p.add_argument("--samples", type=float, default=3e6, help="training samples (frames) seen in total")
     p.add_argument("--batch", type=int, default=64)
     p.add_argument("--lr", type=float, default=1e-4)
@@ -339,13 +359,13 @@ def main():
         run_prefix = f"{root}/vla/runs/{a.name}"
     if a.cache == "s3":
         base = "/mnt/local_storage" if os.path.isdir("/mnt/local_storage") else None
-        cache = fetch_cache(Path(tempfile.mkdtemp(prefix="vla_cache_", dir=base)))
+        cache = fetch_cache(Path(tempfile.mkdtemp(prefix="vla_cache_", dir=base)), BACKBONES[a.variant].cache)
     else:
         cache = Path(a.cache)
     out = Path(tempfile.mkdtemp(prefix=f"vla_run_{a.name}_")) if ON_CLOUD else cache.parent / f"run_{a.name}"
     out.mkdir(parents=True, exist_ok=True)
 
-    demos = Demos(cache, val_every=2 if a.smoke else 20, horizon=a.horizon)
+    demos = Demos(cache, val_every=2 if a.smoke else 20, horizon=a.horizon, variant=a.variant)
     log(f"{len(demos.dirs)} variations, {demos.n_episodes} episodes ({demos.n_val_episodes} held out), "
         f"{len(demos.train_idx)} training frames, {len(demos.val_idx)} validation frames")
     log(f"chunk length H = {a.horizon} ({a.horizon / 20:.2f} s at 20 Hz)")
@@ -363,8 +383,10 @@ def main():
     rng = np.random.default_rng(1)
     val = np.sort(rng.choice(demos.val_idx, min(a.val_frames, len(demos.val_idx)), replace=False))
 
-    vlm = load_vlm("cuda") if cuda else load_vlm(DEV, dtype=torch.float32)
-    model = VLA(vlm, load_tokenizer(), ExpertCfg(horizon=a.horizon))
+    bb = BACKBONES[a.variant]
+    log(f"backbone {a.variant}: {bb.vlm_id}, first {bb.lm_layers} LM layers, width {bb.width}")
+    vlm = load_vlm("cuda", variant=a.variant) if cuda else load_vlm(DEV, dtype=torch.float32, variant=a.variant)
+    model = VLA(vlm, load_tokenizer(variant=a.variant), expert_cfg(a.variant, a.horizon))
     for k, v in demos.stats().items():
         getattr(model.expert, k).copy_(torch.as_tensor(v, dtype=torch.float32))
     model.expert.to(DEV).train()
@@ -411,8 +433,9 @@ def main():
     eval_steps = max(1, int(a.eval_every / a.batch))
     from vla import common
 
-    run_info = dict(name=a.name, args=vars(a), vlm=VLM_ID, vlm_revision=common.VLM_REVISION, cameras=list(CAMERAS),
-                    instructions=common.INSTRUCTIONS, horizon=model.horizon, expert=model.config(), trainable=n_params,
+    run_info = dict(name=a.name, args=vars(a), variant=a.variant, vlm=bb.vlm_id, vlm_revision=bb.revision,
+                    lm_layers=bb.lm_layers, cameras=list(CAMERAS), instructions=common.INSTRUCTIONS,
+                    horizon=model.horizon, expert=model.config(), trainable=n_params,
                     metric_steps=dict(exec=min(8, model.horizon), last=model.horizon),
                     variations=[d.name for d in demos.dirs], train_frames=int(len(demos.train_idx)),
                     val_frames=int(len(demos.val_idx)), sampling=sampling, commit=os.environ.get("GIT_COMMIT", ""))

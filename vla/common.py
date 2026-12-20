@@ -1,4 +1,4 @@
-"""Shared pieces of the small VLA: the frozen pretrained VLM (SmolVLM2-256M), image preprocessing, the frozen image
+"""Shared pieces of the small VLA: the frozen pretrained VLM (SmolVLM2), image preprocessing, the frozen image
 features that get cached, and the prompt layout the frozen language model reads.
 
 The policy follows SmolVLA's recipe (Shukor et al. 2025) at the smallest public size:
@@ -7,19 +7,27 @@ The policy follows SmolVLA's recipe (Shukor et al. 2025) at the smallest public 
   -> a NEW action expert (trained) that attends to the language model's keys/values at every layer.
 Only the expert learns, so everything up to the connector is computed once per camera frame and cached
 (cache_features.py), and the language model runs forward-only during training.
+
+Backbone variants (BACKBONES): "nano" (above, the default) and "micro16", SmolVLA's own backbone: SmolVLM2-500M with
+the first 16 of its 32 LM layers (width 960). A run picks one with train.py --variant; its checkpoints carry it as
+config.json's "variant" (absent = nano, every run before micro16), and every script that loads a checkpoint reads it
+from there (config_variant). The feature cache is per variant (Backbone.cache), as the connector's width differs.
 """
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 import torch
 import torch.nn.functional as F
 
+# nano's backbone (the default variant); BACKBONES below holds every variant
 VLM_ID = "HuggingFaceTB/SmolVLM2-256M-Video-Instruct"
 VLM_REVISION = "9cda5c165b28c68a52e9bb542d2b89f0f6963709"  # the Hub's main on 2026-11-27 (last modified 2026-11-13,
 # before the feature cache of 2026-11-26), so every run so far used these weights although they asked for "main"
 CAMERAS = ("head", "left_wrist", "right_wrist")  # RoboEval camera names; one overview + both wrists (ALOHA layout)
 IMG = 512           # SmolVLM's vision encoder resolution; the 256 px sim frames are upsampled (as SmolVLA does)
 TOKENS_PER_CAM = 64  # 32 x 32 patches, pixel-shuffled 4 x 4 -> 8 x 8 tokens
-VLM_WIDTH = 576
+VLM_WIDTH = 576     # nano's LM width = the connector's output width; a variant's is BACKBONES[variant].width
 HORIZON = 30         # action chunk: 30 steps = 1.5 s at 20 Hz, as the reference solution uses. The DEFAULT chunk length
 # and the length of the cached target chunks (cache_features.py); a model's own length is ExpertCfg.horizon (train.py
 # --horizon H trains on the first H steps), read from a checkpoint with config_horizon()
@@ -40,27 +48,74 @@ INSTRUCTIONS = {
 }
 
 
+@dataclass(frozen=True)
+class Backbone:
+    """A frozen pretrained SmolVLM2 and how much of its language model (LM) the policy keeps. The LM shape numbers are
+    the HF text_config's (transformers.AutoConfig); VLA (model.py) checks them against the loaded model."""
+    vlm_id: str
+    revision: str
+    width: int        # LM hidden size = the connector's output width = the width of one cached image token
+    lm_layers: int    # the LM's first lm_layers layers are kept; the rest are deleted after loading (SmolVLA)
+    heads: int        # LM query heads, KV heads, head dim and RoPE base: the expert shares the LM's attention
+    kv: int
+    hd: int
+    cache: str        # the feature cache's prefix under $ROBORL_S3 (cache_features.py writes it, train.py reads it)
+    rope_theta: float = 100000.0
+
+
+BACKBONES = {
+    # SmolVLM2-256M: SigLIP-B/16 (512 px) + SmolLM2-135M-class LM, all 30 layers (MLP 1536, vocab 49280)
+    "nano": Backbone(VLM_ID, VLM_REVISION, width=VLM_WIDTH, lm_layers=30, heads=9, kv=3, hd=64, cache="vla/cache/v1"),
+    # SmolVLM2-500M: the same SigLIP-B/16 at 512 px and 4 x 4 pixel shuffle (64 tokens per camera), LM of 32 layers
+    # (width 960, 15 heads, 5 KV heads, head dim 64, MLP 2560, vocab 49280), cut to its first 16 layers as SmolVLA
+    # does (Shukor et al. 2025: num_vlm_layers = 16). Revision: the Hub's main on 2026-12-20 (last modified 2026-11-13)
+    "micro16": Backbone("HuggingFaceTB/SmolVLM2-500M-Video-Instruct", "4cde9d208e19519c36917aa170fffc7e381aa0ad",
+                        width=960, lm_layers=16, heads=15, kv=5, hd=64, cache="vla/cache/v1_micro16"),
+}
+VARIANT = "nano"  # the default variant
+
+
+def config_variant(config: dict) -> str:
+    """Backbone variant of a checkpoint from its config.json dict (vla/train.py): config["variant"]; checkpoints from
+    before variants existed lack it and are nano."""
+    v = config.get("variant", VARIANT)
+    if v not in BACKBONES:
+        raise ValueError(f"unknown backbone variant {v!r} (known: {', '.join(BACKBONES)})")
+    return v
+
+
 def config_horizon(config: dict) -> int:
     """Action chunk length of a checkpoint from its config.json dict (vla/train.py): config["expert"]["horizon"];
     checkpoints from before the chunk length was configurable lack it and are 30-step models."""
     return int((config.get("expert") or {}).get("horizon", HORIZON))
 
 
-def load_vlm(device="cuda", dtype=torch.bfloat16, revision=VLM_REVISION):
-    """The pretrained SmolVLM2 backbone (vision encoder, connector, language model), frozen, in eval mode."""
+def load_vlm(device="cuda", dtype=torch.bfloat16, revision=None, variant=VARIANT):
+    """The pretrained SmolVLM2 backbone of `variant` (vision encoder, connector, language model), frozen, in eval mode.
+    revision None = the variant's pinned revision (Backbone.revision)."""
     from transformers import AutoModelForImageTextToText
 
-    full = AutoModelForImageTextToText.from_pretrained(VLM_ID, revision=revision, torch_dtype=dtype)
-    vlm = full.model.to(device).eval()  # drop the LM head: the policy never generates text
+    bb = BACKBONES[variant]
+    full = AutoModelForImageTextToText.from_pretrained(bb.vlm_id, revision=revision or bb.revision, torch_dtype=dtype)
+    vlm = full.model  # drop the LM head: the policy never generates text
+    del full
+    tm = vlm.text_model
+    if bb.lm_layers < len(tm.layers):  # keep the first lm_layers; the others are freed here, before .to(device)
+        tm.layers = tm.layers[:bb.lm_layers]
+        tm.config.num_hidden_layers = bb.lm_layers  # the KV cache allocates one entry per configured layer
+        if getattr(tm.config, "layer_types", None):
+            tm.config.layer_types = tm.config.layer_types[:bb.lm_layers]
+    vlm = vlm.to(device).eval()
     for p in vlm.parameters():
         p.requires_grad_(False)
     return vlm
 
 
-def load_tokenizer(revision=VLM_REVISION):
+def load_tokenizer(revision=None, variant=VARIANT):
     from transformers import AutoTokenizer
 
-    return AutoTokenizer.from_pretrained(VLM_ID, revision=revision)
+    bb = BACKBONES[variant]
+    return AutoTokenizer.from_pretrained(bb.vlm_id, revision=revision or bb.revision)
 
 
 def preprocess(frames: torch.Tensor) -> torch.Tensor:
@@ -74,7 +129,8 @@ def preprocess(frames: torch.Tensor) -> torch.Tensor:
 
 @torch.no_grad()
 def image_features(vlm, pixels: torch.Tensor) -> torch.Tensor:
-    """[N, 3, 512, 512] -> [N, 64, 576]: SigLIP, then the pixel-shuffle connector. This is what gets cached."""
+    """[N, 3, 512, 512] -> [N, 64, width] (576 nano, 960 micro16): SigLIP, then the pixel-shuffle connector. This is
+    what gets cached."""
     h = vlm.vision_model(pixel_values=pixels.to(vlm.dtype)).last_hidden_state  # [N, 1024, 768]
     return vlm.connector(h)
 
@@ -106,7 +162,7 @@ class Prompt:
         self.image_pos = torch.tensor([i for i, t in enumerate(head) if t == img])  # [n_cams * 64]
 
     def embeds(self, embed_tokens, feats: torch.Tensor, task: torch.Tensor):
-        """feats [B, n_cams * 64, 576] cached image tokens, task [B] -> inputs_embeds [B, L, 576], mask [B, L]."""
+        """feats [B, n_cams * 64, width] cached image tokens, task [B] -> inputs_embeds [B, L, width], mask [B, L]."""
         dev = feats.device
         ids, mask = self.ids.to(dev)[task], self.mask.to(dev)[task]
         x = embed_tokens(ids)

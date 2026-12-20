@@ -21,9 +21,11 @@ What it serves (one websocket, openpi_client msgpack_numpy frames, one request -
 Explicit noise only: noise temperature does not apply (the caller draws N(0, I) * temp itself, 1 by default).
 
 Checkpoints: each --ckpt dir holds expert.pt + config.json (vla/train.py). The chunk length H comes from the checkpoint
-(config["expert"]["horizon"], else config["horizon"], else 30). Every checkpoint must use the same frozen VLM revision.
+(config["expert"]["horizon"], else config["horizon"], else 30). Every checkpoint must use the same frozen VLM: the same
+backbone variant (config["variant"], nano when absent) and revision.
 The vla modules are imported from --code-root (default: the frozen snapshot ~/code/learnrl/roborl_base, so parallel
-edits of vla/ cannot change a run); checkpoints with H != 30 need a code root whose vla/model.py knows the horizon (E5).
+edits of vla/ cannot change a run); checkpoints with H != 30 need a code root whose vla/model.py knows the horizon (E5),
+and micro16 checkpoints one whose vla/common.py knows backbone variants (BACKBONES).
 CPU only, fp32 (the cloud evals ran bf16 autocast on a GPU: the same noise gives a slightly different chunk there).
 """
 from __future__ import annotations
@@ -46,6 +48,10 @@ def ckpt_horizon(config: dict) -> int:
     return int(config.get("expert", {}).get("horizon", config.get("horizon", 30)))
 
 
+def ckpt_variant(config: dict) -> str:
+    return config.get("variant", "nano")  # = vla.common.config_variant (read here so that old code roots work)
+
+
 def ckpt_name(path: Path) -> str:
     """'<run>/<ckpt>' (e.g. nano_12M_cos/ckpt_012000k)."""
     return f"{path.parent.name}/{path.name}"
@@ -57,6 +63,7 @@ class Experts:
     def __init__(self, ckpts: list, steps: int):
         import torch
 
+        import vla.common
         from vla.model import Expert, ExpertCfg
         from vla.policy import VLAPolicy
 
@@ -71,12 +78,17 @@ class Experts:
             cfg = json.loads((p / "config.json").read_text())
             name = ckpt_name(p)
             if first is None:
+                if ckpt_variant(cfg) != "nano" and not hasattr(vla.common, "BACKBONES"):
+                    raise SystemExit(f"{p} is a {ckpt_variant(cfg)} checkpoint, but the code root's vla/common.py "
+                                     f"({vla.common.__file__}) predates backbone variants: pass a newer --code-root")
                 self.policy = first = VLAPolicy.load(str(p), device="cpu", steps=steps)
-                self.vlm_rev = cfg.get("vlm_revision", "main")
+                self.vlm_rev, self.variant = cfg.get("vlm_revision", "main"), ckpt_variant(cfg)
                 expert = first.model.expert
             else:
                 if cfg.get("vlm_revision", "main") != self.vlm_rev:
                     raise SystemExit(f"{p}: VLM revision {cfg.get('vlm_revision')} != {self.vlm_rev}")
+                if ckpt_variant(cfg) != self.variant:
+                    raise SystemExit(f"{p}: backbone {ckpt_variant(cfg)} != {self.variant}")
                 expert = Expert(ExpertCfg(**cfg["expert"]))
                 expert.load_state_dict(torch.load(p / "expert.pt", map_location="cpu"))
                 expert.eval()
@@ -134,8 +146,8 @@ def handle(E: Experts, req: dict) -> dict:
     kind = req.get("type")
     if kind == "ping":
         return {"metadata": {"ckpts": E.meta, "cameras": list(E.policy.cameras), "flow_steps": E.steps,
-                             "vlm_revision": E.vlm_rev, "server": "roborl/vla/noise_probe_server.py",
-                             "torch_threads": E.torch.get_num_threads()}}
+                             "vlm_revision": E.vlm_rev, "variant": E.variant,
+                             "server": "roborl/vla/noise_probe_server.py", "torch_threads": E.torch.get_num_threads()}}
     if kind == "forget":
         E.cache.pop(req["key"], None)
         return {"ok": True}

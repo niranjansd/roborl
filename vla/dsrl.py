@@ -44,11 +44,11 @@ Every choice, and why (the defaults of Cfg below; each is a --flag):
                  effective horizon 100 decisions > an episode, i.e. near-undiscounted within one).
   terminals      every episode end is terminal (no bootstrap): success, fail and unhealthy end the task, and the budget
                  end is terminal because the time left is in the state (t / 200 below), so the MDP is Markov.
-  state (actor and critic input, 1759 dims) = what the policy already computes, no extra vision cost:
-                 per camera the mean over its 64 frozen image tokens (SigLIP + connector, 576 wide; the features the BC
-                 expert attends to) with a parameter-free LayerNorm per camera (3 x 576), the policy's 30-dim robot state
-                 (14 arm joints, 2 gripper openings, 14 joint velocities) normalised by the BC model's own state
-                 mean / std, and the episode clock t / 200. No task id (one task).
+  state (actor and critic input, 1759 dims; micro16: 2911) = what the policy already computes, no extra vision cost:
+                 per camera the mean over its 64 frozen image tokens (SigLIP + connector, 576 wide, micro16 960; the
+                 features the BC expert attends to) with a parameter-free LayerNorm per camera (3 x 576), the policy's
+                 30-dim robot state (14 arm joints, 2 gripper openings, 14 joint velocities) normalised by the BC
+                 model's own state mean / std, and the episode clock t / 200. No task id (one task).
   actor          MLP 1759 -> 1024 -> 1024 -> 1024, each Linear -> LayerNorm -> Tanh, then two heads: mean and log std
                  (420 each; log std clamped to [-20, 2] as SB3). Paper: 3 layers, tanh, layer norm on all but the last
                  layer (Table 3); width 1024 = its pi0-DROID setting, the one whose inputs are VLM features (Table 11).
@@ -187,8 +187,8 @@ from vla.serve import GRIPPER_DIM, PROPRIO_DIM, as_hwc, import_msgpack_numpy  # 
 
 log = logging.getLogger("vla.dsrl")
 HORIZON = 30  # the chunk length of checkpoints whose config has no expert.horizon (everything before E5)
-N_CAMS, CAM_TOKENS, VLM_WIDTH, STATE_DIM = 3, 64, 576, 30
-OBS_DIM = N_CAMS * VLM_WIDTH + STATE_DIM + 1  # pooled image features, robot state, clock
+N_CAMS, CAM_TOKENS, VLM_WIDTH, STATE_DIM = 3, 64, 576, 30  # VLM_WIDTH: nano's; a run's own is Cfg.vlm_width
+OBS_DIM = N_CAMS * VLM_WIDTH + STATE_DIM + 1  # pooled image features, robot state, clock (nano's; Cfg.obs_dim)
 LOG_STD_MIN, LOG_STD_MAX = -20.0, 2.0  # SB3's SAC actor
 
 
@@ -238,10 +238,16 @@ class Cfg:
     critic_target: str = "td"       # td: the bootstrapped target; mc: the episode's observed discounted return-to-go
     mc_mix: float = 1.0             # with critic_target mc: y = beta g + (1 - beta) TD target, beta = this (1 = pure MC)
     horizon: int = HORIZON          # the chunk length H: set from the checkpoint (config["expert"]["horizon"]), no flag
+    vlm_width: int = VLM_WIDTH      # image token width: set from the checkpoint's backbone (config["variant"]), no flag
 
     @property
     def d(self) -> int:
         return self.horizon * ACTION_DIM if self.latent == "full" else ACTION_DIM
+
+    @property
+    def obs_dim(self) -> int:
+        """The actor's / critics' input: pooled image features per camera, robot state, clock (make_obs)."""
+        return N_CAMS * self.vlm_width + STATE_DIM + 1
 
     @property
     def beta(self) -> float:
@@ -258,7 +264,7 @@ class Cfg:
         return math.ceil(self.max_steps / self.replan)
 
 
-NOT_FLAGS = ("horizon",)  # Cfg fields that come from the checkpoint, not the command line
+NOT_FLAGS = ("horizon", "vlm_width")  # Cfg fields that come from the checkpoint, not the command line
 
 
 def ckpt_horizon(ckpt) -> int:
@@ -267,11 +273,22 @@ def ckpt_horizon(ckpt) -> int:
     return int((config.get("expert") or {}).get("horizon", HORIZON))  # = vla.common.config_horizon
 
 
+def ckpt_vlm_width(ckpt) -> int:
+    """The image token width of a BC checkpoint's backbone (config.json's variant; absent = nano, 576)."""
+    from vla.common import BACKBONES, config_variant
+
+    return BACKBONES[config_variant(json.loads((Path(ckpt) / "config.json").read_text()))].width
+
+
 def check_horizon(policy, cfg: Cfg) -> None:
-    """The loaded policy generates the chunk length the config says (VLAPolicy.horizon; 30 before E5's code)."""
+    """The loaded policy generates the chunk length the config says (VLAPolicy.horizon; 30 before E5's code), and its
+    image tokens are as wide as the config expects (Cfg.vlm_width, so the actor's input is Cfg.obs_dim wide)."""
     h = int(getattr(policy, "horizon", HORIZON))
     if h != cfg.horizon:
         raise SystemExit(f"the policy generates {h}-step chunks but its config.json says {cfg.horizon}")
+    w = int(getattr(getattr(policy, "model", None), "width", VLM_WIDTH))
+    if w != cfg.vlm_width:
+        raise SystemExit(f"the policy's image tokens are {w} wide but the DSRL config expects {cfg.vlm_width}")
 
 
 # ── networks ─────────────────────────────────────────────────────────────────
@@ -399,8 +416,8 @@ def returns_to_go(rewards: list, gamma: float) -> list:
 class SAC:
     def __init__(self, cfg: Cfg, device):
         self.cfg, self.device, d = cfg, device, cfg.d
-        self.actor = Actor(OBS_DIM, d, cfg.hidden, cfg.layers).to(device)
-        self.critic = Critics(cfg.n_critics, OBS_DIM, d, cfg.hidden, cfg.layers).to(device)
+        self.actor = Actor(cfg.obs_dim, d, cfg.hidden, cfg.layers).to(device)
+        self.critic = Critics(cfg.n_critics, cfg.obs_dim, d, cfg.hidden, cfg.layers).to(device)
         self.critic_t = copy.deepcopy(self.critic).requires_grad_(False)
         self.log_alpha = torch.tensor(math.log(cfg.init_alpha_x_d / d), device=device, requires_grad=True)
         fused = {"fused": True} if str(device).startswith("cuda") else {}
@@ -552,11 +569,13 @@ class SAC:
 
 
 def make_obs(policy, enc: dict, t_frac: torch.Tensor) -> torch.Tensor:
-    """The actor's / critics' input [B, 1759] from encode()'s output (no extra vision): per-camera mean of the 64 image
-    tokens with a parameter-free LayerNorm, the robot state normalised by the BC model's stats, and the clock."""
+    """The actor's / critics' input [B, obs_dim] (1759 nano, 2911 micro16) from encode()'s output (no extra vision):
+    per-camera mean of the 64 image tokens with a parameter-free LayerNorm, the robot state normalised by the BC model's
+    stats, and the clock."""
     feats = enc["feats"].float()
     B = feats.shape[0]
-    img = F.layer_norm(feats.view(B, N_CAMS, CAM_TOKENS, VLM_WIDTH).mean(2), (VLM_WIDTH,)).flatten(1)
+    W = feats.shape[-1]  # the backbone's width (Cfg.vlm_width)
+    img = F.layer_norm(feats.view(B, N_CAMS, CAM_TOKENS, W).mean(2), (W,)).flatten(1)
     e = policy.model.expert
     state = (enc["state"].float() - e.state_mean) / e.state_std
     return torch.cat([img, state, t_frac.to(img.device, torch.float32)[:, None]], 1)
@@ -632,7 +651,7 @@ class Learner:
         torch.manual_seed(cfg.seed)
         self.gen = torch.Generator(device=device).manual_seed(cfg.seed + 1)  # training noise / replay sampling
         self.sac = SAC(cfg, device)
-        self.buf = Replay(cfg.buffer, OBS_DIM, cfg.d, device)
+        self.buf = Replay(cfg.buffer, cfg.obs_dim, cfg.d, device)
         self.q: queue.Queue = queue.Queue()
         self.episodes: dict[int, Episode] = {}  # job id -> episode, from its first policy request to its end
         self.active: dict[int, dict] = {}       # job id -> job, from dispatch to its end message
@@ -989,7 +1008,7 @@ class Learner:
 
     # ── outputs ──
     def save_ckpt(self, rnd: Round | None):
-        meta = {"cfg": dataclasses.asdict(self.cfg), "obs_dim": OBS_DIM, "train_done": self.train_done,
+        meta = {"cfg": dataclasses.asdict(self.cfg), "obs_dim": self.cfg.obs_dim, "train_done": self.train_done,
                 "transitions": self.transitions, "updates": self.sac.updates, "utc": time.strftime("%FT%TZ", time.gmtime())}
         saves = [("learner.pt", {**meta, "sac": self.sac.state_dict()})]
         if rnd is not None and rnd.actor is not None:
@@ -1214,8 +1233,9 @@ def selftest(a, cfg: Cfg):
     other = policy.decode(enc, torch.zeros_like(noise))
     print(f"selftest: zero noise vs N(0, I) noise: mean |diff| {float(np.abs(other - got).mean()):.3f} (should be > 0)")
     obs = make_obs(policy, enc, torch.tensor([0.0, 0.5]))
-    assert obs.shape == (B, OBS_DIM) and torch.isfinite(obs).all(), obs.shape
-    print(f"selftest: obs {tuple(obs.shape)}, image part mean {obs[:, :1728].mean():.3f} std {obs[:, :1728].std():.3f}")
+    assert obs.shape == (B, cfg.obs_dim) and torch.isfinite(obs).all(), obs.shape
+    ni = N_CAMS * cfg.vlm_width
+    print(f"selftest: obs {tuple(obs.shape)}, image part mean {obs[:, :ni].mean():.3f} std {obs[:, :ni].std():.3f}")
     with tempfile.TemporaryDirectory() as td:
         small = dataclasses.replace(cfg, buffer=512, batch=32, hidden=64, warmup_episodes=0, log_every=2)
         L = Learner(small, policy, a.device, Path(td), max_batch=8)
@@ -1262,8 +1282,8 @@ def selftest_v4(a, cfg: Cfg, policy, img: dict, prop, grip):
     # (2) the target: y = g exactly (no actor, no entropy, no bootstrap); a mix; q_clip a no-op on g
     torch.manual_seed(0)
     v4 = Cfg(hidden=32, batch=6, n_critics=10, target_subset=2, actor_pessimism=1.0, shift_rms=0.5,
-             critic_target="mc", horizon=cfg.horizon)
-    s2 = torch.randn(6, OBS_DIM, device=device)
+             critic_target="mc", horizon=cfg.horizon, vlm_width=cfg.vlm_width)
+    s2 = torch.randn(6, v4.obs_dim, device=device)
     r = torch.tensor(rw + [0.0, 1.0], device=device)
     done, g = (torch.arange(6, device=device) % 2).float(), torch.tensor(hand + [0.0, 3.0], device=device)
     sac = SAC(v4, device)
@@ -1285,7 +1305,7 @@ def selftest_v4(a, cfg: Cfg, policy, img: dict, prop, grip):
     print(f"selftest v4: return-to-go of a toy episode = the hand sum ({', '.join(f'{x:.4f}' for x in hand)}); "
           f"mc target = g exactly (no sampling); mc-mix 0.25 = 0.25 g + 0.75 TD; q_clip leaves g unchanged")
     # (3) calibration: the critics' Q against g on the transitions whose g is known; NaN when none is
-    s, act = torch.randn(6, OBS_DIM, device=device), torch.rand(6, v4.d, device=device) * 2 - 1
+    s, act = torch.randn(6, v4.obs_dim, device=device), torch.rand(6, v4.d, device=device) * 2 - 1
     gh = g.clone()
     gh[::2] = math.nan
     known = torch.isfinite(gh)
@@ -1354,7 +1374,7 @@ def selftest_v3(device):
     torch.manual_seed(0)
     v3 = Cfg(hidden=32, batch=64, n_critics=10, target_subset=2, actor_pessimism=1.0, q_clip=True, shift_rms=0.5)
     B, d = v3.batch, v3.d
-    s, s2 = torch.randn(B, OBS_DIM, device=device), torch.randn(B, OBS_DIM, device=device)
+    s, s2 = torch.randn(B, v3.obs_dim, device=device), torch.randn(B, v3.obs_dim, device=device)
     act = torch.rand(B, d, device=device) * 2 - 1
     # (1) ensemble: one batched network of 10 independent members; a subset runs exactly those members
     sac = SAC(v3, device)
@@ -1402,9 +1422,9 @@ def selftest_v3(device):
     print("selftest v3: actor objective = ensemble mean - 1 std (same mean, more disagreement -> lower); "
           "min when pessimism < 0")
     # (4) the budget's multiplier: up while violated, down while slack; and the actor feels it
-    buf = Replay(512, OBS_DIM, d, device)
+    buf = Replay(512, v3.obs_dim, d, device)
     for i in range(256):
-        buf.add(torch.randn(OBS_DIM), torch.rand(d) * 2 - 1, float(i % 4 == 0), torch.randn(OBS_DIM), i % 9 == 0)
+        buf.add(torch.randn(v3.obs_dim), torch.rand(d) * 2 - 1, float(i % 4 == 0), torch.randn(v3.obs_dim), i % 9 == 0)
     gen = torch.Generator(device=device).manual_seed(3)
     for rho, way in ((0.05, "violated"), (1.45, "slack")):
         torch.manual_seed(0)
@@ -1461,7 +1481,8 @@ def main():
             p.add_argument("--" + f.name.replace("_", "-"), type=type(f.default), default=f.default,
                            help=f"Cfg.{f.name} (default {f.default})")
     a = p.parse_args()
-    cfg = Cfg(**{f.name: getattr(a, f.name) for f in flags}, horizon=ckpt_horizon(a.ckpt))
+    cfg = Cfg(**{f.name: getattr(a, f.name) for f in flags}, horizon=ckpt_horizon(a.ckpt),
+              vlm_width=ckpt_vlm_width(a.ckpt))
     if cfg.latent not in ("full", "repeat"):
         p.error("--latent: full or repeat")
     if not 1 <= cfg.replan <= cfg.horizon:
@@ -1501,10 +1522,11 @@ def main():
                  cfg.beta, f"{cfg.beta:g} mc + {1 - cfg.beta:g} td"), cfg.q_clip, cfg.r_max, cfg.n_critics,
              cfg.target_subset or "all", "min" if cfg.actor_pessimism < 0 else f"mean - {cfg.actor_pessimism:g} std",
              f"rms <= {cfg.shift_rms:g}" if cfg.shift_rms > 0 else "off", cfg.utd)
-    (out / "config.json").write_text(json.dumps({"cfg": dataclasses.asdict(cfg), "latent_dim": cfg.d, "obs_dim": OBS_DIM,
-                                                 "max_decisions": cfg.max_decisions, "r_max": cfg.r_max,
-                                                 "device": a.device, "max_batch": a.max_batch, "server": meta,
-                                                 "commit": os.environ.get("GIT_COMMIT"), "argv": sys.argv}, indent=1))
+    (out / "config.json").write_text(json.dumps({"cfg": dataclasses.asdict(cfg), "latent_dim": cfg.d,
+                                                 "obs_dim": cfg.obs_dim, "max_decisions": cfg.max_decisions,
+                                                 "r_max": cfg.r_max, "device": a.device, "max_batch": a.max_batch,
+                                                 "server": meta, "commit": os.environ.get("GIT_COMMIT"),
+                                                 "argv": sys.argv}, indent=1))
     learner = Learner(cfg, policy, a.device, out, a.max_batch)
     th = threading.Thread(target=learner.run, daemon=True, name="learner")
     th.start()

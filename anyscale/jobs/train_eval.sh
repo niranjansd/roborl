@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Train a nano VLA run, then evaluate its final checkpoint in the simulator, on the same Anyscale node.
+# Train a small VLA run (nano by default; --variant micro16 passes through to train.py), then evaluate its final
+# checkpoint in the simulator, on the same Anyscale node.
 # One node instead of two saves a node start-up and keeps a lever-study arm to a single submission.
 #
 #   .venv/bin/python anyscale/submit.py vla-arm --instance g6.xlarge --hours 3 \
@@ -67,7 +68,7 @@ CKPT=$(python -c "import math,sys; s=float(sys.argv[1]); b=64
 for i,x in enumerate(sys.argv[2:]):
     if x=='--batch': b=int(sys.argv[2:][i+1])
 print(f'ckpt_{math.ceil(s/b)*b//1000:06d}k')" "$SAMPLES" "$@")
-# the training cache (~92 GB on the local disk) is no longer needed by the evaluation
+# the training cache (~92 GB for nano, ~152 GB for micro16, on the local disk) is no longer needed by the evaluation
 rm -rf /mnt/local_storage/vla_cache_* 2>/dev/null || true
 
 find_res() {  # the RoboEvalSolution checkout + .venv-sim that an earlier evaluation of this job built (eval_vla.sh WORK)

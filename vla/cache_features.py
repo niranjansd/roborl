@@ -9,13 +9,19 @@ compute at 512 px, see the "Small-VLA benchmark" tab).
     # home PC smoke test (tiny: one parquet file, 120 frames, <1/4 of the GPU), written to a local folder:
     ../.venv-vla/bin/python vla/cache_features.py --smoke --out /path/to/scratch/cache
 
+--variant (default nano) picks the backbone (vla/common.py BACKBONES). Each variant has its own cache: on S3
+$ROBORL_S3/<BACKBONES[variant].cache> (nano: vla/cache/v1, micro16: vla/cache/v1_micro16); locally, give each its own
+--out. meta.json records the variant, and train.py refuses a cache of another one. Image tokens are the connector's
+output, as wide as the LM: 576 (nano), 960 (micro16).
+
 Per variation (e.g. LiftTrayPosition) it writes:
-  feats.npy    float16 [N, 3, 64, 576]  connector output for head, left_wrist, right_wrist (the LM's input tokens)
+  feats.npy    float16 [N, 3, 64, W]    connector output for head, left_wrist, right_wrist (the LM's input tokens);
+                                        W = the LM width, 576 nano / 960 micro16 (221,184 / 368,640 bytes per frame)
   state.npy    float32 [N, 30]          make_state(proprio, grippers): 14 arm joints, 2 grippers, 14 joint speeds
   actions.npy  float32 [N, 30, 14]      the next 30 actions in the cumulative representation (action_repr.to_model)
   pad.npy      bool    [N, 30]          steps past the episode's end (masked out of the loss)
   episode.npy, frame.npy int32 [N];  task.npy int8 [N] family id;  instr.npy int8 [N] paraphrase index
-  meta.json    counts, cameras, model, timings
+  meta.json    counts, cameras, variant, model, revision, width, timings
 The demos store the observation AFTER each action (RoboEvalSolution's dataset.py, shift = 1), so the chunk for the
 observation in row i starts at action i + 1.
 """
@@ -37,7 +43,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from vla import action_repr as ar  # noqa: E402
-from vla.common import CAMERAS, HORIZON, TOKENS_PER_CAM, VLM_ID, VLM_WIDTH  # noqa: E402
+from vla.common import BACKBONES, CAMERAS, HORIZON, TOKENS_PER_CAM, VARIANT  # noqa: E402
 
 REPO = "helen9975/roboeval_ee_delta_20hz_scaled"
 CAM_COL = {"head": "cam_head", "front": "cam_front", "external": "cam_external",
@@ -100,12 +106,14 @@ def decode(png: bytes) -> np.ndarray:
     return np.asarray(Image.open(io.BytesIO(png)).convert("RGB"))
 
 
-def encode_variation(var_dir: Path, out: Path, vlm, batch: int, max_frames: int = 0) -> dict:
+def encode_variation(var_dir: Path, out: Path, vlm, batch: int, max_frames: int = 0, variant: str = VARIANT) -> dict:
     import pandas as pd
     import torch
 
     from vla.common import image_features, preprocess
 
+    bb = BACKBONES[variant]
+    width = bb.width
     t0 = time.time()
     name = var_dir.name
     family, _ = ar.split_variation_name(name)
@@ -130,7 +138,7 @@ def encode_variation(var_dir: Path, out: Path, vlm, batch: int, max_frames: int 
         actions[s:e], pad[s:e] = chunks(acts, s, e)
     out.mkdir(parents=True, exist_ok=True)
     feats = np.lib.format.open_memmap(out / "feats.npy", mode="w+", dtype=np.float16,
-                                      shape=(N, len(CAMERAS), TOKENS_PER_CAM, VLM_WIDTH))
+                                      shape=(N, len(CAMERAS), TOKENS_PER_CAM, width))
     row_of = {(int(e), int(f)): i for i, (e, f) in enumerate(zip(ep, fr))}
     absmax, done = 0.0, 0
     pool = ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 1))  # PIL releases the GIL while decoding PNGs
@@ -143,9 +151,9 @@ def encode_variation(var_dir: Path, out: Path, vlm, batch: int, max_frames: int 
             pngs = [df[CAM_COL[c]].iloc[i]["bytes"] for i in idx for c in CAMERAS]
             frames = torch.from_numpy(np.stack(list(pool.map(decode, pngs)))).cuda(non_blocking=True)
             with torch.no_grad():
-                h = image_features(vlm, preprocess(frames))  # [n * 3, 64, 576]
+                h = image_features(vlm, preprocess(frames))  # [n * 3, 64, width]
             absmax = max(absmax, float(h.abs().max()))
-            feats[rows[idx]] = h.view(len(idx), len(CAMERAS), TOKENS_PER_CAM, VLM_WIDTH).half().cpu().numpy()
+            feats[rows[idx]] = h.view(len(idx), len(CAMERAS), TOKENS_PER_CAM, width).half().cpu().numpy()
             done += len(idx)
         del df
     pool.shutdown()
@@ -158,8 +166,8 @@ def encode_variation(var_dir: Path, out: Path, vlm, batch: int, max_frames: int 
                      instr=meta.task_index.to_numpy().astype(np.int8)).items():
         np.save(out / f"{k}.npy", v)
     info = dict(variation=name, family=family, frames=N, episodes=int(len(np.unique(ep))), cameras=list(CAMERAS),
-                model=VLM_ID, feats_absmax=absmax, shift=SHIFT, horizon=HORIZON, seconds=round(time.time() - t0, 1),
-                commit=os.environ.get("GIT_COMMIT", ""))
+                variant=variant, model=bb.vlm_id, revision=bb.revision, width=width, feats_absmax=absmax, shift=SHIFT,
+                horizon=HORIZON, seconds=round(time.time() - t0, 1), commit=os.environ.get("GIT_COMMIT", ""))
     (out / "meta.json").write_text(json.dumps(info, indent=1))
     return info
 
@@ -171,10 +179,14 @@ def s3_parts(uri: str) -> tuple[str, str]:
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--out", required=True, help="'s3' = $ROBORL_S3/vla/cache/v1, or a local folder")
+    p.add_argument("--out", required=True,
+                   help="'s3' = $ROBORL_S3/<the variant's cache> (nano: vla/cache/v1), or a local folder")
+    p.add_argument("--variant", choices=tuple(BACKBONES), default=VARIANT,
+                   help="backbone whose vision encoder + connector make the features (vla/common.py BACKBONES)")
     p.add_argument("--variations", nargs="*", default=None)
     p.add_argument("--batch", type=int, default=48, help="frames per encoder batch (x3 cameras)")
     p.add_argument("--smoke", action="store_true", help="home PC: one parquet file, 120 frames, <1/4 of the GPU")
+    p.add_argument("--max-frames", type=int, default=0, help="frames per variation (0 = all; --smoke: 120)")
     a = p.parse_args()
     if not (ON_CLOUD or a.smoke):
         sys.exit("full runs go to Anyscale (see the docstring); on the home PC use --smoke")
@@ -190,10 +202,11 @@ def main():
 
         s3 = boto3.client("s3")
         bucket, prefix = s3_parts(os.environ["ROBORL_S3"])
-        prefix = f"{prefix}/vla/cache/v1"
+        prefix = f"{prefix}/{BACKBONES[a.variant].cache}"
     vars_ = a.variations or (["LiftTray"] if a.smoke else variations())
-    log(f"{len(vars_)} variations, cameras {CAMERAS}, out {a.out}")
-    vlm = load_vlm("cuda")
+    log(f"{len(vars_)} variations, cameras {CAMERAS}, variant {a.variant} ({BACKBONES[a.variant].vlm_id}), out "
+        + (f"s3://{bucket}/{prefix}" if s3 else a.out))
+    vlm = load_vlm("cuda", variant=a.variant)
     if ON_CLOUD:  # the node's local disk (NVMe when the instance has one)
         work = Path(tempfile.mkdtemp(prefix="vla_cache_", dir="/mnt/local_storage" if os.path.isdir(
             "/mnt/local_storage") else None))
@@ -227,7 +240,8 @@ def main():
             nxt = threading.Thread(target=fetch, args=(todo[i + 1],))
             nxt.start()
         out = (work / "feat" / v) if s3 else Path(a.out) / v
-        info = encode_variation(fetched.pop(v), out, vlm, a.batch, max_frames=120 if a.smoke else 0)
+        info = encode_variation(fetched.pop(v), out, vlm, a.batch, max_frames=a.max_frames or (120 if a.smoke else 0),
+                                variant=a.variant)
         total += info["frames"]
         log(f"[{i + 1}/{len(todo)}] {v}: {info['frames']} frames, {info['episodes']} episodes, "
             f"{info['frames'] / info['seconds']:.0f} frames/s, absmax {info['feats_absmax']:.0f}")
