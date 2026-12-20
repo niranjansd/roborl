@@ -109,6 +109,50 @@
    "n_tasks": 8
   }
  },
+ "rl_max~reach05": {
+  "within_task_spearman": {
+   "mean": 0.17784034128882348,
+   "n_tasks": 8,
+   "per_task": {
+    "CubeHandover": -0.7181848464596079,
+    "LiftPot": 0.7,
+    "LiftTray": 0.20519567041703082,
+    "PackBox": 0.8999999999999998,
+    "PickSingleBookFromTable": 0.7999999999999999,
+    "RotateValve": 0.0,
+    "StackSingleBookShelf": 0.09999999999999999,
+    "StackTwoBlocks": -0.5642880936468347
+   }
+  },
+  "task_demeaned": {
+   "r": 0.16528864851667655,
+   "slope": 0.06537528702640644,
+   "n": 40,
+   "n_tasks": 8
+  }
+ },
+ "gain_max~reach05": {
+  "within_task_spearman": {
+   "mean": 0.6874999999999999,
+   "n_tasks": 8,
+   "per_task": {
+    "CubeHandover": 0.8999999999999998,
+    "LiftPot": 0.7,
+    "LiftTray": 0.8999999999999998,
+    "PackBox": 0.8999999999999998,
+    "PickSingleBookFromTable": 0.8999999999999998,
+    "RotateValve": 0.6,
+    "StackSingleBookShelf": 0.7,
+    "StackTwoBlocks": -0.09999999999999999
+   }
+  },
+  "task_demeaned": {
+   "r": 0.6605313686379274,
+   "slope": 0.3962601012130729,
+   "n": 40,
+   "n_tasks": 8
+  }
+ },
  "rl~reach_typ": {
   "within_task_spearman": {
    "mean": 0.14404520362956805,
@@ -215,6 +259,50 @@
   "task_demeaned": {
    "r": 0.6097702364527352,
    "slope": 0.8563379445176706,
+   "n": 40,
+   "n_tasks": 8
+  }
+ },
+ "rl_max~reach_typ": {
+  "within_task_spearman": {
+   "mean": 0.21679740562625677,
+   "n_tasks": 8,
+   "per_task": {
+    "CubeHandover": -0.5526315789473686,
+    "LiftPot": 0.7,
+    "LiftTray": 0.051298917604257706,
+    "PackBox": 0.8999999999999998,
+    "PickSingleBookFromTable": 0.8999999999999998,
+    "RotateValve": -0.19999999999999998,
+    "StackSingleBookShelf": 0.49999999999999994,
+    "StackTwoBlocks": -0.5642880936468347
+   }
+  },
+  "task_demeaned": {
+   "r": 0.1987631281868095,
+   "slope": 0.1424958396893635,
+   "n": 40,
+   "n_tasks": 8
+  }
+ },
+ "gain_max~reach_typ": {
+  "within_task_spearman": {
+   "mean": 0.7593349293101119,
+   "n_tasks": 8,
+   "per_task": {
+    "CubeHandover": 0.9746794344808963,
+    "LiftPot": 0.7,
+    "LiftTray": 0.9999999999999999,
+    "PackBox": 0.8999999999999998,
+    "PickSingleBookFromTable": 0.9999999999999999,
+    "RotateValve": 0.7,
+    "StackSingleBookShelf": 0.8999999999999998,
+    "StackTwoBlocks": -0.09999999999999999
+   }
+  },
+  "task_demeaned": {
+   "r": 0.6410148866938328,
+   "slope": 0.6970289180653189,
    "n": 40,
    "n_tasks": 8
   }
@@ -329,10 +417,56 @@
    "n_tasks": 8
   }
  },
+ "rl_max~eff": {
+  "within_task_spearman": {
+   "mean": 0.2996752705989355,
+   "n_tasks": 8,
+   "per_task": {
+    "CubeHandover": -0.20519567041703082,
+    "LiftPot": 0.49999999999999994,
+    "LiftTray": 0.6668859288553501,
+    "PackBox": 0.8999999999999998,
+    "PickSingleBookFromTable": 0.7999999999999999,
+    "RotateValve": -0.19999999999999998,
+    "StackSingleBookShelf": 0.49999999999999994,
+    "StackTwoBlocks": -0.5642880936468347
+   }
+  },
+  "task_demeaned": {
+   "r": 0.33242091677835084,
+   "slope": 0.013774172401349443,
+   "n": 40,
+   "n_tasks": 8
+  }
+ },
+ "gain_max~eff": {
+  "within_task_spearman": {
+   "mean": 0.5999999999999999,
+   "n_tasks": 8,
+   "per_task": {
+    "CubeHandover": 0.8999999999999998,
+    "LiftPot": 0.39999999999999997,
+    "LiftTray": 0.3,
+    "PackBox": 0.8999999999999998,
+    "PickSingleBookFromTable": 0.8999999999999998,
+    "RotateValve": 0.7,
+    "StackSingleBookShelf": 0.8999999999999998,
+    "StackTwoBlocks": -0.19999999999999998
+   }
+  },
+  "task_demeaned": {
+   "r": 0.6890130929474788,
+   "slope": 0.04330329716122184,
+   "n": 40,
+   "n_tasks": 8
+  }
+ },
  "2M->cool2M": {
   "n_tasks": 8,
   "mean_reach_change": -0.1008254716981132,
   "mean_rl_change": 0.007812499999999986,
+  "mean_rl_max_change": -0.006250000000000026,
+  "spearman_max": -0.4458154907584889,
   "spearman": -0.6428571428571429,
   "per_task": {
    "reach05": {
@@ -361,6 +495,8 @@
   "n_tasks": 8,
   "mean_reach_change": -0.3525943396226414,
   "mean_rl_change": -0.009375000000000008,
+  "mean_rl_max_change": 0.006249999999999978,
+  "spearman_max": -0.08383383833392813,
   "spearman": -0.2515015150017844,
   "per_task": {
    "reach05": {
@@ -389,6 +525,8 @@
   "n_tasks": 8,
   "mean_reach_change": -0.4015330188679246,
   "mean_rl_change": 0.031249999999999972,
+  "mean_rl_max_change": 0.021874999999999978,
+  "spearman_max": -0.3353353533357125,
   "spearman": -0.4761904761904762,
   "per_task": {
    "reach05": {
@@ -417,6 +555,8 @@
   "n_tasks": 8,
   "mean_reach_change": -0.66312893081761,
   "mean_rl_change": -0.04062500000000002,
+  "mean_rl_max_change": -0.06562500000000002,
+  "spearman_max": -0.023952525238265177,
   "spearman": -0.19047619047619052,
   "per_task": {
    "reach05": {

@@ -28,6 +28,11 @@ Tests use the same 40 scenes per task for every model (seeds 200000-200039):
   rl   = the trained controller's test after 1,000 attempts + its next test (1,500 on LiftTray, else the final test
          where training stopped: rl_end_at) (80 tries); rl1000 = the 1,000 test alone (40 tries, same point for all)
   gain = rl - base
+  rl_max = the best single test (40 tries) of the trained controller within the run's budget: every test from 500
+         attempts to where training stopped (3,000 on LiftTray; 1,268-1,500 elsewhere; PackBox 2M and 6M also have a
+         second, 3,000-attempt run, LONG_RUNS, used for rl_max once it has finished). The figures plot rl_max. It is
+         the best of 2-6 noisy tests, so it reads high: by about 0.8-1.3 standard errors of one test (4-10 points)
+         for 3-6 tests if the run were flat.
 BC on the benchmark = the 40-scene evaluation of each model per task (results/eval, different seeds).
 
 Writes tasks_rl.csv, tasks_rl_summary.json and figures to --out (default ~/data/learnrl/reports/roadmap/vocab/
@@ -77,6 +82,31 @@ RL_FIRST = 1000  # 'rl' pools the test after 1,000 attempts with the next actor 
 
 def run_name(task: str, m: str) -> str:
     return f"dsrl4_{m}" if task == "LiftTray" else f"dsrl4t_{SHORT[task]}_{m}"
+
+
+# (task, model) -> a second, longer run of the same setting (3,000 attempts), used for rl_max and the curves
+LONG_RUNS = {("PackBox", "2M"): "dsrl4t_pack_2M_3k", ("PackBox", "6M"): "dsrl4t_pack_6M_3k"}
+
+
+def max_run(task: str, m: str) -> str:
+    """The run rl_max is read from: the long run once its job has completed, else the standard one."""
+    lr = LONG_RUNS.get((task, m))
+    if lr and (DSRL / lr / "job_status.json").exists():
+        try:
+            if json.loads((DSRL / lr / "job_status.json").read_text()).get("status") == "complete":
+                return lr
+        except json.JSONDecodeError:
+            pass
+    return run_name(task, m)
+
+
+def actor_tests(run: str) -> pd.DataFrame:
+    """The trained controller's tests (40 tries each), by attempts done when the test started."""
+    ev = pd.DataFrame(jsonl(DSRL / run / "evals.jsonl"))
+    if not len(ev):
+        return ev
+    ev["k"] = (ev.success * ev.n).round()
+    return ev[(ev.arm == "actor") & (ev.n >= 40)].sort_values("train_done").reset_index(drop=True)
 
 
 def jsonl(p: Path) -> list[dict]:
@@ -153,16 +183,28 @@ def rl_rows() -> pd.DataFrame:
                     r["rl_n"] = int(t1.n.iloc[0] + nxt.n.iloc[0])
                 if len(a):
                     r["rl_last"], r["rl_last_at"] = float(a.success.iloc[-1]), int(a.train_done.iloc[-1])
+            mr = max_run(task, m)
+            am = actor_tests(mr)
+            if len(am):  # best test within the run's budget (the earliest of ties)
+                b = am.loc[am.success.idxmax()]
+                r.update(rl_max_run=mr, rl_max_k=float(b.k), rl_max_n=int(b.n), rl_max_at=int(b.train_done),
+                         rl_max_tests=len(am), rl_max_budget=len([e for e in jsonl(DSRL / mr / "episodes.jsonl")
+                                                                  if e.get("mode") == "train"]))
             rows.append(r)
     d = pd.DataFrame(rows)
     d["base"] = d.base_k / d.base_n.replace(0, np.nan)
     d["rl"] = d.rl_k / d.rl_n.replace(0, np.nan)
+    if "rl_max_k" not in d:
+        d["rl_max_k"], d["rl_max_n"] = np.nan, 0
+    d["rl_max_n"] = d.rl_max_n.fillna(0).astype(int)
+    d["rl_max"] = d.rl_max_k / d.rl_max_n.replace(0, np.nan)
+    d["gain_max"] = d.rl_max - d.base
     d["gain"] = d.rl - d.base
     d["gain1000"] = d.rl1000 - d.base
     # share of the BC model's failures that RL fixed (post hoc). Not a test of reach: if a task has a common ceiling
     # c that RL reaches from any model, fixed = (c - base) / (1 - base) is lower for the model that starts higher.
     d["fixed"] = d.gain / (1 - d.base)
-    for c in ("base", "rl"):
+    for c in ("base", "rl", "rl_max"):
         lo, hi = zip(*[wilson(k, n) if n else (np.nan, np.nan) for k, n in zip(d[f"{c}_k"], d[f"{c}_n"])])
         d[f"{c}_lo"], d[f"{c}_hi"] = lo, hi
     return d
@@ -259,7 +301,7 @@ def pooled_demeaned(d: pd.DataFrame, x: str, y: str) -> dict:
 
 def pair_change(d: pd.DataFrame, a: str, b: str) -> pd.DataFrame:
     """Per task: model b minus model a, for reach and RL outcomes."""
-    cols = ["reach05", "reach_typ", "eff", "bc_bench", "base", "rl", "gain"]
+    cols = ["reach05", "reach_typ", "eff", "bc_bench", "base", "rl", "gain", "rl_max", "gain_max"]
     p = d.pivot(index="task", columns="model", values=[c for c in cols if c in d])
     out = pd.DataFrame({c: p[c][b] - p[c][a] for c in cols if c in d and a in p[c] and b in p[c]})
     out["rl_a"], out["rl_b"] = p["rl"][a], p["rl"][b]
@@ -284,7 +326,7 @@ def fig_grid(d: pd.DataFrame, out: Path) -> str:
         g = d[d.task == task].set_index("model").reindex(ORDER)
         ax.bar(x, 100 * g.reach05, width=0.62, color="#dbe8f7", edgecolor="#9cbfe8", lw=0.8, zorder=1,
                label="reach within RMS 0.5")
-        low = np.fmin(g.base_lo.fillna(1).to_numpy(), g.rl_lo.fillna(1).to_numpy()) < 0.13  # a dot in the label row
+        low = np.fmin(g.base_lo.fillna(1).to_numpy(), g.rl_max_lo.fillna(1).to_numpy()) < 0.13  # a dot in the label row
         for i, v in enumerate(g.reach05):
             if np.isfinite(v):  # reach value at the foot of the bar, or above it if a dot sits there
                 ax.text(i, 100 * v + 1.5 if low[i] else 2, f"{100 * v:.0f}", ha="center", va="bottom", fontsize=12,
@@ -293,9 +335,10 @@ def fig_grid(d: pd.DataFrame, out: Path) -> str:
         ax.errorbar(x[ok], 100 * g.base[ok], yerr=100 * np.abs(np.vstack([g.base - g.base_lo, g.base_hi - g.base]))[:, ok],
                     fmt="o", mfc="white", mec=A.GREY, ecolor=A.GREY, ms=8, mew=1.8, capsize=0, zorder=3,
                     label="BC (random noise)")
-        ok = g.rl_n > 0
-        ax.errorbar(x[ok], 100 * g.rl[ok], yerr=100 * np.abs(np.vstack([g.rl - g.rl_lo, g.rl_hi - g.rl]))[:, ok],
-                    fmt="o", color="#0e3d7e", ms=9, capsize=0, zorder=4, label="after RL (test at 1,000 attempts + next test)")
+        ok = g.rl_max_n > 0
+        ax.errorbar(x[ok], 100 * g.rl_max[ok],
+                    yerr=100 * np.abs(np.vstack([g.rl_max - g.rl_max_lo, g.rl_max_hi - g.rl_max]))[:, ok],
+                    fmt="o", color="#0e3d7e", ms=9, capsize=0, zorder=4, label="after RL (best test within the run's budget)")
         ax.set_title(TASK_LABEL[task], fontsize=15, fontweight="bold")
         ax.set_xticks(x, ["2M", "2.4M\ncool", "6M", "6M\nfin", "12M"], fontsize=12)
         ax.set_ylim(0, 105)
@@ -307,8 +350,8 @@ def fig_grid(d: pd.DataFrame, out: Path) -> str:
     h, lab = axes.flat[0].get_legend_handles_labels()
     top = A.title(fig, "Per task: reach within RL's noise budget (bars), success before and after RL (dots)",
                   "Bars: share of 53 first moves the model can still produce with noise RMS ≤ 0.5 (6 demo states x 2 "
-                  "arms per task).\nDots: the same 40 test scenes (BC 71 tries, after RL 80), 95% intervals. Tasks ordered "
-                  "by the reach the 6M snapshot lost.")
+                  "arms per task).\nDots: the same 40 test scenes. BC: 71 tries. After RL: the run's best test (40 tries) of "
+                  "3 (6 to 3,000 attempts on LiftTray\nand PackBox 2M/6M, from repeat runs). 95% intervals.")
     fig.legend(h, lab, loc="upper right", bbox_to_anchor=(0.995, top + 0.005), ncol=3, frameon=False, fontsize=13)
     A.finish(fig, out, "fig_tasks_rl.png", top - 0.035)
     return "fig_tasks_rl.png"
@@ -321,32 +364,32 @@ def fig_pairs(d: pd.DataFrame, out: Path) -> str:
     """Per task, change from the 2M snapshot: reach lost (x) against RL success lost (y), for 6M and 12M."""
     fig, axes = plt.subplots(1, 2, figsize=(13, 6.2), sharey=True)
     for ax, (b, lab) in zip(axes, (("6M", "2M → 6M snapshot"), ("12M", "2M → 12M finished"))):
-        pc = pair_change(d, "2M", b).dropna(subset=["reach05", "rl"])
+        pc = pair_change(d, "2M", b).dropna(subset=["reach05", "rl_max"])
         ax.axhline(0, color=A.GREY, lw=1)
         ax.axvline(0, color=A.GREY, lw=1)
-        ax.scatter(100 * pc.reach05, 100 * pc.rl, s=70, color=MODELS[b][3], zorder=3)
+        ax.scatter(100 * pc.reach05, 100 * pc.rl_max, s=70, color=MODELS[b][3], zorder=3)
         for r in pc.itertuples():
             below = b == "6M" and r.task == "LiftPot"  # sits next to CubeHandover at the same y in the 6M panel
-            ax.annotate(TASK_LABEL[r.task], (100 * r.reach05, 100 * r.rl), xytext=(6, -16 if below else 4),
+            ax.annotate(TASK_LABEL[r.task], (100 * r.reach05, 100 * r.rl_max), xytext=(6, -16 if below else 4),
                         textcoords="offset points", ha="right" if below else "left", fontsize=12.5, color=A.INK)
         if len(pc) >= 3:
-            rho = stats.spearmanr(pc.reach05, pc.rl).statistic
+            rho = stats.spearmanr(pc.reach05, pc.rl_max).statistic
             ax.text(0.98, 0.97, f"Spearman ρ = {rho:+.2f} over {len(pc)} tasks".replace("-", "−"), transform=ax.transAxes,
                     fontsize=13, color=INK2, ha="right", va="top")  # top right: no task sits there in either panel
         ax.set_title(lab)
         ax.set_xlabel("change in reach within RMS 0.5 (points)")
-    axes[0].set_ylabel("change in success after RL (points)")
+    axes[0].set_ylabel("change in best RL success (points)")
     top = A.title(fig, "Do the tasks where a model lost more reach also lose more of RL's result?",
-                  "One dot per task: the later model minus the 2M snapshot. RL success: the test after 1,000 attempts "
-                  "+ the next test\n(80 tries each); one task's change is within noise up to about ±15 points (95%).")
+                  "One dot per task: the later model minus the 2M snapshot. RL success: each run's best test within its "
+                  "budget\n(40 tries each); one task's change is within noise up to about ±20 points (95%).")
     A.finish(fig, out, "fig_tasks_pairs.png", top)
     return "fig_tasks_pairs.png"
 
 
-def curve_points(task: str, m: str) -> pd.DataFrame:
+def curve_points(task: str, m: str, run: str | None = None) -> pd.DataFrame:
     """Success per test against training attempts: x = 0 is the BC baseline, pooled over the tests before and after
     training as in rl_rows (fresh-slot episodes dropped), then the trained controller's tests (500, 1,000, then 1,500 or wherever the time cap stopped training)."""
-    run = run_name(task, m)
+    run = run or run_name(task, m)
     eps = [e for e in jsonl(DSRL / run / "episodes.jsonl") if e.get("mode") == "eval"]
     ev = pd.DataFrame(jsonl(DSRL / run / "evals.jsonl"))
     if not len(ev):
@@ -355,8 +398,6 @@ def curve_points(task: str, m: str) -> pd.DataFrame:
     pts = [dict(x=0, y=float(np.mean(b)) if b else np.nan, n=len(b))]
     a = ev[(ev.arm == "actor") & (ev.n >= 40)].sort_values("train_done")
     pts += [dict(x=int(r.train_done), y=float(r.success), n=int(r.n)) for r in a.itertuples()]
-    if task == "LiftTray":  # its runs went on to 3,000; shown to 1,500 like the others
-        pts = [q for q in pts if q["x"] <= 1500]
     return pd.DataFrame(pts)
 
 
@@ -365,11 +406,11 @@ LABEL_X = 1640  # x of the curves' label column
 
 def fig_models(d: pd.DataFrame, out: Path) -> str:
     """Model level: BC and after-RL success per task (thin) and the mean over tasks (thick), models in reach order."""
-    tasks = [t for t in ordered_tasks(d) if d[(d.task == t)].rl.notna().all()]
+    tasks = [t for t in ordered_tasks(d) if d[(d.task == t)].rl_max.notna().all()]
     reach = d[d.task.isin(tasks)].groupby("model").reach05.mean().reindex(ORDER)
     x = np.arange(len(ORDER))
     fig, axes = plt.subplots(1, 2, figsize=(13, 6.2), sharey=True)
-    for ax, (col, lab) in zip(axes, (("base", "BC model with random noise"), ("rl", "after RL (1,000-attempt test + next)"))):
+    for ax, (col, lab) in zip(axes, (("base", "BC model with random noise"), ("rl_max", "after RL (best test within the run's budget)"))):
         p = d[d.task.isin(tasks)].pivot(index="task", columns="model", values=col).reindex(columns=ORDER)
         for t in tasks:
             ax.plot(x, 100 * p.loc[t], "-", color="#c9c9c9", lw=1.2, zorder=1)
@@ -385,12 +426,14 @@ def fig_models(d: pd.DataFrame, out: Path) -> str:
         ax.grid(axis="x", visible=False)
     axes[0].set_ylabel("success (%)")
     # name the thin lines once, at the right edge of the RL panel
-    axes[1].annotate("each grey line: one task", (len(ORDER) - 1, 100 * d[d.task.isin(tasks) & (d.model == ORDER[-1])].rl.min()),
+    axes[1].annotate("each grey line: one task", (len(ORDER) - 1, 100 * d[d.task.isin(tasks) & (d.model == ORDER[-1])].rl_max.min()),
                      xytext=(-8, -16), textcoords="offset points", ha="right", fontsize=12, color=INK2)
-    top = A.title(fig, f"Averaged over {len(tasks)} tasks, RL brings every model to about the same success",
+    mx = 100 * d[d.task.isin(tasks)].groupby("model").rl_max.mean().reindex(ORDER)
+    top = A.title(fig, f"Averaged over {len(tasks)} tasks, RL's best is {mx.iloc[:4].min():.0f}–{mx.iloc[:4].max():.0f}% "
+                  f"from the first four models and {mx.iloc[4]:.0f}% from 12M",
                   "Models in order of reach within RMS 0.5 (mean over the tasks, under each name). Thick line and "
-                  "numbers: the mean over tasks.\nBC: 71 tries per task; after RL: 80 tries per task, same 40 scenes "
-                  "per task for every model.")
+                  "numbers: the mean over tasks.\nBC: 71 tries per task. After RL: each run's best test (40 tries) within "
+                  "its budget. Same 40 scenes per task for every model.")
     A.finish(fig, out, "fig_tasks_models.png", top)
     return "fig_tasks_models.png"
 
@@ -398,29 +441,40 @@ def fig_models(d: pd.DataFrame, out: Path) -> str:
 def fig_curves(d: pd.DataFrame, out: Path) -> str:
     """One panel per task: success against training attempts, one line per model."""
     tasks = ordered_tasks(d)
-    fig, axes = plt.subplots(2, 4, figsize=(13, 8.6), sharey=True, sharex=True)
+    fig, axes = plt.subplots(2, 4, figsize=(13, 8.6), sharey=True)
     for ax, task in zip(axes.flat, tasks):
         ends = []
-        for m in ORDER:
-            c = curve_points(task, m)
+        curves = {m: curve_points(task, m, max_run(task, m)) for m in ORDER}
+        long = max((float(c.x.max()) for c in curves.values() if len(c)), default=1500) > 1600
+        sc = 2 if long else 1  # panels whose runs went to 3,000 attempts get twice the x range
+        for m, c in curves.items():
             if not len(c):
                 continue
             col = MODELS[m][3]
             ax.plot(c.x, 100 * c.y, "-o", color=col, lw=2, ms=6, mec="white", mew=1.2, zorder=3)
+            t = c[c.x > 0]
+            if len(t):  # ring the run's best test: the value plotted as "after RL" in the other figures
+                b = t.loc[t.y.idxmax()]
+                ax.scatter([b.x], [100 * b.y], s=170, facecolors="none", edgecolors=col, lw=2, zorder=4)
             ends.append((float(c.x.iloc[-1]), 100 * float(c.y.iloc[-1]), m, col))
         # direct labels in one column right of the last test (runs the time limit stopped end further left),
         # nudged apart vertically, each tied to its line end by a thin leader in the line's colour
         ends.sort(key=lambda t: t[1])
-        last = -99.0
-        for x, y, m, col in ends:
-            yl = max(y, last + 7.5)
-            ax.annotate(m, (x, y), xytext=(LABEL_X, yl), fontsize=12, color=A.INK, va="center",
+        ys, last = [], -99.0
+        for _, y, _, _ in ends:  # bottom up, at least 7.5 apart
+            ys.append(max(y, last + 7.5))
+            last = ys[-1]
+        top_y = 99.0  # then top down, so the column stays under the panel title
+        for i in range(len(ys) - 1, -1, -1):
+            ys[i] = min(ys[i], top_y)
+            top_y = ys[i] - 7.5
+        for (x, y, m, col), yl in zip(ends, ys):
+            ax.annotate(m, (x, y), xytext=(sc * LABEL_X, yl), fontsize=12, color=A.INK, va="center",
                         arrowprops=dict(arrowstyle="-", color=col, lw=0.9, shrinkA=2, shrinkB=3))
-            last = yl
         ax.set_title(TASK_LABEL[task], fontsize=13, fontweight="bold", loc="left")
         ax.set_title(f"{BUDGET_STEPS[task]} steps", fontsize=11, color=INK2, loc="right")
-        ax.set_xlim(-60, 2080)
-        ax.set_xticks([0, 500, 1000, 1500])
+        ax.set_xlim(-60 * sc, 2080 * sc)
+        ax.set_xticks([0, 1000, 2000, 3000] if long else [0, 500, 1000, 1500])
         ax.set_ylim(-3, 103)
     for ax in axes[:, 0]:
         ax.set_ylabel("success (%)")
@@ -429,9 +483,9 @@ def fig_curves(d: pd.DataFrame, out: Path) -> str:
     for ax in axes.flat[len(tasks):]:
         ax.axis("off")
     top = A.title(fig, "Per task: success of the trained controller during RL, from each BC model",
-                  "x = 0: the BC model with random noise (tested before and after training). Then the tests after 500 "
-                  "and 1,000 attempts,\nand the last test (1,500, or earlier where the job's time limit stopped "
-                  "training). One 40-scene test is uncertain by about ±15 points.")
+                  "x = 0: the BC model with random noise. Then a test every 500 attempts to where training stopped "
+                  "(3,000 on LiftTray and in PackBox's 2M\nand 6M repeat runs). Ring: each run's best test, plotted as 'after RL' in the other figures. "
+                  "One 40-scene test is uncertain by about ±15 points.")
     A.finish(fig, out, "fig_tasks_curves.png", top)
     return "fig_tasks_curves.png"
 
@@ -445,13 +499,13 @@ def main():
     d = table()
     d.to_csv(out / "tasks_rl.csv", index=False)
     show = d[["task", "model", "attempts", "n_frames", "reach05", "reach_typ", "eff", "bc_bench", "base", "rl",
-              "gain"]].copy() if "reach05" in d else d
+              "rl_max", "rl_max_at", "gain"]].copy() if "reach05" in d else d
     with pd.option_context("display.width", 200, "display.max_rows", 100, "display.precision", 2):
         print(show)
     summ = {}
     for x in ("reach05", "reach_typ", "eff"):
         if x in d:
-            for y in ("rl", "gain", "rl1000", "gain1000", "fixed"):
+            for y in ("rl", "gain", "rl1000", "gain1000", "fixed", "rl_max", "gain_max"):
                 summ[f"{y}~{x}"] = dict(within_task_spearman=within_task_spearman(d, x, y),
                                         task_demeaned=pooled_demeaned(d, x, y))
     for b in ("cool2M", "6M", "fin6M", "12M"):
@@ -459,7 +513,9 @@ def main():
         if len(pc):
             pc = pc.dropna(subset=["reach05", "rl"])
             summ[f"2M->{b}"] = dict(n_tasks=len(pc), mean_reach_change=float(pc.reach05.mean()),
-                                    mean_rl_change=float(pc.rl.mean()),
+                                    mean_rl_change=float(pc.rl.mean()), mean_rl_max_change=float(pc.rl_max.mean()),
+                                    spearman_max=float(stats.spearmanr(pc.reach05, pc.rl_max).statistic)
+                                    if len(pc) >= 3 else np.nan,
                                     spearman=float(stats.spearmanr(pc.reach05, pc.rl).statistic) if len(pc) >= 3
                                     else np.nan, per_task=pc.set_index("task")[["reach05", "rl"]].round(3).to_dict())
     (out / "tasks_rl_summary.json").write_text(json.dumps(summ, indent=1, default=float))

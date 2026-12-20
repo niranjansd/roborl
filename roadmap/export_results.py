@@ -139,10 +139,11 @@ TASKS_RL_FILES = """## Files
   `anyscale/jobs/dsrl.sh`; the reach numbers come from `roadmap/vocab/probe.py` on all 6 demo states per task.
 - **Tables:** `roadmap/results/tasks_rl/`:
   - `tasks_rl.csv`: one row per task x model (reach, BC and RL success with counts, tests after 1,000 attempts and at
-    the end, attempts done);
+    the end, attempts done, and `rl_max*`: the run's best test within its budget, which the figures plot);
   - `tasks_rl_summary.json`: the across-task fits.
 - **RL runs:** `results/dsrl/dsrl4t_<task>_<model>/` (config, eval rounds, every episode, learner log, job logs); the
-  LiftTray runs are `results/dsrl/dsrl4_*`.
+  LiftTray runs are `results/dsrl/dsrl4_*`, and the PackBox 2M and 6M repeats to 3,000 attempts are
+  `results/dsrl/dsrl4t_pack_{2M,6M}_3k/`.
 """
 
 

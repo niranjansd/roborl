@@ -1,4 +1,4 @@
-<!-- Exported from the lab notebook tab "Reach vs RL per task" (2026-12-19). Figures are in fig/roadmap/tasks_rl/; the code in ../../roadmap/vocab/tasks_rl.py, the tables in ../../roadmap/results/tasks_rl/, the RL runs in ../dsrl/dsrl4t_*/. -->
+<!-- Exported from the lab notebook tab "Reach vs RL per task" (2026-12-20). Figures are in fig/roadmap/tasks_rl/; the code in ../../roadmap/vocab/tasks_rl.py, the tables in ../../roadmap/results/tasks_rl/, the RL runs in ../dsrl/dsrl4t_*/. -->
 
 # Does losing reach hurt RL on other tasks? DSRL from 5 BC models on 8 tasks (2026-12-18 → 19)
 
@@ -9,6 +9,45 @@
 Reach shrinks with training. Along the 12M-sample run it is 97% → 64% → 34% at the 2M, 6M and 12M snapshots (E1.2, averaged over all tasks). Here "2M" means the snapshot after 2 million training samples, about 5 passes over the demos. On LiftTray, though, RL ended about equally well from 2M and 6M, and only 12M fell behind. Either the lost reach does not matter, or LiftTray does not need the lost moves. Running the same RL from the same models on the other tasks tells the two apart.
 
 **Status: complete.** All 5 models now have BC and after-RL points on all 8 tasks: 40 RL runs, 35 of them new.
+
+**Status, 20 Dec 14:45 UTC:** the figures plot RL's best result within each run's budget (next section). The PackBox 2M and 6M repeat runs to 3,000 attempts finished at 12:30 UTC. Given 3,000 attempts, 6M is not capped below 2M on PackBox (section "PackBox to 3,000 attempts" below).
+
+## Update 20 Dec: the figures now plot RL's best result within each run's budget
+
+**Why.** You asked that each model be judged by its accuracy after RL. Until now the figures plotted the test after 1,000 attempts pooled with the next test, and that is not a maximum. LiftTray's runs went on to 3,000 attempts, and there the finished 6M run climbed from 72% at 1,000 attempts to 95% at 3,000.
+
+**What the figures show now.** For each run, the best single test (40 tries) among all its tests within its budget:
+- **7 tasks:** 3 tests, after 500 and 1,000 attempts and where training stopped (1,268–1,500).
+- **LiftTray, and PackBox 2M and 6M:** 6 tests, one every 500 attempts up to 3,000. For PackBox 2M and 6M these come from the repeat runs of 20 Dec.
+- The learning curves show these runs to 3,000 and ring each run's best test.
+- The tables and text in sections 1–8 still use the earlier measure.
+
+**The best test reads high.** Taking the best of several noisy tests is like picking a checkpoint on the test set. If a run were flat, the best of 3 tests would read about 4–7 points above its true level, and the best of 6 about 6–10. Within a task every model has the same number of tests, so comparisons inside a task stay fair. LiftTray's levels are inflated a little more than the other tasks'.
+
+**What changes:**
+- **Averaged over the 8 tasks,** RL's best is 66, 65, 66, 68 and 59% (2M, cooldown, 6M, finished 6M, 12M), with PackBox 2M and 6M taken from the repeat runs to 3,000 attempts. The earlier measure gave 58, 59, 57, 61 and 54%. The first four are level, and 12M is 4–9 points lower.
+- **LiftTray at 3,000 attempts:** the first four models reach 92.5–97.5% and 12M reaches 80%. LiftTray's fall with BC training at 1,000–1,500 attempts was mostly speed: only 12M stays lower.
+- **Tasks where the best falls with BC training:** PackBox at the shared 1,500-attempt budget (2M 80%, cooldown 60%, the other three 42.5–50%), but at 3,000 attempts 2M and 6M end level (next section). Also, at 12M, LiftPot (2M 75%, 12M 52.5%) and PickBook (2M 80%, 6M 65%, 12M 62.5%).
+- **A task where it rises:** StackTwoBlocks (2M 15%, cooldown 10%, the other three 42.5–47.5%).
+- **Reach still does not predict the end level.** Within a task, the mean Spearman ρ between reach and RL's best is +0.18 (it was +0.09). Across tasks, ρ is −0.24 from 2M to 6M and −0.02 from 2M to 12M.
+- **12M against 2M:** −7 points on average (Wilcoxon p = 0.30 over 8 tasks).
+
+## PackBox to 3,000 attempts: 6M is slower than 2M, not capped below it (20 Dec)
+
+**The question.** PackBox was the one task where a mid-trained model looked capped below 2M: at 1,500 attempts 6M's best was 45% against 2M's 80%. Both were run again, from scratch with the same settings, to 3,000 attempts (two jobs, about $9 each, started 04:50 UTC, finished 12:30 UTC).
+
+**Tests every 500 attempts (40 tries each):**
+
+| Run | 500 | 1,000 | 1,500 | 2,000 | 2,500 | 3,000 | best |
+|---|---|---|---|---|---|---|---|
+| 2M, repeat | 42.5 | 55 | 60 | **75** | 60 | 70 | 75 |
+| 6M, repeat | 42.5 | 35 | 62.5 | 45 | 65 | **70** | 70 |
+| 2M, original (to 1,500) | 47.5 | 50 | **80** | | | | 80 |
+| 6M, original (to 1,500) | 27.5 | 40 | **45** | | | | 45 |
+
+- **6M catches up.** Over the last three tests (2,000–3,000 attempts), 2M scores 68% and 6M 60% (82 against 72 of 120 tries, p = 0.23). Their best tests, 75% and 70%, now replace the PackBox 2M and 6M points in the figures.
+- **At the shared budget the fall is still there.** Counting both runs of 2M and 6M at 1,000–1,500 attempts, the five models score 61, 52, 46, 48 and 42% (trend with BC training p = 0.002). So, as on LiftTray, the PackBox fall at 1,500 attempts is mostly speed. Whether the finished 6M run (50%) and 12M (42.5%) would also catch up is not tested; on LiftTray 12M did not (80% against 92.5–97.5%).
+- **The first measurement of run-to-run variance.** At 1,500 attempts the same model run twice ended at 80% and 60% (2M), and 45% and 62.5% (6M). Neither difference is significant alone (p = 0.09 and 0.18), but each is as large as the 2M–6M gap that prompted the repeat. Every other cell in this tab is a single run, so a difference of 15–20 points between two models on one task can be luck of the run.
 
 ## Answer in short
 
@@ -222,7 +261,8 @@ BC here still drops those 9 episodes per run, so every run's BC is computed the 
   `anyscale/jobs/dsrl.sh`; the reach numbers come from `roadmap/vocab/probe.py` on all 6 demo states per task.
 - **Tables:** `roadmap/results/tasks_rl/`:
   - `tasks_rl.csv`: one row per task x model (reach, BC and RL success with counts, tests after 1,000 attempts and at
-    the end, attempts done);
+    the end, attempts done, and `rl_max*`: the run's best test within its budget, which the figures plot);
   - `tasks_rl_summary.json`: the across-task fits.
 - **RL runs:** `results/dsrl/dsrl4t_<task>_<model>/` (config, eval rounds, every episode, learner log, job logs); the
-  LiftTray runs are `results/dsrl/dsrl4_*`.
+  LiftTray runs are `results/dsrl/dsrl4_*`, and the PackBox 2M and 6M repeats to 3,000 attempts are
+  `results/dsrl/dsrl4t_pack_{2M,6M}_3k/`.
