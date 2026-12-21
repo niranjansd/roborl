@@ -70,6 +70,17 @@ def measured_path(env: dict) -> Path:
     return ledger_path(env).with_name("anyscale_measured.csv")
 
 
+def sdk_times(job_id: str) -> dict:
+    """created_at and ended_at of an ended job from the Anyscale SDK; {} if it cannot be read.
+    Same values the CLI printed before it dropped them (checked on two jobs to 0.0001 h)."""
+    try:
+        from anyscale.sdk.anyscale_client.sdk import AnyscaleSDK
+        j = AnyscaleSDK().get_production_job(job_id).result
+        return dict(created_at=str(j.created_at), ended_at=str(j.state.state_transitioned_at))
+    except Exception:
+        return {}
+
+
 def settle(env: dict, rows: list[dict]) -> dict:
     """Measured cost of every ledger job that has ended: read from Anyscale once, then cached."""
     path = measured_path(env)
@@ -86,6 +97,8 @@ def settle(env: dict, rows: list[dict]) -> dict:
             k, _, v = line.partition(":")
             if k in ("state", "created_at", "ended_at") and v.strip() and k not in f:
                 f[k] = v.strip()
+        if f.get("state") in ENDED and not (f.get("ended_at") and f.get("created_at")):
+            f.update(sdk_times(r["job_id"]))  # newer CLIs print no times (seen 2026-12-20)
         if f.get("state") not in ENDED or not f.get("ended_at") or not f.get("created_at"):
             continue
         t0, t1 = (dt.datetime.fromisoformat(f[k]) for k in ("created_at", "ended_at"))
