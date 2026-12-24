@@ -226,3 +226,35 @@ class VLA(nn.Module):
             t = torch.full((x.shape[0],), 1 - i / steps, device=x.device)
             x = x - e.velocity(x, t, s, kvs, pmask, lengths).float() / steps
         return x * e.act_std + e.act_mean
+
+
+# Expert types. config.json's "expert" dict is the expert's config; its "type" says which class: absent = "adaln"
+# (Expert above, every run before the SmolVLA expert), "smolvla" = vla/smolvla.py's copy of SmolVLA's expert (micro16
+# only). Scripts that rebuild a model from a checkpoint go through these two functions.
+EXPERT_TYPES = ("adaln", "smolvla")
+
+
+def expert_type(expert: dict) -> str:
+    """The expert type of a checkpoint's config["expert"] dict ("adaln" when it has no "type")."""
+    t = (expert or {}).get("type", "adaln")
+    if t not in EXPERT_TYPES:
+        raise ValueError(f"unknown expert type {t!r} (known: {', '.join(EXPERT_TYPES)})")
+    return t
+
+
+def make_expert(expert: dict) -> nn.Module:
+    """A fresh expert module of the type and shape in config["expert"] (load expert.pt into it)."""
+    if expert_type(expert) == "smolvla":
+        from vla.smolvla import SmolExpert, SmolExpertCfg
+
+        return SmolExpert(SmolExpertCfg(**expert))
+    return Expert(ExpertCfg(**expert))
+
+
+def build_vla(vlm, tokenizer, expert: dict) -> nn.Module:
+    """VLA (adaln) or SmolVLA (smolvla) around the frozen `vlm`, from config["expert"]."""
+    if expert_type(expert) == "smolvla":
+        from vla.smolvla import SmolExpertCfg, SmolVLA
+
+        return SmolVLA(vlm, tokenizer, SmolExpertCfg(**expert))
+    return VLA(vlm, tokenizer, ExpertCfg(**expert))

@@ -19,6 +19,12 @@ Backbone (--variant, default nano): the frozen VLM, the expert's shape (model.ex
 ($ROBORL_S3/<common.BACKBONES[variant].cache>, or a local --cache built by cache_features.py --variant <same>; a cache
 of another variant is refused). Saved as config.json's "variant"; every script that loads the checkpoint reads it.
 
+Expert type (--expert, default adaln): adaln = model.py's Expert (every run before the SmolVLA expert); smolvla = a copy
+of SmolVLA's action expert and how SmolVLA feeds it (vla/smolvla.py; --variant micro16 only), started from
+lerobot/smolvla_base's expert (--expert-init smolvla_base: 16 layers, final norm and time MLP; state/action projections
+fresh) or from scratch (--expert-init scratch). Saved in config.json's "expert" dict (type, init, init_revision); the
+loaders rebuild the model from it (model.build_vla). adaln runs are unchanged, bit for bit.
+
 Chunk length (experiment E5): --horizon H (default 30) trains a model that predicts H actions; the targets and pad masks
 are the first H steps of the cached 30-step chunks (the "cumulative" representation is relative to the chunk start, so a
 prefix of a chunk is the H-step chunk; no re-caching). H is saved as config.json's expert.horizon. The training frames
@@ -334,11 +340,21 @@ def main():
     p.add_argument("--horizon", type=int, default=HORIZON,
                    help="action chunk length H the model predicts (1..30, steps at 20 Hz): targets = the first H steps "
                         "of the cached 30-step chunks; saved as config.json's expert.horizon (experiment E5)")
+    p.add_argument("--expert", choices=("adaln", "smolvla"), default="adaln",
+                   help="adaln = model.py's expert; smolvla = SmolVLA's expert and prefix layout (vla/smolvla.py, "
+                        "--variant micro16 only). Saved as config.json's expert.type")
+    p.add_argument("--expert-init", choices=("smolvla_base", "scratch"), default=None,
+                   help="--expert smolvla only (required): start from lerobot/smolvla_base's expert (pinned revision; "
+                        "state/action projections fresh) or from scratch (SmolVLA's own init)")
     p.add_argument("--device", default="cuda", help="cuda, or cpu (fp32, no autocast; home-PC smoke tests only)")
     p.add_argument("--smoke", action="store_true")
     a = p.parse_args()
     if not (ON_CLOUD or a.smoke):
         sys.exit("training runs on Anyscale (see the docstring); on the home PC use --smoke")
+    if a.expert == "smolvla" and (a.variant != "micro16" or a.expert_init is None):
+        sys.exit("--expert smolvla needs --variant micro16 (SmolVLA's backbone) and --expert-init smolvla_base|scratch")
+    if a.expert != "smolvla" and a.expert_init is not None:
+        sys.exit("--expert-init is for --expert smolvla")
     global DEV
     DEV = a.device
     cuda = DEV.startswith("cuda")
@@ -386,7 +402,19 @@ def main():
     bb = BACKBONES[a.variant]
     log(f"backbone {a.variant}: {bb.vlm_id}, first {bb.lm_layers} LM layers, width {bb.width}")
     vlm = load_vlm("cuda", variant=a.variant) if cuda else load_vlm(DEV, dtype=torch.float32, variant=a.variant)
-    model = VLA(vlm, load_tokenizer(variant=a.variant), expert_cfg(a.variant, a.horizon))
+    smolvla_base = None
+    if a.expert == "smolvla":
+        from vla.smolvla import SmolVLA, load_smolvla_base, smolvla_base_file, smolvla_cfg
+
+        model = SmolVLA(vlm, load_tokenizer(variant=a.variant), smolvla_cfg(a.expert_init, a.horizon))
+        if a.expert_init == "smolvla_base":
+            sb_file = smolvla_base_file(model.expert.c.init_revision)
+            smolvla_base = dict(load_smolvla_base(model.expert, sb_file), revision=model.expert.c.init_revision)
+            log(f"expert from {smolvla_base['repo']}@{smolvla_base['revision'][:10]} ({sb_file}): "
+                f"{smolvla_base['loaded_params'] / 1e6:.2f}M of {smolvla_base['total_params'] / 1e6:.2f}M params "
+                f"({100 * smolvla_base['loaded_fraction']:.2f}%); fresh: {', '.join(smolvla_base['fresh'])}")
+    else:
+        model = VLA(vlm, load_tokenizer(variant=a.variant), expert_cfg(a.variant, a.horizon))
     for k, v in demos.stats().items():
         getattr(model.expert, k).copy_(torch.as_tensor(v, dtype=torch.float32))
     model.expert.to(DEV).train()
@@ -439,6 +467,9 @@ def main():
                     metric_steps=dict(exec=min(8, model.horizon), last=model.horizon),
                     variations=[d.name for d in demos.dirs], train_frames=int(len(demos.train_idx)),
                     val_frames=int(len(demos.val_idx)), sampling=sampling, commit=os.environ.get("GIT_COMMIT", ""))
+    if a.expert == "smolvla":  # (an adaln run's config.json gains only args.expert and args.expert_init)
+        run_info.update(expert_type=a.expert, expert_init=a.expert_init, smolvla_base=smolvla_base,
+                        instruction_layout="smolvla: instruction + newline, right-padded to 48 tokens")
     log(f"training {n_params / 1e6:.1f}M expert params for {steps} steps x {a.batch} = {steps * a.batch / 1e6:.2f}M samples")
 
     metrics_f = (out / "metrics.jsonl").open("a")

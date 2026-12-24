@@ -57,6 +57,8 @@ SIGMAS = (1.0, 0.5)
 # ---------------------------------------------------------------- model (e1lib.fast_velocity, device-agnostic, grads)
 def load_expert(d: Path, device) -> Expert:
     cfg = json.loads((d / "config.json").read_text())
+    if cfg["expert"].get("type", "adaln") != "adaln":  # the code below reads model.py Expert internals
+        raise SystemExit(f"{d}: a {cfg['expert']['type']} expert; this code reads adaLN experts only")
     ex = {k: v for k, v in cfg["expert"].items() if k in ExpertCfg.__dataclass_fields__}
     e = Expert(ExpertCfg(**ex))
     e.load_state_dict(torch.load(d / "expert.pt", map_location="cpu"))

@@ -31,6 +31,8 @@ def load_expert(ckpt_dir: Path) -> Expert:
     import json
 
     cfg = json.loads((ckpt_dir / "config.json").read_text())
+    if cfg["expert"].get("type", "adaln") != "adaln":  # the code below reads model.py Expert internals
+        raise SystemExit(f"{ckpt_dir}: a {cfg['expert']['type']} expert; this code reads adaLN experts only")
     e = Expert(ExpertCfg(**cfg["expert"]))
     e.load_state_dict(torch.load(ckpt_dir / "expert.pt", map_location="cpu"))
     return e.eval()

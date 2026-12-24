@@ -1,5 +1,5 @@
-"""The trained VLA (nano or micro16, from the checkpoint's config) as a policy: raw simulator observations in, an
-action chunk out.
+"""The trained VLA (nano or micro16; adaLN or SmolVLA expert; both from the checkpoint's config) as a policy: raw
+simulator observations in, an action chunk out.
 
     policy = VLAPolicy.load("/path/to/ckpt_03000k")          # expert.pt + config.json from vla/train.py
     chunk = policy.predict(images, proprio, grippers, task_id)  # [B, H, 14] cumulative action representation
@@ -21,7 +21,7 @@ import torch
 from vla import action_repr as ar
 from vla.common import (BACKBONES, CAMERAS, HORIZON, config_horizon, config_variant, image_features, load_tokenizer,
                         load_vlm, preprocess)
-from vla.model import VLA, ExpertCfg
+from vla.model import build_vla, expert_type
 
 
 class VLAPolicy:
@@ -36,7 +36,8 @@ class VLAPolicy:
     @classmethod
     def load(cls, ckpt: str, device: str = "cuda", steps: int = 10, temp: float = 1.0) -> "VLAPolicy":
         """On a GPU the frozen backbone runs in bf16 under autocast (as in training); on the CPU everything is fp32,
-        because CPUs without AMX / AVX512-BF16 emulate bf16 matmuls slowly. The backbone is the checkpoint's variant."""
+        because CPUs without AMX / AVX512-BF16 emulate bf16 matmuls slowly. The backbone is the checkpoint's variant,
+        the expert its config["expert"] type (model.build_vla)."""
         ckpt = Path(ckpt)
         config = json.loads((ckpt / "config.json").read_text())
         assert tuple(config["cameras"]) == CAMERAS, config["cameras"]
@@ -45,7 +46,7 @@ class VLAPolicy:
         dtype = torch.bfloat16 if str(device).startswith("cuda") else torch.float32
         revision = config.get("vlm_revision", "main")
         vlm = load_vlm(device, dtype=dtype, revision=revision, variant=variant)
-        model = VLA(vlm, load_tokenizer(revision, variant=variant), ExpertCfg(**config["expert"]))
+        model = build_vla(vlm, load_tokenizer(revision, variant=variant), config["expert"])  # VLA, or SmolVLA
         assert model.horizon == config_horizon(config), (model.horizon, config_horizon(config))
         model.expert.load_state_dict(torch.load(ckpt / "expert.pt", map_location="cpu"))
         model.expert.to(device).eval()
@@ -53,9 +54,12 @@ class VLAPolicy:
 
     def metadata(self) -> dict:
         c = self.config
-        return dict(name=c.get("name"), samples=c.get("samples"), step=c.get("step"), commit=c.get("commit"),
-                    vlm=c.get("vlm"), variant=self.variant, cameras=list(CAMERAS), action_horizon=self.horizon,
-                    flow_steps=self.steps, noise_temp=self.temp)
+        out = dict(name=c.get("name"), samples=c.get("samples"), step=c.get("step"), commit=c.get("commit"),
+                   vlm=c.get("vlm"), variant=self.variant, cameras=list(CAMERAS), action_horizon=self.horizon,
+                   flow_steps=self.steps, noise_temp=self.temp)
+        if expert_type(c["expert"]) != "adaln":  # (adaLN checkpoints report what they always did)
+            out.update(expert_type=expert_type(c["expert"]), expert_init=c["expert"].get("init"))
+        return out
 
     @torch.no_grad()
     def predict(self, images: dict, proprio: np.ndarray, grippers: np.ndarray, task_id: np.ndarray,

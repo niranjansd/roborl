@@ -68,6 +68,8 @@ def load_expert(name: str) -> Expert:
     """Any checkpoint, including the E5 chunk-length ones (horizon H != 30: only the normalisation buffers differ)."""
     d = CKPTS / name
     cfg = json.loads((d / "config.json").read_text())
+    if cfg["expert"].get("type", "adaln") != "adaln":  # the code below reads model.py Expert internals
+        raise SystemExit(f"{d}: a {cfg['expert']['type']} expert; this code reads adaLN experts only")
     ex = dict(cfg["expert"])
     H = int(ex.pop("horizon", cfg.get("horizon", 30)) or 30)
     e = Expert(ExpertCfg(**{k: v for k, v in ex.items() if k in ExpertCfg.__dataclass_fields__}))

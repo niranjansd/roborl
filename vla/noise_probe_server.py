@@ -52,6 +52,10 @@ def ckpt_variant(config: dict) -> str:
     return config.get("variant", "nano")  # = vla.common.config_variant (read here so that old code roots work)
 
 
+def ckpt_expert_type(config: dict) -> str:
+    return config.get("expert", {}).get("type", "adaln")  # = vla.model.expert_type (read here for old code roots)
+
+
 def ckpt_name(path: Path) -> str:
     """'<run>/<ckpt>' (e.g. nano_12M_cos/ckpt_012000k)."""
     return f"{path.parent.name}/{path.name}"
@@ -64,7 +68,7 @@ class Experts:
         import torch
 
         import vla.common
-        from vla.model import Expert, ExpertCfg
+        import vla.model
         from vla.policy import VLAPolicy
 
         self.torch, self.steps = torch, steps
@@ -81,15 +85,24 @@ class Experts:
                 if ckpt_variant(cfg) != "nano" and not hasattr(vla.common, "BACKBONES"):
                     raise SystemExit(f"{p} is a {ckpt_variant(cfg)} checkpoint, but the code root's vla/common.py "
                                      f"({vla.common.__file__}) predates backbone variants: pass a newer --code-root")
+                if ckpt_expert_type(cfg) != "adaln" and not hasattr(vla.model, "make_expert"):
+                    raise SystemExit(f"{p} has a {ckpt_expert_type(cfg)} expert, but the code root's vla/model.py "
+                                     f"({vla.model.__file__}) predates expert types: pass a newer --code-root")
                 self.policy = first = VLAPolicy.load(str(p), device="cpu", steps=steps)
                 self.vlm_rev, self.variant = cfg.get("vlm_revision", "main"), ckpt_variant(cfg)
+                self.expert_type = ckpt_expert_type(cfg)
                 expert = first.model.expert
             else:
                 if cfg.get("vlm_revision", "main") != self.vlm_rev:
                     raise SystemExit(f"{p}: VLM revision {cfg.get('vlm_revision')} != {self.vlm_rev}")
                 if ckpt_variant(cfg) != self.variant:
                     raise SystemExit(f"{p}: backbone {ckpt_variant(cfg)} != {self.variant}")
-                expert = Expert(ExpertCfg(**cfg["expert"]))
+                if ckpt_expert_type(cfg) != self.expert_type:  # the model class around the expert differs by type
+                    raise SystemExit(f"{p}: expert type {ckpt_expert_type(cfg)} != {self.expert_type}")
+                if hasattr(vla.model, "make_expert"):
+                    expert = vla.model.make_expert(cfg["expert"])
+                else:  # an old code root: adaLN experts only
+                    expert = vla.model.Expert(vla.model.ExpertCfg(**cfg["expert"]))
                 expert.load_state_dict(torch.load(p / "expert.pt", map_location="cpu"))
                 expert.eval()
             self.experts[name] = expert
