@@ -1,0 +1,61 @@
+metric,side,label,definition
+budget_steps,task,time budget (steps),episode budget in 20 Hz steps (challenge/spec.py)
+budget_decisions,task,decisions per episode,budget / 8 executed steps per DSRL decision
+n_stages,task,sub-goal flags,number of stage flags the env latches (reward shaping: +1/n per flag)
+two_hands_at_once,task,both hands on one object,1 if success or the last stage needs both grippers on the object at the same moment (LiftTray: success check; LiftPot: stage 4; CubeHandover: the transfer)
+n_parts,task,objects/parts to move,"objects or articulated parts the check depends on (cubes, valves, flaps count separately)"
+drop_fail,task,drop ends episode,1 if an object touching the floor terminates the episode
+rot_range_deg,task,yaw range (deg),full width of the object's yaw randomisation
+rot_range_eff_deg,task,yaw range / symmetry,"yaw range after the object's own symmetry (cube 4-fold, rod and book 2-fold assumed); approximate"
+pos_rms_cm,task,position spread (cm),RMS distance of the spawn point from its mean
+demo_episodes,data,"demos, all layouts","kept demo episodes, 4 (or 3) layouts"
+demo_frames,data,demo frames (k),"kept demo frames, all layouts"
+demos_per_variation,data,demos per layout,episodes / number of layouts
+eval_layout_episodes,data,eval-layout demos,kept episodes of the scored layout
+eval_layout_frame_share,data,eval-layout share,eval-layout share of the task's frames
+training_share,data,share of all training,task's share of all training frames
+demo_len_median_s,data,median demo length (s),"eval layout, whole recorded episode"
+demo_steps_to_success,data,demo steps to success,median steps to success of the successful eval-layout demos replayed under the challenge rules
+demo_time_used,data,demo time / budget,demo steps to success / budget steps
+retention_all,data,"kept of recorded, all",episodes kept by the dataset's 20 Hz replay filter / VR demos recorded (dataset card)
+retention_eval,data,"kept of recorded, eval","same, eval layout only"
+replay_fail_share,data,demos failing replay,share of kept eval-layout demos that fail the current success check on replay (official human reference)
+replay_full_stage_share,data,demos reaching all stages,share that succeed AND reach every stage flag
+demo_tp_median,data,demo stage progress,median stage progress of successful demos (< 1: the demos skip stages the reward counts)
+scripted_share,data,scripted demos,"share of scripted demos: 0, all demos are human VR teleoperation"
+vocab_eff_005_po,data,demo move variety 0.05 s,"effective number (exp entropy) of the 53 E1 first-move bins over all eval-layout demo frames, both arms pooled"
+vocab_eff_04_po,data,demo move variety 0.4 s,same for the 0.4 s move
+vocab_eff_005_all,data,"demo move variety, all layouts","0.05 s, all layouts"
+vocab_eff_04_all,data,"demo move variety 0.4 s, all","0.4 s, all layouts"
+still_share,data,still first moves,share of arm first moves under 1 mm (E1 hold bin)
+both_arms_active,data,both arms moving,"of eval-layout frames where a hand moves >= 8 mm in the next 0.4 s, the share where both do"
+arm_balance,data,arm balance,median over episodes of min/max of the two hands' path lengths
+grip_closes_median,data,gripper closes per demo,"median number of open-to-closed commands per eval-layout demo, both arms"
+grip_strategy_modal,data,modal grasp order share,"share of eval-layout demos with the most common order of first gripper closes (A, B, AB, BA)"
+both_grippers_close,data,demos closing both grippers,share of eval-layout demos in which both grippers close at least once
+demo_len_cv,data,demo length CV,std / mean of eval-layout episode length
+post_success_share,data,frames after success,median share of a demo's frames after the dataset's reward column first marks success
+demo_ambiguity,data,demo ambiguity given state,"kNN (k=5) next-0.4 s move distance / unconditional distance, E1 frames (1 = state says nothing)"
+bc_mean,model,"BC success, mean of 5","40-scene BC benchmark, mean of the 5 RL models"
+bc_2M,model,"BC success, 2M","40-scene BC benchmark, 2M snapshot"
+bc_12M,model,"BC success, 12M","40-scene BC benchmark, 12M"
+bc_slope_rl5,model,BC gain per doubling (5 RL models),OLS slope of BC success vs log2(samples) over the 5 RL models
+bc_slope_12Mrun,model,BC gain per doubling (12M run),same along the 12M run's 6 snapshots (2-12M)
+bc_harness_mean,model,BC start in RL harness,"BC with random noise on the RL test scenes (71 tries), mean of 5"
+bc_tp_mean,model,BC stage progress,"mean stage progress, 40-scene benchmark, mean of 5"
+bc_fail_term_mean,model,BC drops (fail ends),share of BC episodes ended by a drop
+bc_fail_tp_rel_mean,model,BC failure progress / demo,mean stage progress of failed BC episodes / median stage progress of successful demos
+bc_near_miss_mean,model,BC failures 1 stage short,"share of failed BC episodes that reached all stage flags but at most one (LiftTray: both hands on, tray clear, lift too low); low by construction where demos skip stages (PackBox, StackTwoBlocks)"
+reach05_mean,model,"reach in RL box, mean","E1.2 reach within RMS 0.5, mean of 5 models"
+reach05_2M,model,"reach in RL box, 2M","E1.2 reach, 2M"
+reach05_12M,model,"reach in RL box, 12M","E1.2 reach, 12M"
+reach05_slope,model,reach change per doubling,OLS slope of reach vs log2(samples)
+e11_eff_mean,model,model move variety (E1.1),"per-state effective moves at sigma 1, mean of 5"
+i1_modes_mean,model,model modes per state (I1),"GMM/BIC chunk modes, 6 frames, mean of 5"
+i1_spread_mean,model,model sample spread mm (I1),mean pairwise hand distance after 0.4 s
+rl_max_mean,outcome,"RL best, mean of 5","rl_max (best 40-try test within the run's budget), mean over the 5 models"
+rl_slope,outcome,RL best per doubling,OLS slope of rl_max vs log2(BC samples)
+rl_max_1500_mean,outcome,"RL best, <= 1,500 attempts","rl_max with LiftTray cut to its first 1,500 attempts (3 tests, as the other tasks)"
+rl_1500_slope,outcome,"RL best <= 1,500, per doubling",slope of the budget-matched value
+rl1000_mean,outcome,"RL test at 1,000 attempts","single test after 1,000 attempts, mean of 5"
+rl_gain_mean,outcome,RL gain over BC start,"rl_max - BC start in the harness, mean of 5"

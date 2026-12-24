@@ -13,12 +13,12 @@ cloud, the S3 bucket) live only in `.env`, which is not committed.
 |---|---|
 | `exercises/` | Runnable notebooks that go with the RL primer: A (score → reward → GAE) is ready; B and C are planned |
 | `reports/<topic>/` | Scripts that regenerate each report's figures and benchmarks. They read and write `$ROBORL_DATA/reports/<topic>/` (default `~/data/learnrl`), so figures and data stay out of git |
-| [`results/`](results/README.md) | Text records of the nano-VLA experiments: training configs and metrics, eval summaries and episodes, DSRL logs, job stdout logs, and the experiment write-ups with figures (`results/README.md`). Regenerate with `reports/results/export.py`; no checkpoints or datasets |
-| `roadmap/` | Why longer imitation training leaves RL less to gain: six hypotheses tested on the nano VLA's 2M / 6M / 12M checkpoints (probes, a 120-scene evaluator and its cloud job, analysis). Tables in `roadmap/results/`; write-up [`results/reports/roadmap-do-first.md`](results/reports/roadmap-do-first.md) |
+| [`results/`](results/README.md) | Text records of the small-VLA experiments: training configs and metrics, eval summaries and episodes, DSRL logs, job stdout logs, and the experiment write-ups with figures (`results/README.md`). Regenerate with `reports/results/export.py`; no checkpoints or datasets |
+| `roadmap/` | The research roadmap on the small VLAs: why longer imitation training leaves RL less to gain (do-first round, E1.1/E1.2), how RL differs by task, whether a bigger model helps (micro16 vs nano, before and after RL), and whether a robot-pretrained action expert helps (option B). Code per topic, tables in `roadmap/results/`; write-ups in [`results/reports/`](results/README.md#write-ups), starting with [`roadmap-do-first.md`](results/reports/roadmap-do-first.md) and, most recent, [`roadmap-next-size.md`](results/reports/roadmap-next-size.md) |
 | `reports/tutor/` | Nano Lessons Tutor: a Socratic tutor page on the nano-VLA lessons (`build.py bank.json <out_dir>`) |
 | `anyscale/submit.py` | Submits a one-node Anyscale job with cost guards (below) |
 | `anyscale/jobs/` | Job entrypoints; `smoke.sh` checks the node, MuJoCo rendering and S3 access |
-| `vla/` | The nano VLA: model, feature cache, BC trainer, policy server, eval video export, episode viewer, live/replay playground, DSRL (RL over the flow's starting noise: `dsrl.py` learner server + `dsrl_client.py` env workers) |
+| `vla/` | The small VLAs: nano (frozen SmolVLM2-256M + a flow-matching action expert), micro16 (SmolVLM2-500M cut to 16 layers, `--variant micro16`) and SmolVLA's action expert on micro16 (`--expert smolvla`, `vla/smolvla.py`); model, feature cache, BC trainer, policy server, eval video export, episode viewer, live/replay playground, DSRL (RL over the flow's starting noise: `dsrl.py` learner server + `dsrl_client.py` env workers) |
 | `patches/` | Local fixes to third-party code: `openpi_newer_jax.patch` lets the RoboEvalSolution openpi submodule load the released checkpoint on newer JAX / orbax / jaxtyping (L0 eval) |
 | `studio/` | Learn-in-public app: postable GIFs/MP4s of sim episodes, architecture and loss graphics, reframed figures, draft posts (`studio/studio.sh`, see `studio/README.md`) |
 
@@ -48,7 +48,7 @@ The total budget for this project is tens to a couple of hundred dollars, so `an
 - **Dry run by default.** Nothing is submitted without `--submit`.
 - **One node, no retries, a hard timeout** (`--hours`).
 - **A worst-case price** = (AWS + Anyscale $/h) × (timeout + 0.1 h). A job over `ROBORL_MAX_JOB_USD` ($25), or one that
-  would take the ledger past `ROBORL_BUDGET_USD` ($200), is refused unless `--approved "<who, when>"` records the
+  would take the ledger past `ROBORL_BUDGET_USD` (the total cap, set in `.env`), is refused unless `--approved "<who, when>"` records the
   owner's OK.
 - **A ledger** of every submission at `$ROBORL_DATA/anyscale_ledger.csv` (`submit.py --ledger` prints it).
 

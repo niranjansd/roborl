@@ -1,6 +1,6 @@
 """Export the roadmap's results to the repo (system python3 -I, from the roborl folder).
 
-    python3 -I roadmap/export_results.py [tables] [report] [vocab] [tasks_rl]     (default: all four)
+    python3 -I roadmap/export_results.py [tables] [report] [vocab] [tasks_rl] [tasks_why] [next_size]     (default: all)
 
 - results/reports/roadmap-do-first.md: the lab-notebook tab "RoboRL roadmap · do-first results", with figure links
   rewritten to fig/roadmap/<name>.png (the figures are copied there), the file list pointed at this repo, and the
@@ -9,7 +9,9 @@
   and RL-controller weights (.pt) stay local);
 - vocab (E1.1/E1.2): roadmap/results/vocab/ and results/reports/roadmap-vocab.md with fig/roadmap/vocab/;
 - tasks_rl (RL from the five BC models per task vs reach): roadmap/results/tasks_rl/ and
-  results/reports/roadmap-tasks-rl.md with fig/roadmap/tasks_rl/.
+  results/reports/roadmap-tasks-rl.md with fig/roadmap/tasks_rl/;
+- tasks_why (why RL reaches different heights on different tasks): roadmap/tasks_why/export.py;
+- next_size (micro16 vs nano, and option B: pretrained vs scratch action expert): roadmap/next_size/export.py.
 
 The per-episode records of the three cloud jobs are exported by reports/results/export.py (results/eval/roadmap_b12_*).
 All text goes through that file's scrubber, which aborts if an infra name survives.
@@ -178,7 +180,19 @@ def tasks_rl():
     print(f"tasks_rl: {len(files)} tables in {dest}; wrote {out} and {len(list(figdir.glob('*.png')))} figures")
 
 
+def _topic(folder):
+    """A topic that keeps its own exporter in roadmap/<folder>/export.py (loaded by path: the name `export` is taken
+    by reports/results/export.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(f"{folder}_export", REPO / "roadmap" / folder / "export.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.run
+
+
+PARTS = {"tables": tables, "report": report, "vocab": vocab, "tasks_rl": tasks_rl,
+         "tasks_why": lambda: _topic("tasks_why")(), "next_size": lambda: _topic("next_size")()}
+
 if __name__ == "__main__":
-    parts = sys.argv[1:] or ["tables", "report", "vocab", "tasks_rl"]  # e.g. `vocab` alone re-exports only E1.1/E1.2
-    for part in parts:
-        {"tables": tables, "report": report, "vocab": vocab, "tasks_rl": tasks_rl}[part]()
+    for part in sys.argv[1:] or list(PARTS):  # e.g. `vocab` alone re-exports only E1.1/E1.2
+        PARTS[part]()

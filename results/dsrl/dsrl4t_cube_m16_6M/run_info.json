@@ -1,0 +1,169 @@
+{
+ "run": "dsrl4t_cube_m16_6M",
+ "checkpoint_uri": "s3://<bucket>/<prefix>/vla/runs/micro16_12M_cos/ckpt_006000k",
+ "client_exit": 0,
+ "status": {
+  "phase": "done",
+  "t": 9034,
+  "train_dispatched": 1500,
+  "train_done": 1500,
+  "train_inflight": 0,
+  "learning": true,
+  "transitions": 36246,
+  "buffer": 36246,
+  "updates": 166620,
+  "rounds": 4,
+  "eval_queue": 0,
+  "train_success_last100": 0.69,
+  "train_eps_per_h": 597.7650096757745,
+  "decisions_per_s": 4.719133356942212,
+  "mean_batch": 4.914236311239193,
+  "infer_ms_per_batch": 430.12944777671106,
+  "update_ms": 30.436517502586767,
+  "infer_share": 0.413052628373575,
+  "update_share": 0.5613824349253216,
+  "train_lost": 0,
+  "decision_mismatch": 0,
+  "mc_dropped": 0,
+  "utc": "2026-12-23T16:14:32Z",
+  "learner_last": {
+   "alpha": 0.00037,
+   "q": 1.16985,
+   "q_std": 0.05784,
+   "q_pi": 1.9659,
+   "q_pi_std": 0.11357,
+   "q_target_raw": 1.16982,
+   "y_hi": 0.0,
+   "y_lo": 0.0,
+   "w_det_rms": 0.50076,
+   "lam": 0.44838,
+   "q_data": 1.16985,
+   "g_data": 1.16982,
+   "q_bias": 3e-05,
+   "g_known": 1.0,
+   "updates": 166500
+  }
+ },
+ "evals": [
+  {
+   "round": 0,
+   "arm": "base",
+   "train_done": 0,
+   "n": 40,
+   "success": 0.475,
+   "progress": 0.6166666666666666,
+   "vs_base_r0": null,
+   "vs_base_same_round": null
+  },
+  {
+   "round": 0,
+   "arm": "zero",
+   "train_done": 0,
+   "n": 40,
+   "success": 0.575,
+   "progress": 0.6166666666666666,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 11,
+    "arm_only": 12,
+    "ref_only": 8,
+    "neither": 9,
+    "diff": 0.1,
+    "mcnemar_p": 0.5034446716308594
+   },
+   "vs_base_same_round": null
+  },
+  {
+   "round": 1,
+   "arm": "actor",
+   "train_done": 500,
+   "n": 40,
+   "success": 0.675,
+   "progress": 0.8333333333333333,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 16,
+    "arm_only": 11,
+    "ref_only": 3,
+    "neither": 10,
+    "diff": 0.2,
+    "mcnemar_p": 0.057373046875
+   },
+   "vs_base_same_round": null
+  },
+  {
+   "round": 2,
+   "arm": "actor",
+   "train_done": 1000,
+   "n": 40,
+   "success": 0.8,
+   "progress": 0.8666666666666666,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 15,
+    "arm_only": 17,
+    "ref_only": 4,
+    "neither": 4,
+    "diff": 0.325,
+    "mcnemar_p": 0.007197380065917969
+   },
+   "vs_base_same_round": null
+  },
+  {
+   "round": 3,
+   "arm": "actor",
+   "train_done": 1500,
+   "n": 40,
+   "success": 0.75,
+   "progress": 0.8166666666666667,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 15,
+    "arm_only": 15,
+    "ref_only": 4,
+    "neither": 6,
+    "diff": 0.275,
+    "mcnemar_p": 0.0192108154296875
+   },
+   "vs_base_same_round": {
+    "n": 40,
+    "both": 18,
+    "arm_only": 12,
+    "ref_only": 5,
+    "neither": 5,
+    "diff": 0.175,
+    "mcnemar_p": 0.143463134765625
+   }
+  },
+  {
+   "round": 3,
+   "arm": "base",
+   "train_done": 1500,
+   "n": 40,
+   "success": 0.575,
+   "progress": 0.7083333333333334,
+   "vs_base_r0": {
+    "n": 40,
+    "both": 10,
+    "arm_only": 13,
+    "ref_only": 9,
+    "neither": 8,
+    "diff": 0.1,
+    "mcnemar_p": 0.5234670639038086
+   },
+   "vs_base_same_round": null
+  }
+ ],
+ "stage_s": {
+  "node": 9,
+  "s3-check": 1,
+  "apt": 20,
+  "clone": 27,
+  "patches": 0,
+  "sim-venv": 21,
+  "checkpoint": 2,
+  "server": 24,
+  "train": 9034
+ },
+ "utc": "2026-12-23T16:14:34Z"
+}

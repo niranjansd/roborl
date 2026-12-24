@@ -1,0 +1,69 @@
+2026-12-20 19:21:05,361	INFO job_manager.py:568 -- Runtime env is setting up.
+7178
+19:22:33 30 variations, cameras ('head', 'left_wrist', 'right_wrist'), variant micro16 (HuggingFaceTB/SmolVLM2-500M-Video-Instruct), out s3://<bucket>/<prefix>/vla/cache/v1_micro16
+`torch_dtype` is deprecated! Use `dtype` instead!
+/dev/nvme1n1    229G  6.6G  210G   4% /mnt/local_storage
+NVIDIA L4, 23034 MiB
+19:22:48 to do: 30 (0 already on S3)
+19:26:23 [1/30] CubeHandover: 7770 frames, 95 episodes, 40 frames/s, absmax 126
+19:26:46   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/CubeHandover/
+19:30:26 [2/30] CubeHandoverOrientation: 8684 frames, 106 episodes, 39 frames/s, absmax 122
+19:30:49   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/CubeHandoverOrientation/
+19:35:02 [3/30] CubeHandoverPosition: 9790 frames, 104 episodes, 39 frames/s, absmax 117
+19:35:30   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/CubeHandoverPosition/
+19:41:55 [4/30] CubeHandoverPositionAndOrientation: 15092 frames, 101 episodes, 39 frames/s, absmax 118
+19:42:35   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/CubeHandoverPositionAndOrientation/
+19:45:47 [5/30] LiftPot: 7400 frames, 95 episodes, 39 frames/s, absmax 122
+19:46:07   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/LiftPot/
+19:49:54 [6/30] LiftPotOrientation: 8722 frames, 95 episodes, 39 frames/s, absmax 125
+19:50:18   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/LiftPotOrientation/
+19:56:09 [7/30] LiftPotPosition: 13616 frames, 154 episodes, 39 frames/s, absmax 124
+19:56:46   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/LiftPotPosition/
+20:00:49 [8/30] LiftPotPositionAndOrientation: 9445 frames, 77 episodes, 39 frames/s, absmax 108
+20:01:15   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/LiftPotPositionAndOrientation/
+20:02:42 [9/30] LiftTray: 3384 frames, 35 episodes, 39 frames/s, absmax 129
+20:02:52   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/LiftTray/
+20:06:30 [10/30] LiftTrayOrientation: 8392 frames, 76 episodes, 38 frames/s, absmax 122
+20:06:54   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/LiftTrayOrientation/
+20:12:52 [11/30] LiftTrayPosition: 13713 frames, 135 episodes, 38 frames/s, absmax 122
+20:13:30   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/LiftTrayPosition/
+20:22:51 [12/30] LiftTrayPositionAndOrientation: 21447 frames, 154 episodes, 38 frames/s, absmax 139
+20:23:52   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/LiftTrayPositionAndOrientation/
+20:36:15 [13/30] PackBox: 28928 frames, 130 episodes, 39 frames/s, absmax 150
+20:37:33   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/PackBox/
+20:45:11 [14/30] PackBoxOrientation: 17930 frames, 98 episodes, 39 frames/s, absmax 126
+20:46:00   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/PackBoxOrientation/
+20:52:12 [15/30] PackBoxPosition: 14451 frames, 96 episodes, 39 frames/s, absmax 157
+20:52:52   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/PackBoxPosition/
+20:59:56 [16/30] PackBoxPositionAndOrientation: 16422 frames, 99 episodes, 39 frames/s, absmax 122
+21:00:42   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/PackBoxPositionAndOrientation/
+21:06:38 [17/30] PickSingleBookFromTable: 13685 frames, 98 episodes, 38 frames/s, absmax 124
+21:07:16   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/PickSingleBookFromTable/
+21:11:29 [18/30] PickSingleBookFromTableOrientation: 9729 frames, 85 episodes, 38 frames/s, absmax 118
+21:11:56   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/PickSingleBookFromTableOrientation/
+21:18:12 [19/30] PickSingleBookFromTablePosition: 14395 frames, 96 episodes, 38 frames/s, absmax 122
+21:18:53   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/PickSingleBookFromTablePosition/
+21:23:38 [20/30] PickSingleBookFromTablePositionAndOrientation: 10944 frames, 92 episodes, 38 frames/s, absmax 118
+21:24:08   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/PickSingleBookFromTablePositionAndOrientation/
+21:27:35 [21/30] RotateValve: 7960 frames, 112 episodes, 39 frames/s, absmax 102
+21:27:56   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/RotateValve/
+21:38:10 [22/30] RotateValvePosition: 23903 frames, 110 episodes, 39 frames/s, absmax 121
+21:39:15   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/RotateValvePosition/
+21:48:01 [23/30] RotateValvePositionAndOrientation: 20328 frames, 115 episodes, 39 frames/s, absmax 113
+21:48:55   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/RotateValvePositionAndOrientation/
+21:57:21 [24/30] StackSingleBookShelf: 19219 frames, 62 episodes, 38 frames/s, absmax 139
+21:58:13   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/StackSingleBookShelf/
+22:03:48 [25/30] StackSingleBookShelfPosition: 12644 frames, 75 episodes, 38 frames/s, absmax 129
+22:04:23   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/StackSingleBookShelfPosition/
+22:10:25 [26/30] StackSingleBookShelfPositionAndOrientation: 13660 frames, 73 episodes, 38 frames/s, absmax 121
+22:11:02   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/StackSingleBookShelfPositionAndOrientation/
+22:23:05 [27/30] StackTwoBlocks: 27998 frames, 182 episodes, 39 frames/s, absmax 120
+22:24:19   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/StackTwoBlocks/
+22:27:21 [28/30] StackTwoBlocksOrientation: 7041 frames, 78 episodes, 39 frames/s, absmax 112
+22:27:41   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/StackTwoBlocksOrientation/
+22:32:09 [29/30] StackTwoBlocksPosition: 10383 frames, 91 episodes, 39 frames/s, absmax 121
+22:32:38   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/StackTwoBlocksPosition/
+22:38:38 [30/30] StackTwoBlocksPositionAndOrientation: 14083 frames, 141 episodes, 39 frames/s, absmax 112
+22:39:19   uploaded s3://<bucket>/<prefix>/vla/cache/v1_micro16/StackTwoBlocksPositionAndOrientation/
+22:39:19 DONE 411158 frames
+

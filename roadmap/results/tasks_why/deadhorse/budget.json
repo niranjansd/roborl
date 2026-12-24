@@ -1,0 +1,75 @@
+{
+ "long": [
+  {
+   "task": "LiftTray",
+   "model": "2M",
+   "at_1000_1500": 87.5,
+   "at_2000_3000": 91.7,
+   "change": 4.2,
+   "p": 0.347
+  },
+  {
+   "task": "LiftTray",
+   "model": "cool2M",
+   "at_1000_1500": 85.0,
+   "at_2000_3000": 94.2,
+   "change": 9.2,
+   "p": 0.047
+  },
+  {
+   "task": "LiftTray",
+   "model": "6M",
+   "at_1000_1500": 86.2,
+   "at_2000_3000": 91.7,
+   "change": 5.4,
+   "p": 0.245
+  },
+  {
+   "task": "LiftTray",
+   "model": "fin6M",
+   "at_1000_1500": 76.2,
+   "at_2000_3000": 92.5,
+   "change": 16.3,
+   "p": 0.002
+  },
+  {
+   "task": "LiftTray",
+   "model": "12M",
+   "at_1000_1500": 63.8,
+   "at_2000_3000": 75.8,
+   "change": 12.1,
+   "p": 0.08
+  },
+  {
+   "task": "PackBox",
+   "model": "2M",
+   "at_1000_1500": 57.5,
+   "at_2000_3000": 68.3,
+   "change": 10.8,
+   "p": 0.134
+  },
+  {
+   "task": "PackBox",
+   "model": "6M",
+   "at_1000_1500": 48.8,
+   "at_2000_3000": 60.0,
+   "change": 11.2,
+   "p": 0.146
+  }
+ ],
+ "long_mean_change": 9.9,
+ "short_mean_late_change": 0.1,
+ "short_rising": 15,
+ "short_falling": 15,
+ "short_n": 35,
+ "short_by_task": {
+  "CubeHandover": -0.5,
+  "LiftPot": -6.0,
+  "PackBox": 3.0,
+  "PickSingleBookFromTable": 5.0,
+  "RotateValve": 5.5,
+  "StackSingleBookShelf": -9.5,
+  "StackTwoBlocks": 3.5
+ },
+ "short_wilcoxon_p": 0.984
+}

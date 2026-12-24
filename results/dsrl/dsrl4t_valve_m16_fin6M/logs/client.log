@@ -1,0 +1,356 @@
+2026-12-23 23:23:04,472 w1 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-23 23:23:04,480 w1 No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+2026-12-23 23:23:04,509 w0 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-23 23:23:04,513 w2 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-23 23:23:04,520 w0 No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+2026-12-23 23:23:04,523 w2 No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+2026-12-23 23:23:04,549 w1 MUJOCO_GL=egl, attempting to import specified OpenGL backend.
+2026-12-23 23:23:04,553 w1 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-23 23:23:04,578 w1 MuJoCo library version is: 3.3.3
+2026-12-23 23:23:04,593 w0 MUJOCO_GL=egl, attempting to import specified OpenGL backend.
+2026-12-23 23:23:04,594 w2 MUJOCO_GL=egl, attempting to import specified OpenGL backend.
+2026-12-23 23:23:04,597 w0 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-23 23:23:04,598 w2 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-23 23:23:04,628 w0 MuJoCo library version is: 3.3.3
+2026-12-23 23:23:04,634 w2 MuJoCo library version is: 3.3.3
+2026-12-23 23:23:05,087 w0 executing 8 of each 30-step chunk per decision
+2026-12-24 01:29:29,245 w1 Failed to converge after 39 steps: err_norm=0.00314962
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:29:29,322 w1 Failed to converge after 39 steps: err_norm=0.479066
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:49:28,688 w0 Failed to converge after 39 steps: err_norm=0.00182925
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:29,796 w0 Failed to converge after 39 steps: err_norm=0.000465472
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:29,872 w0 Failed to converge after 39 steps: err_norm=0.000898546
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:29,985 w0 Failed to converge after 39 steps: err_norm=0.00570272
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:30,835 w0 Failed to converge after 39 steps: err_norm=0.000810753
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:30,910 w0 Failed to converge after 39 steps: err_norm=9.83574e-05
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:30,987 w0 Failed to converge after 39 steps: err_norm=0.000150246
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:31,063 w0 Failed to converge after 39 steps: err_norm=0.000126123
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:31,138 w0 Failed to converge after 39 steps: err_norm=0.19358
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:31,212 w0 Failed to converge after 39 steps: err_norm=0.00165622
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:31,292 w0 Failed to converge after 39 steps: err_norm=0.000358473
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:49:31,329 w0 Failed to converge after 39 steps: err_norm=0.00440147
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 01:55:37,712 w0 Failed to converge after 39 steps: err_norm=0.000714501
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:37,774 w0 Failed to converge after 39 steps: err_norm=0.000427734
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:38,794 w0 Failed to converge after 39 steps: err_norm=0.00448607
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:38,847 w0 Failed to converge after 39 steps: err_norm=0.003183
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:38,908 w0 Failed to converge after 39 steps: err_norm=0.00197837
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:38,960 w0 Failed to converge after 39 steps: err_norm=0.000533871
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:39,013 w0 Failed to converge after 39 steps: err_norm=0.00110923
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:39,111 w0 Failed to converge after 39 steps: err_norm=0.00452838
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:39,523 w0 Failed to converge after 39 steps: err_norm=3.66475e-05
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:39,543 w0 Failed to converge after 39 steps: err_norm=0.00051725
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:39,564 w0 Failed to converge after 39 steps: err_norm=0.000655737
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:39,583 w0 Failed to converge after 39 steps: err_norm=0.000386219
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:39,602 w0 Failed to converge after 39 steps: err_norm=0.00105536
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:39,621 w0 Failed to converge after 39 steps: err_norm=0.0158977
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:40,419 w0 Failed to converge after 39 steps: err_norm=0.000602966
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:40,447 w0 Failed to converge after 39 steps: err_norm=0.00198311
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:40,475 w0 Failed to converge after 39 steps: err_norm=0.00539578
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:40,503 w0 Failed to converge after 39 steps: err_norm=0.000376005
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:40,530 w0 Failed to converge after 39 steps: err_norm=0.000830313
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:40,579 w0 Failed to converge after 39 steps: err_norm=0.000198361
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:41,229 w0 Failed to converge after 39 steps: err_norm=0.000596934
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:41,259 w0 Failed to converge after 39 steps: err_norm=0.0203628
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:41,288 w0 Failed to converge after 39 steps: err_norm=1.36847
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:41,317 w0 Failed to converge after 39 steps: err_norm=0.000881212
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:41,345 w0 Failed to converge after 39 steps: err_norm=0.000465113
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:41,372 w0 Failed to converge after 39 steps: err_norm=0.00111721
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:42,020 w0 Failed to converge after 39 steps: err_norm=0.000568061
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:42,040 w0 Failed to converge after 39 steps: err_norm=0.00907675
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:42,059 w0 Failed to converge after 39 steps: err_norm=0.00191202
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:42,078 w0 Failed to converge after 39 steps: err_norm=0.000505578
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:42,097 w0 Failed to converge after 39 steps: err_norm=0.00116174
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:42,116 w0 Failed to converge after 39 steps: err_norm=0.000602522
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:42,932 w0 Failed to converge after 39 steps: err_norm=0.000236168
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:42,965 w0 Failed to converge after 39 steps: err_norm=0.000352173
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:42,999 w0 Failed to converge after 39 steps: err_norm=0.000704529
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:43,033 w0 Failed to converge after 39 steps: err_norm=0.00184796
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:43,065 w0 Failed to converge after 39 steps: err_norm=0.000736642
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:43,098 w0 Failed to converge after 39 steps: err_norm=0.0557451
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:43,288 w0 Failed to converge after 39 steps: err_norm=0.000276191
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:43,962 w0 Failed to converge after 39 steps: err_norm=0.23193
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:44,012 w0 Failed to converge after 39 steps: err_norm=0.00451509
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:44,064 w0 Failed to converge after 39 steps: err_norm=0.00147125
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:44,118 w0 Failed to converge after 39 steps: err_norm=0.000580333
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:44,173 w0 Failed to converge after 39 steps: err_norm=0.000868724
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:44,269 w0 Failed to converge after 39 steps: err_norm=0.00595134
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,110 w0 Failed to converge after 39 steps: err_norm=0.00111881
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,141 w0 Failed to converge after 39 steps: err_norm=0.00135379
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,194 w0 Failed to converge after 39 steps: err_norm=0.000308958
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,248 w0 Failed to converge after 39 steps: err_norm=0.0133152
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,301 w0 Failed to converge after 39 steps: err_norm=0.000400773
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,352 w0 Failed to converge after 39 steps: err_norm=0.0186642
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,451 w0 Failed to converge after 39 steps: err_norm=0.0019072
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,904 w0 Failed to converge after 39 steps: err_norm=0.000790126
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,924 w0 Failed to converge after 39 steps: err_norm=0.000400676
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,945 w0 Failed to converge after 39 steps: err_norm=0.0011435
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,965 w0 Failed to converge after 39 steps: err_norm=0.0212263
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:45,984 w0 Failed to converge after 39 steps: err_norm=0.00986527
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:46,019 w0 Failed to converge after 39 steps: err_norm=0.00106405
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:46,670 w0 Failed to converge after 39 steps: err_norm=0.00266507
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:46,716 w0 Failed to converge after 39 steps: err_norm=0.000368879
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:46,813 w0 Failed to converge after 39 steps: err_norm=0.000442226
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:46,889 w0 Failed to converge after 39 steps: err_norm=0.0302622
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:46,949 w0 Failed to converge after 39 steps: err_norm=0.000467241
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:47,001 w0 Failed to converge after 39 steps: err_norm=0.0769217
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:47,104 w0 Failed to converge after 39 steps: err_norm=0.00841694
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:48,108 w0 Failed to converge after 39 steps: err_norm=0.000709402
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:48,177 w0 Failed to converge after 39 steps: err_norm=0.00929577
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:48,226 w0 Failed to converge after 39 steps: err_norm=0.000724883
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:48,274 w0 Failed to converge after 39 steps: err_norm=0.0991839
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:48,324 w0 Failed to converge after 39 steps: err_norm=0.0116439
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:48,436 w0 Failed to converge after 39 steps: err_norm=0.000622124
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:49,111 w0 Failed to converge after 39 steps: err_norm=9.05317e-05
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:49,151 w0 Failed to converge after 39 steps: err_norm=0.00111482
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:49,200 w0 Failed to converge after 39 steps: err_norm=0.00512928
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:49,265 w0 Failed to converge after 39 steps: err_norm=0.00331555
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:49,338 w0 Failed to converge after 39 steps: err_norm=0.0141364
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:49,405 w0 Failed to converge after 39 steps: err_norm=0.0030793
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:49,502 w0 Failed to converge after 39 steps: err_norm=0.00264135
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:50,119 w0 Failed to converge after 39 steps: err_norm=0.00238048
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:50,186 w0 Failed to converge after 39 steps: err_norm=0.000347659
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:50,251 w0 Failed to converge after 39 steps: err_norm=0.000686988
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:50,315 w0 Failed to converge after 39 steps: err_norm=0.000692619
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:50,376 w0 Failed to converge after 39 steps: err_norm=0.000518752
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:50,438 w0 Failed to converge after 39 steps: err_norm=0.00390743
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:50,533 w0 Failed to converge after 39 steps: err_norm=0.000480374
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:51,352 w0 Failed to converge after 39 steps: err_norm=0.00242553
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:51,397 w0 Failed to converge after 39 steps: err_norm=0.00103358
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:51,443 w0 Failed to converge after 39 steps: err_norm=0.00839151
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:51,490 w0 Failed to converge after 39 steps: err_norm=0.000714568
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:51,536 w0 Failed to converge after 39 steps: err_norm=0.00890302
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:51,623 w0 Failed to converge after 39 steps: err_norm=0.000684507
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:52,132 w0 Failed to converge after 39 steps: err_norm=0.000703498
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:52,296 w0 Failed to converge after 39 steps: err_norm=0.0002346
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:52,316 w0 Failed to converge after 39 steps: err_norm=0.0314624
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:52,334 w0 Failed to converge after 39 steps: err_norm=0.000128262
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:52,353 w0 Failed to converge after 39 steps: err_norm=0.000370633
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:52,372 w0 Failed to converge after 39 steps: err_norm=0.000406703
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:53,006 w0 Failed to converge after 39 steps: err_norm=0.000423248
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:53,035 w0 Failed to converge after 39 steps: err_norm=0.0018105
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:53,066 w0 Failed to converge after 39 steps: err_norm=0.00444102
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:53,095 w0 Failed to converge after 39 steps: err_norm=0.000599733
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:53,125 w0 Failed to converge after 39 steps: err_norm=0.000193285
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:53,156 w0 Failed to converge after 39 steps: err_norm=8.7248e-05
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:54,042 w0 Failed to converge after 39 steps: err_norm=0.000572764
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:54,101 w0 Failed to converge after 39 steps: err_norm=0.000818036
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:54,160 w0 Failed to converge after 39 steps: err_norm=0.0253207
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:54,216 w0 Failed to converge after 39 steps: err_norm=0.00239972
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:54,274 w0 Failed to converge after 39 steps: err_norm=0.00190872
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 01:55:54,364 w0 Failed to converge after 39 steps: err_norm=0.000323838
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:34,974 w2 Failed to converge after 39 steps: err_norm=0.00249968
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:35,054 w2 Failed to converge after 39 steps: err_norm=0.00288009
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:38,661 w2 Failed to converge after 39 steps: err_norm=0.000304761
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:38,741 w2 Failed to converge after 39 steps: err_norm=0.000388149
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:39,675 w2 Failed to converge after 39 steps: err_norm=0.0100949
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:39,706 w2 Failed to converge after 39 steps: err_norm=0.698671
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:39,768 w2 Failed to converge after 39 steps: err_norm=0.00500186
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:39,834 w2 Failed to converge after 39 steps: err_norm=0.000385489
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:39,893 w2 Failed to converge after 39 steps: err_norm=0.00567474
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:39,956 w2 Failed to converge after 39 steps: err_norm=0.000854323
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:40,018 w2 Failed to converge after 39 steps: err_norm=0.00214116
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:40,081 w2 Failed to converge after 39 steps: err_norm=0.00181531
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:40,994 w2 Failed to converge after 39 steps: err_norm=0.000436137
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:42,226 w2 Failed to converge after 39 steps: err_norm=0.00254869
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:42,294 w2 Failed to converge after 39 steps: err_norm=0.0135372
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:42,359 w2 Failed to converge after 39 steps: err_norm=0.00665309
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:45,539 w2 Failed to converge after 39 steps: err_norm=0.000582687
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:55,836 w2 Failed to converge after 39 steps: err_norm=0.000165421
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:55,901 w2 Failed to converge after 39 steps: err_norm=0.00746202
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:55,957 w2 Failed to converge after 39 steps: err_norm=0.00317254
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:56,018 w2 Failed to converge after 39 steps: err_norm=0.00459862
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:56,083 w2 Failed to converge after 39 steps: err_norm=8.63985e-05
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:59,279 w2 Failed to converge after 39 steps: err_norm=0.151381
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:59,335 w2 Failed to converge after 39 steps: err_norm=0.0124681
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:59,389 w2 Failed to converge after 39 steps: err_norm=0.0114584
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:49:59,463 w2 Failed to converge after 39 steps: err_norm=0.00700299
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:00,253 w2 Failed to converge after 39 steps: err_norm=0.00305843
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:00,289 w2 Failed to converge after 39 steps: err_norm=6.95193e-05
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:01,090 w2 Failed to converge after 39 steps: err_norm=0.0126792
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:01,112 w2 Failed to converge after 39 steps: err_norm=0.0714111
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:01,135 w2 Failed to converge after 39 steps: err_norm=3.96381e-05
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:02,035 w2 Failed to converge after 39 steps: err_norm=0.0125709
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:02,070 w2 Failed to converge after 39 steps: err_norm=0.00340086
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:16,158 w2 Failed to converge after 39 steps: err_norm=0.00163215
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:16,220 w2 Failed to converge after 39 steps: err_norm=0.0490877
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:16,280 w2 Failed to converge after 39 steps: err_norm=0.017631
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:17,200 w2 Failed to converge after 39 steps: err_norm=0.000178818
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:17,294 w2 Failed to converge after 39 steps: err_norm=0.000318864
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:17,385 w2 Failed to converge after 39 steps: err_norm=0.0248431
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:17,474 w2 Failed to converge after 39 steps: err_norm=0.0122811
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:17,562 w2 Failed to converge after 39 steps: err_norm=0.000103438
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:17,655 w2 Failed to converge after 39 steps: err_norm=0.00274864
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:18,347 w2 Failed to converge after 39 steps: err_norm=0.00700145
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:18,380 w2 Failed to converge after 39 steps: err_norm=0.000661426
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 02:50:18,870 w2 Failed to converge after 39 steps: err_norm=0.0181402
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 03:16:02,208 w2 worker 2 done: 577 episodes
+2026-12-24 03:16:02,211 w0 worker 0 done: 576 episodes
+2026-12-24 03:16:02,212 w1 worker 1 done: 587 episodes
+2026-12-24 03:16:03,385 all 3 workers done

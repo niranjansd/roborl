@@ -1,0 +1,46 @@
+2026-12-23 14:39:38,670	INFO job_manager.py:568 -- Runtime env is setting up.
+7301
+[2026-12-23T14:41:27Z] [node] ==== node (t+0s)
+[2026-12-23T14:41:27Z] [node] run dsrl4t_pack_m16_12M | ckpt s3://<bucket>/<prefix>/vla/runs/micro16_12M_cos/ckpt_012000k | device cuda | workers 3 x 3 | job hours 5.0 | flags: --critic-target mc --n-critics 10 --target-subset 2 --actor-pessimism 1.0 --shift-rms 0.5 --utd 5 --task PackBox --max-steps 400 --train-episodes 1500
+[2026-12-23T14:41:27Z] [node] roborl <job working dir> (commit 784858d5a6953d541200457d12a8b16f79e683c5) | scratch /mnt/local_storage/roborl_dsrl | dest s3://<bucket>/<prefix>/vla/dsrl/dsrl4t_pack_m16_12M/
+[2026-12-23T14:41:27Z] [node] host <host> | 1 vCPU | Python 3.12.12 at <ray session>/runtime_resources/pip/57da7f68e2450e322af115a7300200e836321edd/virtualenv/bin/python
+               total        used        free      shared  buff/cache   available
+Mem:              15           3           3           0           7          11
+Swap:              0           0           0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1    229G  4.7G  212G   3% /mnt/local_storage
+overlay         229G  4.7G  212G   3% /
+Wed Dec 23 14:41:27 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 615.71.09              KMD Version: 615.71.09     CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      Off |   00000000:31:00.0 Off |                    0 |
+| N/A   47C    P8             18W /   72W |       0MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+boto3                              1.29.7
+matplotlib                         3.11.2
+msgpack                            1.0.7
+numpy                              1.26.4
+scipy                              1.11.4
+torch                              2.9.0
+transformers                       4.57.1
+uv                                 0.14.0
+websockets                         15.0.1
+torch 2.9.0+cu128 NVIDIA L4
+[2026-12-23T14:41:35Z] [s3-check] ==== s3-check (t+8s)
+[2026-12-23T14:41:36Z] [s3-check] ERROR: s3://<bucket>/<prefix>/vla/dsrl/dsrl4t_pack_m16_12M/ already has objects: pick another run name (or OVERWRITE=1)
+[2026-12-23T14:41:36Z] [s3-check] exit 1, status failed, 9 s total; results: s3://<bucket>/<prefix>/vla/dsrl/dsrl4t_pack_m16_12M/
+

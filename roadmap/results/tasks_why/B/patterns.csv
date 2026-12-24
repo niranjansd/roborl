@@ -1,0 +1,165 @@
+task,group,increments,success,n,share
+CubeHandover,bc,1 2,True,362,0.4284023668639053
+CubeHandover,bc,1,False,327,0.38698224852071006
+CubeHandover,bc,-,False,127,0.1502958579881657
+CubeHandover,bc,1 2,False,21,0.02485207100591716
+CubeHandover,bc,1 1 1,True,5,0.005917159763313609
+CubeHandover,bc,1 1,False,3,0.0035502958579881655
+CubeHandover,rl_pool,1 2,True,254,0.635
+CubeHandover,rl_pool,1,False,90,0.225
+CubeHandover,rl_pool,-,False,42,0.105
+CubeHandover,rl_pool,1 2,False,10,0.025
+CubeHandover,rl_pool,1 1 1,True,3,0.0075
+CubeHandover,rl_pool,1 1,False,1,0.0025
+LiftPot,bc,1,False,235,0.27582159624413144
+LiftPot,bc,2 2,True,183,0.2147887323943662
+LiftPot,bc,1 1,True,130,0.15258215962441316
+LiftPot,bc,-,False,118,0.13849765258215962
+LiftPot,bc,1 1 2,True,77,0.0903755868544601
+LiftPot,bc,1 1,False,50,0.05868544600938967
+LiftPot,bc,2,False,25,0.029342723004694836
+LiftPot,bc,1 1 1,True,9,0.01056338028169014
+LiftPot,bc,2 1,True,7,0.008215962441314555
+LiftPot,bc,1 3,True,6,0.007042253521126761
+LiftPot,bc,2 1,False,5,0.005868544600938967
+LiftPot,bc,1,True,3,0.0035211267605633804
+LiftPot,bc,1 2,True,2,0.002347417840375587
+LiftPot,bc,1 1 1,False,1,0.0011737089201877935
+LiftPot,bc,2,True,1,0.0011737089201877935
+LiftPot,rl_pool,2 2,True,152,0.38
+LiftPot,rl_pool,1,False,80,0.2
+LiftPot,rl_pool,-,False,47,0.1175
+LiftPot,rl_pool,1 1 2,True,37,0.0925
+LiftPot,rl_pool,1 1,True,36,0.09
+LiftPot,rl_pool,1 1,False,15,0.0375
+LiftPot,rl_pool,2,False,12,0.03
+LiftPot,rl_pool,1 1 1,True,9,0.0225
+LiftPot,rl_pool,2 1,True,8,0.02
+LiftPot,rl_pool,2 1,False,3,0.0075
+LiftPot,rl_pool,1 1 1,False,1,0.0025
+LiftTray,bc,2 1 1,True,134,0.15764705882352942
+LiftTray,bc,1 2 1,True,124,0.14588235294117646
+LiftTray,bc,1,False,121,0.1423529411764706
+LiftTray,bc,1 1 1 1,True,118,0.1388235294117647
+LiftTray,bc,3 1,True,105,0.12352941176470589
+LiftTray,bc,2 1,False,47,0.05529411764705883
+LiftTray,bc,1 1,False,45,0.052941176470588235
+LiftTray,bc,1 1 1,False,45,0.052941176470588235
+LiftTray,bc,1 2,False,38,0.04470588235294118
+LiftTray,bc,3,False,28,0.03294117647058824
+LiftTray,bc,-,False,21,0.024705882352941175
+LiftTray,bc,2,False,16,0.018823529411764704
+LiftTray,bc,1 2 1,False,3,0.0035294117647058825
+LiftTray,bc,1 1 1 1,False,3,0.0035294117647058825
+LiftTray,bc,2 1 1,False,1,0.001176470588235294
+LiftTray,bc,3 1,False,1,0.001176470588235294
+LiftTray,rl_pool,2 1 1,True,286,0.286
+LiftTray,rl_pool,3 1,True,275,0.275
+LiftTray,rl_pool,1 1 1 1,True,148,0.148
+LiftTray,rl_pool,1 2 1,True,145,0.145
+LiftTray,rl_pool,1,False,38,0.038
+LiftTray,rl_pool,1 1,False,23,0.023
+LiftTray,rl_pool,3,False,18,0.018
+LiftTray,rl_pool,1 1 1,False,17,0.017
+LiftTray,rl_pool,2 1,False,13,0.013
+LiftTray,rl_pool,1 2,False,13,0.013
+LiftTray,rl_pool,-,False,12,0.012
+LiftTray,rl_pool,2,False,9,0.009
+LiftTray,rl_pool,1 1 1 1,False,2,0.002
+LiftTray,rl_pool,1 2 1,False,1,0.001
+PackBox,bc,1,False,213,0.2511792452830189
+PackBox,bc,1 1,False,195,0.22995283018867924
+PackBox,bc,1 2,True,172,0.2028301886792453
+PackBox,bc,1 1 2,True,67,0.07900943396226415
+PackBox,bc,-,False,58,0.06839622641509434
+PackBox,bc,3,True,52,0.06132075471698113
+PackBox,bc,1 1 1,False,50,0.0589622641509434
+PackBox,bc,1 3,True,11,0.012971698113207548
+PackBox,bc,2,False,9,0.01061320754716981
+PackBox,bc,2 2,True,5,0.00589622641509434
+PackBox,bc,4,True,4,0.0047169811320754715
+PackBox,bc,1 2 2,True,3,0.003537735849056604
+PackBox,bc,1 1 1 2,True,3,0.003537735849056604
+PackBox,bc,2 1,False,2,0.0023584905660377358
+PackBox,bc,2 1 2,True,2,0.0023584905660377358
+PackBox,bc,1 2,False,1,0.0011792452830188679
+PackBox,bc,1 1 3,True,1,0.0011792452830188679
+PackBox,rl_pool,1 2,True,116,0.29
+PackBox,rl_pool,1,False,79,0.1975
+PackBox,rl_pool,1 1,False,60,0.15
+PackBox,rl_pool,-,False,44,0.11
+PackBox,rl_pool,3,True,41,0.1025
+PackBox,rl_pool,1 1 2,True,27,0.0675
+PackBox,rl_pool,1 1 1,False,15,0.0375
+PackBox,rl_pool,1 3,True,4,0.01
+PackBox,rl_pool,1 1 1 2,True,3,0.0075
+PackBox,rl_pool,4,True,3,0.0075
+PackBox,rl_pool,2 2,True,3,0.0075
+PackBox,rl_pool,2 1 2,True,2,0.005
+PackBox,rl_pool,1 2,False,2,0.005
+PackBox,rl_pool,1 1 3,True,1,0.0025
+PickSingleBookFromTable,bc,-,False,289,0.34201183431952664
+PickSingleBookFromTable,bc,2,True,211,0.24970414201183433
+PickSingleBookFromTable,bc,1 1,True,199,0.23550295857988165
+PickSingleBookFromTable,bc,1,False,57,0.06745562130177515
+PickSingleBookFromTable,bc,2,False,56,0.06627218934911243
+PickSingleBookFromTable,bc,1 1,False,33,0.03905325443786982
+PickSingleBookFromTable,rl_pool,1 1,True,158,0.395
+PickSingleBookFromTable,rl_pool,2,True,126,0.315
+PickSingleBookFromTable,rl_pool,-,False,73,0.1825
+PickSingleBookFromTable,rl_pool,1,False,24,0.06
+PickSingleBookFromTable,rl_pool,2,False,10,0.025
+PickSingleBookFromTable,rl_pool,1 1,False,9,0.0225
+RotateValve,bc,1 1 1 1,True,337,0.39787485242030696
+RotateValve,bc,1,False,134,0.15820543093270367
+RotateValve,bc,1 1 1,False,106,0.12514757969303425
+RotateValve,bc,1 1 2,True,85,0.10035419126328217
+RotateValve,bc,1 1,False,80,0.09445100354191263
+RotateValve,bc,-,False,74,0.08736717827626919
+RotateValve,bc,1 1 1,True,21,0.024793388429752067
+RotateValve,bc,1 2 1,True,3,0.0035419126328217238
+RotateValve,bc,1 1,True,2,0.0023612750885478157
+RotateValve,bc,1 2,False,2,0.0023612750885478157
+RotateValve,bc,1 2,True,1,0.0011806375442739079
+RotateValve,bc,2 1,False,1,0.0011806375442739079
+RotateValve,bc,2,False,1,0.0011806375442739079
+RotateValve,rl_pool,1 1 1 1,True,190,0.475
+RotateValve,rl_pool,1,False,55,0.1375
+RotateValve,rl_pool,1 1 2,True,54,0.135
+RotateValve,rl_pool,-,False,38,0.095
+RotateValve,rl_pool,1 1,False,28,0.07
+RotateValve,rl_pool,1 1 1,False,28,0.07
+RotateValve,rl_pool,1 1 1,True,5,0.0125
+RotateValve,rl_pool,1 2,True,1,0.0025
+RotateValve,rl_pool,2 1 1,True,1,0.0025
+StackSingleBookShelf,bc,-,False,353,0.4217443249701314
+StackSingleBookShelf,bc,1,False,184,0.21983273596176822
+StackSingleBookShelf,bc,1 1 1 1,True,130,0.15531660692951016
+StackSingleBookShelf,bc,1 1 2,True,81,0.0967741935483871
+StackSingleBookShelf,bc,1 1,False,61,0.07287933094384708
+StackSingleBookShelf,bc,1 1 1,False,18,0.021505376344086023
+StackSingleBookShelf,bc,2 1 1,True,4,0.0047789725209080045
+StackSingleBookShelf,bc,2 2,True,3,0.0035842293906810036
+StackSingleBookShelf,bc,2,False,2,0.0023894862604540022
+StackSingleBookShelf,bc,1 2 1,True,1,0.0011947431302270011
+StackSingleBookShelf,rl_pool,1 1 1 1,True,103,0.2575
+StackSingleBookShelf,rl_pool,-,False,98,0.245
+StackSingleBookShelf,rl_pool,1 1 2,True,94,0.235
+StackSingleBookShelf,rl_pool,1,False,65,0.1625
+StackSingleBookShelf,rl_pool,1 1,False,25,0.0625
+StackSingleBookShelf,rl_pool,1 1 1,False,8,0.02
+StackSingleBookShelf,rl_pool,2 1 1,True,4,0.01
+StackSingleBookShelf,rl_pool,2 2,True,2,0.005
+StackSingleBookShelf,rl_pool,2,False,1,0.0025
+StackTwoBlocks,bc,1,False,429,0.5053003533568905
+StackTwoBlocks,bc,1 1,True,225,0.26501766784452296
+StackTwoBlocks,bc,-,False,146,0.17196702002355713
+StackTwoBlocks,bc,1 1,False,42,0.04946996466431095
+StackTwoBlocks,bc,2,True,4,0.004711425206124852
+StackTwoBlocks,bc,1 1 1,True,2,0.002355712603062426
+StackTwoBlocks,bc,1,True,1,0.001177856301531213
+StackTwoBlocks,rl_pool,1,False,199,0.4975
+StackTwoBlocks,rl_pool,1 1,True,95,0.2375
+StackTwoBlocks,rl_pool,-,False,80,0.2
+StackTwoBlocks,rl_pool,1 1,False,24,0.06
+StackTwoBlocks,rl_pool,2,True,2,0.005

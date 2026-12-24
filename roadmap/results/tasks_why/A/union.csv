@@ -1,0 +1,9 @@
+task,group,n_scenes,bc_union_tries,bc_union_solved,bc_base_only_solved,rl_any_solved,rl_best_any_solved,rl_any_not_bc,rl_best_not_bc,bc_not_rl_any,neither,bc_union_tries_b1,bc_union_solved_b1,rl_any_not_bc_b1,rl_best_not_bc_b1,rl_best_succ_total,rl_best_succ_on_bc_never,rl_only_by_model,bc_never_scenes_rl_tries,bc_never_scenes_rl_succ
+LiftTray,falling,40,15,40,38,40,40,0,0,0,0,48.0,40.0,0.0,0.0,184,0,2M:0 cool2M:0 6M:0 fin6M:0 12M:0,0,0
+PackBox,falling,40,15,33,32,37,37,4,4,0,3,,,,,111,6,2M:4 cool2M:1 6M:0 fin6M:1 12M:1,105,8
+LiftPot,falling,40,15,39,38,40,39,1,1,0,0,,,,,129,3,2M:1 cool2M:1 6M:1 fin6M:0 12M:1,15,7
+PickSingleBookFromTable,falling,40,15,40,38,40,40,0,0,0,0,,,,,149,0,2M:0 cool2M:0 6M:0 fin6M:0 12M:0,0,0
+RotateValve,flat,40,15,37,37,38,37,1,1,0,2,,,,,133,1,2M:1 cool2M:1 6M:0 fin6M:1 12M:0,45,3
+CubeHandover,flat,40,15,37,37,40,39,3,2,0,0,,,,,134,4,2M:1 cool2M:2 6M:1 fin6M:1 12M:1,45,11
+StackSingleBookShelf,flat,40,15,39,35,40,38,1,1,0,0,,,,,123,1,2M:0 cool2M:0 6M:1 fin6M:1 12M:0,15,3
+StackTwoBlocks,rising,40,15,32,29,36,34,8,7,4,0,,,,,65,10,2M:2 cool2M:0 6M:5 fin6M:5 12M:3,120,20

@@ -1,0 +1,25 @@
+{
+ "nano_measured": {
+  "feature cache": 3.27,
+  "BC 12M run (gives the 2M and 6M snapshots)": 18.45,
+  "BC 6M run (finished 6M)": 9.78,
+  "BC 2.4M cooldown": 1.58,
+  "DSRL 40 runs": 148.36
+ },
+ "rl_per_task_mean": {
+  "cube": 3.53,
+  "lifttray": 3.68,
+  "lpot": 2.09,
+  "pack": 3.86,
+  "pick": 2.23,
+  "shelf": 5.73,
+  "stack2": 4.17,
+  "valve": 4.38
+ },
+ "micro16_full": 189.2,
+ "stage1_bc": 26.4,
+ "stage2_rl_3ckpt_4tasks": 41.8,
+ "stage2_rl_3ckpt_8tasks": 89.0,
+ "stage3_rest": 73.8,
+ "bc12M_hours": 20.0
+}

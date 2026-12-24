@@ -1,0 +1,27 @@
+2026-12-17 17:22:17,417	INFO job_manager.py:568 -- Runtime env is setting up.
+7233
+[2026-12-17T17:23:52Z] node: NVIDIA L4, 23034 MiB
+[2026-12-17T17:23:55Z] inputs ready (t+3s)
+[2026-12-17T17:23:55Z] ==== invert (195 min left before the reserve)
+<ray session>/runtime_resources/pip/08d6118ed89ba1b27ea789f8cdc10c5f69f402a8/virtualenv/lib/python3.12/site-packages/torch/backends/cuda/__init__.py:131: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)
+  return torch._C._get_cublas_allow_tf32()
+[17:25:37] [   1.7 min] invert frame 0: 98s, searched 126 of 236; reached budget 0.5: sampled 0.28 -> 0.99 (negatives 0.00), budget inf: sampled 0.75 -> 1.00 (negatives 1.00)
+[17:27:44] [   3.8 min] invert frame 3: 127s, searched 164 of 236; reached budget 0.5: sampled 0.17 -> 0.59 (negatives 0.00), budget inf: sampled 0.51 -> 1.00 (negatives 1.00)
+[17:29:21] [   5.4 min] invert frame 6: 97s, searched 131 of 236; reached budget 0.5: sampled 0.24 -> 0.99 (negatives 0.00), budget inf: sampled 0.75 -> 1.00 (negatives 1.00)
+[17:32:29] [   8.5 min] invert frame 9: 188s, searched 224 of 236; reached budget 0.5: sampled 0.03 -> 0.60 (negatives 0.00), budget inf: sampled 0.08 -> 1.00 (negatives 1.00)
+[17:34:21] [  10.4 min] invert frame 12: 112s, searched 146 of 236; reached budget 0.5: sampled 0.17 -> 0.92 (negatives 0.00), budget inf: sampled 0.68 -> 0.99 (negatives 1.00)
+[17:36:04] [  12.1 min] invert frame 15: 103s, searched 132 of 236; reached budget 0.5: sampled 0.30 -> 0.95 (negatives 0.00), budget inf: sampled 0.68 -> 1.00 (negatives 1.00)
+[17:37:43] [  13.8 min] invert frame 18: 99s, searched 133 of 236; reached budget 0.5: sampled 0.20 -> 1.00 (negatives 0.00), budget inf: sampled 0.77 -> 1.00 (negatives 1.00)
+[17:39:36] [  15.6 min] invert frame 21: 113s, searched 168 of 236; reached budget 0.5: sampled 0.08 -> 0.89 (negatives 0.00), budget inf: sampled 0.57 -> 1.00 (negatives 1.00)
+[17:41:02] [  17.1 min] invert frame 24: 86s, searched 65 of 236; reached budget 0.5: sampled 0.61 -> 1.00 (negatives 0.00), budget inf: sampled 1.00 -> 1.00 (negatives 1.00)
+[17:43:40] [  19.7 min] invert frame 27: 158s, searched 175 of 236; reached budget 0.5: sampled 0.07 -> 0.64 (negatives 0.17), budget inf: sampled 0.40 -> 0.93 (negatives 1.00)
+[17:45:31] [  21.5 min] invert frame 30: 111s, searched 165 of 236; reached budget 0.5: sampled 0.16 -> 0.98 (negatives 0.00), budget inf: sampled 0.51 -> 1.00 (negatives 1.00)
+[17:47:07] [  23.2 min] invert frame 33: 96s, searched 134 of 236; reached budget 0.5: sampled 0.24 -> 1.00 (negatives 0.25), budget inf: sampled 0.67 -> 1.00 (negatives 1.00)
+[17:49:11] [  25.2 min] invert frame 36: 124s, searched 183 of 236; reached budget 0.5: sampled 0.08 -> 0.91 (negatives 0.00), budget inf: sampled 0.42 -> 1.00 (negatives 1.00)
+[17:51:30] [  27.5 min] invert frame 39: 139s, searched 197 of 236; reached budget 0.5: sampled 0.05 -> 0.65 (negatives 0.00), budget inf: sampled 0.32 -> 1.00 (negatives 1.00)
+[17:53:23] [  29.4 min] invert frame 42: 113s, searched 159 of 236; reached budget 0.5: sampled 0.13 -> 0.98 (negatives 0.00), budget inf: sampled 0.59 -> 1.00 (negatives 1.00)
+[17:55:43] [  31.7 min] invert frame 45: 139s, searched 191 of 236; reached budget 0.5: sampled 0.08 -> 0.79 (negatives 0.00), budget inf: sampled 0.35 -> 1.00 (negatives 0.92)
+[17:55:43] [  31.7 min] nano_eb_cool2M/ckpt_000400k: wrote e12_nano_eb_cool2M__ckpt_000400k.npz
+[W1217 17:55:43.201782530 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())
+[2026-12-17T17:55:45Z] exit 0; results: s3://<bucket>/<prefix>/vla/roadmap/vocab/vocab_e12/
+

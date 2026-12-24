@@ -1,0 +1,554 @@
+{
+ "curves": {
+  "12M": {
+   "micro16": {
+    "base": 58.98,
+    "t500": 64.38,
+    "t1000": 60.31,
+    "t1500": 62.5,
+    "rl_max": 69.06
+   },
+   "nano": {
+    "base": 47.54,
+    "t500": 50.94,
+    "t1000": 54.06,
+    "t1500": 54.06,
+    "rl_max": 59.06
+   }
+  },
+  "2M": {
+   "micro16": {
+    "base": 24.12,
+    "t500": 43.12,
+    "t1000": 52.5,
+    "t1500": 68.44,
+    "rl_max": 69.38
+   },
+   "nano": {
+    "base": 21.3,
+    "t500": 44.06,
+    "t1000": 56.56,
+    "t1500": 59.69,
+    "rl_max": 66.25
+   }
+  },
+  "6M": {
+   "micro16": {
+    "base": 45.6,
+    "t500": 58.75,
+    "t1000": 64.38,
+    "t1500": 62.5,
+    "rl_max": 69.38
+   },
+   "nano": {
+    "base": 44.72,
+    "t500": 58.44,
+    "t1000": 56.88,
+    "t1500": 57.5,
+    "rl_max": 63.12
+   }
+  },
+  "cool2M": {
+   "micro16": {
+    "base": 39.44,
+    "t500": 56.88,
+    "t1000": 66.88,
+    "t1500": 61.25,
+    "rl_max": 69.38
+   },
+   "nano": {
+    "base": 37.15,
+    "t500": 53.12,
+    "t1000": 59.69,
+    "t1500": 58.13,
+    "rl_max": 65.0
+   }
+  },
+  "fin6M": {
+   "micro16": {
+    "base": 47.89,
+    "t500": 62.81,
+    "t1000": 64.06,
+    "t1500": 67.81,
+    "rl_max": 70.94
+   },
+   "nano": {
+    "base": 43.13,
+    "t500": 57.19,
+    "t1000": 60.62,
+    "t1500": 61.88,
+    "rl_max": 67.81
+   }
+  }
+ },
+ "robustness": {
+  "rl_max": {
+   "n": 40,
+   "mean": 5.38,
+   "se": 1.71,
+   "wilcoxon_p": 0.0058,
+   "higher": 25,
+   "lower": 9,
+   "level": 6,
+   "per_ckpt": {
+    "2M": 3.12,
+    "cool2M": 4.37,
+    "6M": 6.25,
+    "fin6M": 3.13,
+    "12M": 10.0
+   },
+   "per_task": {
+    "LiftTray": 2.5,
+    "PickSingleBookFromTable": 3.5,
+    "PackBox": 1.0,
+    "StackTwoBlocks": 13.0,
+    "CubeHandover": 7.0,
+    "LiftPot": 12.5,
+    "StackSingleBookShelf": 2.5,
+    "RotateValve": 1.0
+   }
+  },
+  "t1500": {
+   "n": 40,
+   "mean": 6.25,
+   "se": 2.33,
+   "wilcoxon_p": 0.0066,
+   "higher": 24,
+   "lower": 13,
+   "level": 3,
+   "per_ckpt": {
+    "2M": 8.75,
+    "cool2M": 3.13,
+    "6M": 5.0,
+    "fin6M": 5.94,
+    "12M": 8.44
+   },
+   "per_task": {
+    "LiftTray": 4.5,
+    "PickSingleBookFromTable": -4.0,
+    "PackBox": 4.0,
+    "StackTwoBlocks": 15.5,
+    "CubeHandover": 8.5,
+    "LiftPot": 19.5,
+    "StackSingleBookShelf": 3.5,
+    "RotateValve": -1.5
+   }
+  },
+  "rl_pooled": {
+   "n": 40,
+   "mean": 5.16,
+   "se": 1.77,
+   "wilcoxon_p": 0.0117,
+   "higher": 24,
+   "lower": 15,
+   "level": 1,
+   "per_ckpt": {
+    "2M": 2.34,
+    "cool2M": 5.16,
+    "6M": 6.25,
+    "fin6M": 4.69,
+    "12M": 7.34
+   },
+   "per_task": {
+    "LiftTray": 6.0,
+    "PickSingleBookFromTable": -0.25,
+    "PackBox": 0.5,
+    "StackTwoBlocks": 14.25,
+    "CubeHandover": 6.25,
+    "LiftPot": 11.75,
+    "StackSingleBookShelf": 4.5,
+    "RotateValve": -1.75
+   }
+  },
+  "t_mean3": {
+   "n": 40,
+   "mean": 4.92,
+   "se": 1.54,
+   "wilcoxon_p": 0.0054,
+   "higher": 25,
+   "lower": 12,
+   "level": 3,
+   "per_ckpt": {
+    "2M": 1.25,
+    "cool2M": 4.69,
+    "6M": 4.27,
+    "fin6M": 5.0,
+    "12M": 9.37
+   },
+   "per_task": {
+    "LiftTray": 2.83,
+    "PickSingleBookFromTable": 4.17,
+    "PackBox": 0.83,
+    "StackTwoBlocks": 11.33,
+    "CubeHandover": 10.17,
+    "LiftPot": 9.83,
+    "StackSingleBookShelf": -1.17,
+    "RotateValve": 1.33
+   }
+  },
+  "rl_max_no_clock": {
+   "n": 36,
+   "mean": 4.1,
+   "se": 1.64,
+   "wilcoxon_p": 0.0259,
+   "higher": 22,
+   "lower": 9,
+   "level": 5,
+   "per_ckpt": {
+    "2M": 0.42,
+    "cool2M": 0.36,
+    "6M": 6.25,
+    "fin6M": 1.79,
+    "12M": 10.0
+   },
+   "per_task": {
+    "LiftTray": 2.5,
+    "PickSingleBookFromTable": 3.5,
+    "PackBox": 1.0,
+    "StackTwoBlocks": 3.33,
+    "CubeHandover": 7.0,
+    "LiftPot": 12.5,
+    "StackSingleBookShelf": 2.5,
+    "RotateValve": -2.5
+   }
+  },
+  "t1500_no_clock": {
+   "n": 36,
+   "mean": 5.07,
+   "se": 2.42,
+   "wilcoxon_p": 0.0267,
+   "higher": 21,
+   "lower": 13,
+   "level": 2,
+   "per_ckpt": {
+    "2M": 7.08,
+    "cool2M": -0.36,
+    "6M": 5.0,
+    "fin6M": 5.0,
+    "12M": 8.44
+   },
+   "per_task": {
+    "LiftTray": 4.5,
+    "PickSingleBookFromTable": -4.0,
+    "PackBox": 4.0,
+    "StackTwoBlocks": 7.5,
+    "CubeHandover": 8.5,
+    "LiftPot": 19.5,
+    "StackSingleBookShelf": 3.5,
+    "RotateValve": -6.67
+   }
+  },
+  "coarse": {
+   "ckpts_positive": 5,
+   "ckpt_sign_p_two_sided": 0.0625,
+   "tasks_positive": 8,
+   "task_sign_p_two_sided": 0.0078,
+   "task_t_p": 0.0177,
+   "task_mean": 5.38,
+   "task_se": 1.74,
+   "leave_one_task_out": [
+    5.79,
+    5.64,
+    6.0,
+    4.29,
+    5.14,
+    4.36,
+    5.79,
+    6.0
+   ]
+  }
+ },
+ "rl_gain": {
+  "2M": {
+   "nano": 44.95,
+   "micro16": 45.26
+  },
+  "cool2M": {
+   "nano": 27.85,
+   "micro16": 29.94
+  },
+  "6M": {
+   "nano": 18.4,
+   "micro16": 23.78
+  },
+  "fin6M": {
+   "nano": 24.68,
+   "micro16": 23.05
+  },
+  "12M": {
+   "nano": 11.52,
+   "micro16": 10.08
+  }
+ },
+ "bc": {
+  "2M": {
+   "nano": 21.88,
+   "micro16": 20.31,
+   "diff": -1.56,
+   "lo": -7.27,
+   "hi": 4.15,
+   "p": 0.6683,
+   "per_task": {
+    "CubeHandover": -5.0,
+    "LiftPot": 7.5,
+    "LiftTray": -2.5,
+    "PackBox": -25.0,
+    "PickSingleBookFromTable": -2.5,
+    "RotateValve": 15.0,
+    "StackSingleBookShelf": 0.0,
+    "StackTwoBlocks": 0.0
+   },
+   "per_task_level": {
+    "CubeHandover": {
+     "nano": 15.0,
+     "micro16": 10.0
+    },
+    "LiftPot": {
+     "nano": 42.5,
+     "micro16": 50.0
+    },
+    "LiftTray": {
+     "nano": 37.5,
+     "micro16": 35.0
+    },
+    "PackBox": {
+     "nano": 37.5,
+     "micro16": 12.5
+    },
+    "PickSingleBookFromTable": {
+     "nano": 12.5,
+     "micro16": 10.0
+    },
+    "RotateValve": {
+     "nano": 20.0,
+     "micro16": 35.0
+    },
+    "StackSingleBookShelf": {
+     "nano": 5.0,
+     "micro16": 5.0
+    },
+    "StackTwoBlocks": {
+     "nano": 5.0,
+     "micro16": 5.0
+    }
+   }
+  },
+  "cool2M": {
+   "nano": 35.31,
+   "micro16": 37.5,
+   "diff": 2.19,
+   "lo": -4.38,
+   "hi": 8.75,
+   "p": 0.576,
+   "per_task": {
+    "CubeHandover": 10.0,
+    "LiftPot": -7.5,
+    "LiftTray": 5.0,
+    "PackBox": -15.0,
+    "PickSingleBookFromTable": 0.0,
+    "RotateValve": 5.0,
+    "StackSingleBookShelf": 10.0,
+    "StackTwoBlocks": 10.0
+   },
+   "per_task_level": {
+    "CubeHandover": {
+     "nano": 25.0,
+     "micro16": 35.0
+    },
+    "LiftPot": {
+     "nano": 57.5,
+     "micro16": 50.0
+    },
+    "LiftTray": {
+     "nano": 45.0,
+     "micro16": 50.0
+    },
+    "PackBox": {
+     "nano": 45.0,
+     "micro16": 30.0
+    },
+    "PickSingleBookFromTable": {
+     "nano": 32.5,
+     "micro16": 32.5
+    },
+    "RotateValve": {
+     "nano": 47.5,
+     "micro16": 52.5
+    },
+    "StackSingleBookShelf": {
+     "nano": 17.5,
+     "micro16": 27.5
+    },
+    "StackTwoBlocks": {
+     "nano": 12.5,
+     "micro16": 22.5
+    }
+   }
+  },
+  "6M": {
+   "nano": 41.25,
+   "micro16": 48.75,
+   "diff": 7.5,
+   "lo": 0.3,
+   "hi": 14.7,
+   "p": 0.0515,
+   "per_task": {
+    "CubeHandover": 17.5,
+    "LiftPot": 17.5,
+    "LiftTray": 7.5,
+    "PackBox": 5.0,
+    "PickSingleBookFromTable": -2.5,
+    "RotateValve": 2.5,
+    "StackSingleBookShelf": 10.0,
+    "StackTwoBlocks": 2.5
+   },
+   "per_task_level": {
+    "CubeHandover": {
+     "nano": 40.0,
+     "micro16": 57.5
+    },
+    "LiftPot": {
+     "nano": 52.5,
+     "micro16": 70.0
+    },
+    "LiftTray": {
+     "nano": 50.0,
+     "micro16": 57.5
+    },
+    "PackBox": {
+     "nano": 35.0,
+     "micro16": 40.0
+    },
+    "PickSingleBookFromTable": {
+     "nano": 52.5,
+     "micro16": 50.0
+    },
+    "RotateValve": {
+     "nano": 57.5,
+     "micro16": 60.0
+    },
+    "StackSingleBookShelf": {
+     "nano": 17.5,
+     "micro16": 27.5
+    },
+    "StackTwoBlocks": {
+     "nano": 25.0,
+     "micro16": 27.5
+    }
+   }
+  },
+  "fin6M": {
+   "nano": 44.69,
+   "micro16": 52.5,
+   "diff": 7.81,
+   "lo": 0.8,
+   "hi": 14.82,
+   "p": 0.037,
+   "per_task": {
+    "CubeHandover": 17.5,
+    "LiftPot": -17.5,
+    "LiftTray": 12.5,
+    "PackBox": 20.0,
+    "PickSingleBookFromTable": -2.5,
+    "RotateValve": 7.5,
+    "StackSingleBookShelf": -7.5,
+    "StackTwoBlocks": 32.5
+   },
+   "per_task_level": {
+    "CubeHandover": {
+     "nano": 42.5,
+     "micro16": 60.0
+    },
+    "LiftPot": {
+     "nano": 57.5,
+     "micro16": 40.0
+    },
+    "LiftTray": {
+     "nano": 52.5,
+     "micro16": 65.0
+    },
+    "PackBox": {
+     "nano": 25.0,
+     "micro16": 45.0
+    },
+    "PickSingleBookFromTable": {
+     "nano": 62.5,
+     "micro16": 60.0
+    },
+    "RotateValve": {
+     "nano": 52.5,
+     "micro16": 60.0
+    },
+    "StackSingleBookShelf": {
+     "nano": 40.0,
+     "micro16": 32.5
+    },
+    "StackTwoBlocks": {
+     "nano": 25.0,
+     "micro16": 57.5
+    }
+   }
+  },
+  "12M": {
+   "nano": 53.44,
+   "micro16": 57.81,
+   "diff": 4.37,
+   "lo": -2.54,
+   "hi": 11.29,
+   "p": 0.2504,
+   "per_task": {
+    "CubeHandover": 2.5,
+    "LiftPot": 0.0,
+    "LiftTray": 20.0,
+    "PackBox": -15.0,
+    "PickSingleBookFromTable": 5.0,
+    "RotateValve": 15.0,
+    "StackSingleBookShelf": 2.5,
+    "StackTwoBlocks": 5.0
+   },
+   "per_task_level": {
+    "CubeHandover": {
+     "nano": 75.0,
+     "micro16": 77.5
+    },
+    "LiftPot": {
+     "nano": 52.5,
+     "micro16": 52.5
+    },
+    "LiftTray": {
+     "nano": 55.0,
+     "micro16": 75.0
+    },
+    "PackBox": {
+     "nano": 50.0,
+     "micro16": 35.0
+    },
+    "PickSingleBookFromTable": {
+     "nano": 55.0,
+     "micro16": 60.0
+    },
+    "RotateValve": {
+     "nano": 50.0,
+     "micro16": 65.0
+    },
+    "StackSingleBookShelf": {
+     "nano": 52.5,
+     "micro16": 55.0
+    },
+    "StackTwoBlocks": {
+     "nano": 37.5,
+     "micro16": 42.5
+    }
+   }
+  }
+ },
+ "bc_task_gap_mean": 4.06,
+ "bc_task_cells_higher": 25,
+ "bc_task_cells_lower": 11,
+ "clock_limited_cells": [
+  "RotateValve 2M",
+  "RotateValve fin6M",
+  "StackTwoBlocks 2M",
+  "StackTwoBlocks cool2M"
+ ]
+}

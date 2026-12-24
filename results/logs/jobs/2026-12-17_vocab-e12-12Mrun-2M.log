@@ -1,0 +1,28 @@
+2026-12-17 18:32:16,463	INFO job_manager.py:568 -- Runtime env is setting up.
+7111
+[2026-12-17T18:33:31Z] node: NVIDIA L4, 23034 MiB
+[2026-12-17T18:33:32Z] resume: e12_nano_12M_cos__ckpt_006000k.npz e12_nano_eb_6M_cos__ckpt_006000k.npz e12_nano_eb_cool2M__ckpt_000400k.npz job_status_invert_nano_12M_cos_ckpt_006000k.json job_status_invert_nano_eb_6M_cos_ckpt_006000k.json job_status_invert_nano_eb_cool2M_ckpt_000400k.json probe_invert_nano_12M_cos_ckpt_006000k.log probe_invert_nano_eb_6M_cos_ckpt_006000k.log probe_invert_nano_eb_cool2M_ckpt_000400k.log 
+[2026-12-17T18:33:35Z] inputs ready (t+4s)
+[2026-12-17T18:33:35Z] ==== invert (105 min left before the reserve)
+<ray session>/runtime_resources/pip/08d6118ed89ba1b27ea789f8cdc10c5f69f402a8/virtualenv/lib/python3.12/site-packages/torch/backends/cuda/__init__.py:131: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)
+  return torch._C._get_cublas_allow_tf32()
+[18:35:12] [   1.6 min] invert frame 0: 92s, searched 112 of 236; reached budget 0.5: sampled 0.32 -> 0.99 (negatives 0.00), budget inf: sampled 0.85 -> 1.00 (negatives 1.00)
+[18:36:57] [   3.3 min] invert frame 3: 105s, searched 150 of 236; reached budget 0.5: sampled 0.23 -> 0.90 (negatives 0.00), budget inf: sampled 0.58 -> 1.00 (negatives 1.00)
+[18:38:27] [   4.8 min] invert frame 6: 91s, searched 114 of 236; reached budget 0.5: sampled 0.32 -> 1.00 (negatives 0.17), budget inf: sampled 0.77 -> 1.00 (negatives 1.00)
+[18:41:12] [   7.6 min] invert frame 9: 165s, searched 218 of 236; reached budget 0.5: sampled 0.02 -> 0.99 (negatives 0.00), budget inf: sampled 0.09 -> 0.93 (negatives 1.00)
+[18:42:52] [   9.2 min] invert frame 12: 100s, searched 127 of 236; reached budget 0.5: sampled 0.18 -> 0.99 (negatives 0.08), budget inf: sampled 0.79 -> 1.00 (negatives 1.00)
+[18:44:33] [  10.9 min] invert frame 15: 101s, searched 137 of 236; reached budget 0.5: sampled 0.30 -> 0.99 (negatives 0.00), budget inf: sampled 0.63 -> 1.00 (negatives 1.00)
+[18:46:09] [  12.5 min] invert frame 18: 96s, searched 134 of 236; reached budget 0.5: sampled 0.22 -> 1.00 (negatives 0.00), budget inf: sampled 0.75 -> 1.00 (negatives 1.00)
+[18:47:53] [  14.2 min] invert frame 21: 104s, searched 138 of 236; reached budget 0.5: sampled 0.22 -> 1.00 (negatives 0.00), budget inf: sampled 0.71 -> 0.99 (negatives 1.00)
+[18:49:18] [  15.7 min] invert frame 24: 85s, searched 77 of 236; reached budget 0.5: sampled 0.53 -> 1.00 (negatives 0.00), budget inf: sampled 0.97 -> 1.00 (negatives 1.00)
+[18:51:25] [  17.8 min] invert frame 27: 127s, searched 169 of 236; reached budget 0.5: sampled 0.08 -> 0.80 (negatives 0.08), budget inf: sampled 0.44 -> 0.98 (negatives 1.00)
+[18:53:08] [  19.5 min] invert frame 30: 103s, searched 160 of 236; reached budget 0.5: sampled 0.12 -> 1.00 (negatives 0.17), budget inf: sampled 0.59 -> 1.00 (negatives 1.00)
+[18:54:42] [  21.1 min] invert frame 33: 95s, searched 131 of 236; reached budget 0.5: sampled 0.24 -> 1.00 (negatives 0.42), budget inf: sampled 0.70 -> 1.00 (negatives 1.00)
+[18:56:29] [  22.8 min] invert frame 36: 106s, searched 161 of 236; reached budget 0.5: sampled 0.15 -> 0.97 (negatives 0.00), budget inf: sampled 0.56 -> 1.00 (negatives 1.00)
+[18:58:25] [  24.8 min] invert frame 39: 117s, searched 183 of 236; reached budget 0.5: sampled 0.07 -> 0.93 (negatives 0.00), budget inf: sampled 0.43 -> 1.00 (negatives 1.00)
+[19:00:08] [  26.5 min] invert frame 42: 102s, searched 148 of 236; reached budget 0.5: sampled 0.18 -> 1.00 (negatives 0.08), budget inf: sampled 0.65 -> 1.00 (negatives 1.00)
+[19:02:10] [  28.5 min] invert frame 45: 122s, searched 185 of 236; reached budget 0.5: sampled 0.08 -> 0.96 (negatives 0.00), budget inf: sampled 0.40 -> 0.99 (negatives 0.92)
+[19:02:10] [  28.5 min] nano_12M_cos/ckpt_002000k: wrote e12_nano_12M_cos__ckpt_002000k.npz
+[W1217 19:02:10.302828716 AllocatorConfig.cpp:28] Warning: PYTORCH_CUDA_ALLOC_CONF is deprecated, use PYTORCH_ALLOC_CONF instead (function operator())
+[2026-12-17T19:02:12Z] exit 0; results: s3://<bucket>/<prefix>/vla/roadmap/vocab/vocab_e12/
+

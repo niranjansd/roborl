@@ -1,0 +1,86 @@
+{
+ "equal_budget": {
+  "total_ss": 3617,
+  "noise_ss": 877,
+  "share_noise": 0.24,
+  "share_trend_beyond_noise": 0.49,
+  "share_zigzag_beyond_noise": 0.27,
+  "sd_between_pooled": 10.6,
+  "sd_noise_pooled": 5.2,
+  "chi2_all_tasks_p": 1.6203152486289784e-15,
+  "chi2_all_tasks": 140.3
+ },
+ "best_test": {
+  "share_noise": 0.25,
+  "share_trend_beyond_noise": 0.49,
+  "sd_between_pooled": 10.7,
+  "sd_noise_pooled": 5.4
+ },
+ "repeats": {
+  "diffs": [
+   7.5,
+   6.2
+  ],
+  "diff_sd_from_tests": 7.8,
+  "run_sd_estimate": 0.0,
+  "run_sd_upper90": 20.8
+ },
+ "12M": {
+  "mean_rl": -4.8,
+  "mean_rl_max": -7.1,
+  "below_in": 5,
+  "lowest_in": 4,
+  "sign_p": 0.727,
+  "wilcoxon_p": 0.141,
+  "per_task": [
+   {
+    "task": "CubeHandover",
+    "rl": 4.1,
+    "rl_max": 3.7,
+    "lowest": false
+   },
+   {
+    "task": "LiftPot",
+    "rl": -13.1,
+    "rl_max": -15.0,
+    "lowest": true
+   },
+   {
+    "task": "LiftTray",
+    "rl": -20.0,
+    "rl_max": -15.0,
+    "lowest": true
+   },
+   {
+    "task": "PackBox",
+    "rl": -9.4,
+    "rl_max": -21.2,
+    "lowest": true
+   },
+   {
+    "task": "PickSingleBookFromTable",
+    "rl": -18.4,
+    "rl_max": -15.0,
+    "lowest": true
+   },
+   {
+    "task": "RotateValve",
+    "rl": 1.2,
+    "rl_max": 4.4,
+    "lowest": false
+   },
+   {
+    "task": "StackSingleBookShelf",
+    "rl": -4.1,
+    "rl_max": -11.2,
+    "lowest": false
+   },
+   {
+    "task": "StackTwoBlocks",
+    "rl": 21.2,
+    "rl_max": 12.5,
+    "lowest": false
+   }
+  ]
+ }
+}

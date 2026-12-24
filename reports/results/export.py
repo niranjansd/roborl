@@ -241,33 +241,58 @@ def fmt(x, nd=3):
     return "" if x is None else (f"{x:.{nd}f}" if isinstance(x, float) else str(x))
 
 
+# The intro of results/README.md (everything above the eval table). Module-level so the index can be refreshed alone.
+INTRO = [
+    "# Results: training, evaluation and RL records of the small VLAs",
+    "",
+    "Text records of every training run, eval sweep and RL run of our small VLAs, trained by behaviour cloning (BC) on "
+    "the RoboEval demos: **nano** (frozen SmolVLM2-256M + a 99.3M flow-matching action expert; runs `nano_*`), "
+    "**micro16** (SmolVLM2-500M cut to its first 16 layers + a 148M expert of nano's design; runs `micro16_*`) and "
+    "micro16 with **SmolVLA's action expert**, pretrained or from scratch (runs `smolvla_pt_*` / `smolvla_sc_*`). "
+    "Checkpoints, rollout videos and stores are not here.",
+    "Regenerate with `reports/results/export.py`; infra names are replaced by placeholders such as `<bucket>`.",
+    "",
+    "## Write-ups",
+    "",
+    "Exported from the lab notebook, with their figures in `reports/fig/`:",
+    "",
+    "- [Small-VLA pilot](reports/small-vla-pilot.md), [nano VLA end to end](reports/nano-vla-end-to-end.md), "
+    "[nano lever study](reports/nano-lever-study.md), [learning-rate schedules](reports/learning-rate-schedules.md), "
+    "[nano experiment lessons](reports/nano-experiment-lessons.md), [follow-ups E1–E5](reports/nano-followups-e1-e5.md);",
+    "- the research roadmap: [do-first round](reports/roadmap-do-first.md), "
+    "[E1.1/E1.2 noise share and reach of moves](reports/roadmap-vocab.md), "
+    "[reach vs RL per task](reports/roadmap-tasks-rl.md), [why RL differs by task](reports/roadmap-tasks-why.md), "
+    "[next size: micro16 vs nano, before and after RL](reports/roadmap-next-size.md), "
+    "[pretrained action expert (option B)](reports/roadmap-option-b.md).",
+    "",
+    "## What is here",
+    "",
+    "- `training/<run>/`: final-checkpoint `config.json` (training args, model shape, data split) and `metrics.jsonl` "
+    "(held-out flow loss, position/rotation error, gripper accuracy, logged during training).",
+    "- `eval/<eval>/`: `summary.json` (per-task success and challenge score), `episodes.jsonl` (one line per episode), "
+    "`status.json`. `*_eval40` sweeps are the 320 test scenes (8 tasks x 40 seeds) used since the lever study; "
+    "`nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes.",
+    "- `eval/roadmap_b12_<model>/`: the roadmap's do-first round (BC, zero noise and RL controllers, including "
+    "swapped ones, on 120 LiftTray scenes per model; `plan.json` lists every episode). Write-up: "
+    "`reports/roadmap-do-first.md`; analysis code and tables: `../roadmap/`.",
+    "- `dsrl/<run>/`: the RL training runs. DSRL = RL over the flow's starting noise (SAC-style actor/critic on the "
+    "frozen BC policy). `learner.jsonl` (every 500 updates: critic/actor loss, entropy temperature, Q vs target, "
+    "transitions), `evals.jsonl` (evaluation rounds per arm with 95% intervals), `episodes.jsonl`, `curve.png`, "
+    "`config.json`, and `logs/`: `server.log` (the learner's log), `client.log[.gz]` (env workers), `dsrl_job.log`. "
+    "The first runs (`dsrl_lifttray*`) failed to beat the base policy (`reports/nano-lever-study.md`); `dsrl4_*` and "
+    "`dsrl4t_<task>_<BC model>` are the per-task runs of the fourth configuration, on nano, and on micro16 when the "
+    "name has `_m16_` (`reports/roadmap-tasks-rl.md`, `reports/roadmap-next-size.md`).",
+    "- `levers/`: the lever study's computed tables (paired changes with intervals, length curve, test-time settings).",
+    "- `reports/`: the write-ups above.",
+    "- `logs/jobs/`: stdout of each training / eval / RL job, `<date>_<job name>.log` (training steps with loss, lr, "
+    "throughput; eval progress and per-task tables). Jobs that never got a machine have no log. "
+    "`logs/l0/`: evaluating the released 1st-place checkpoint (L0).",
+    "",
+]
+
+
 def readme(train_rows, eval_rows):
-    lines = [
-        "# Results: nano VLA training and evaluation records",
-        "",
-        "Text records of every nano-VLA training run and eval sweep (frozen SmolVLM2-256M + a 99.3M flow-matching "
-        "action expert, behaviour cloning on the RoboEval demos). Checkpoints, rollout videos and stores are not here.",
-        "Regenerate with `reports/results/export.py`; infra names are replaced by placeholders such as `<bucket>`.",
-        "",
-        "- `training/<run>/`: final-checkpoint `config.json` (training args, model shape, data split) and `metrics.jsonl` "
-        "(held-out flow loss, position/rotation error, gripper accuracy, logged during training).",
-        "- `eval/<eval>/`: `summary.json` (per-task success and challenge score), `episodes.jsonl` (one line per episode), "
-        "`status.json`. `*_eval40` sweeps are the lever study's 320 scenes (8 tasks x 40 seeds); "
-        "`nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes.",
-        "- `eval/roadmap_b12_<model>/`: the roadmap's do-first round (BC, zero noise and RL controllers, including "
-        "swapped ones, on 120 LiftTray scenes per model; `plan.json` lists every episode). Write-up: "
-        "`reports/roadmap-do-first.md`; analysis code and tables: `../roadmap/`.",
-        "- `dsrl/<run>/`: the RL training runs. DSRL = RL over the flow's starting noise (SAC-style actor/critic on the "
-        "frozen BC policy). `learner.jsonl` (every 500 updates: critic/actor loss, entropy temperature, Q vs target, "
-        "transitions), `evals.jsonl` (evaluation rounds per arm with 95% intervals), `episodes.jsonl`, `curve.png`, "
-        "`config.json`, and `logs/`: `server.log` (the learner's log), `client.log[.gz]` (env workers), `dsrl_job.log`. "
-        "Both runs failed to beat the base policy; see `reports/nano-lever-study.md`.",
-        "- `levers/`: the lever study's computed tables (paired changes with intervals, length curve, test-time settings).",
-        "- `reports/`: the experiment write-ups (Small-VLA pilot, end to end, lever study, learning-rate schedules, "
-        "lessons) exported from the lab notebook, with their figures in `reports/fig/`.",
-        "- `logs/jobs/`: stdout of each training / eval job, `<date>_<job name>.log` (training steps with loss, lr, "
-        "throughput; eval progress and per-task tables). `logs/l0/`: evaluating the released 1st-place checkpoint (L0).",
-        "",
+    lines = INTRO + [
         "## Eval sweeps",
         "",
         "Success = mean over tasks of the episode success rate; score = the challenge's combined score (outcome, safety, "

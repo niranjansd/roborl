@@ -1,0 +1,371 @@
+{
+ "bc": [
+  {
+   "ckpt": "2M",
+   "scenes": 320,
+   "nano": 0.21875,
+   "micro16": 0.203125,
+   "diff": -0.015625,
+   "lo": -0.07272953980899308,
+   "hi": 0.04147953980899308,
+   "micro16_only": 41,
+   "nano_only": 46,
+   "mcnemar_p": 0.6682849967188077,
+   "per_task": {
+    "CubeHandover": {
+     "nano": 0.15,
+     "micro16": 0.1
+    },
+    "LiftPot": {
+     "nano": 0.425,
+     "micro16": 0.5
+    },
+    "LiftTray": {
+     "nano": 0.375,
+     "micro16": 0.35
+    },
+    "PackBox": {
+     "nano": 0.375,
+     "micro16": 0.125
+    },
+    "PickSingleBookFromTable": {
+     "nano": 0.125,
+     "micro16": 0.1
+    },
+    "RotateValve": {
+     "nano": 0.2,
+     "micro16": 0.35
+    },
+    "StackSingleBookShelf": {
+     "nano": 0.05,
+     "micro16": 0.05
+    },
+    "StackTwoBlocks": {
+     "nano": 0.05,
+     "micro16": 0.05
+    }
+   }
+  },
+  {
+   "ckpt": "cool2M",
+   "scenes": 320,
+   "nano": 0.353125,
+   "micro16": 0.375,
+   "diff": 0.021874999999999978,
+   "lo": -0.043764563488203345,
+   "hi": 0.0875145634882033,
+   "micro16_only": 61,
+   "nano_only": 54,
+   "mcnemar_p": 0.5760121204363972,
+   "per_task": {
+    "CubeHandover": {
+     "nano": 0.25,
+     "micro16": 0.35
+    },
+    "LiftPot": {
+     "nano": 0.575,
+     "micro16": 0.5
+    },
+    "LiftTray": {
+     "nano": 0.45,
+     "micro16": 0.5
+    },
+    "PackBox": {
+     "nano": 0.45,
+     "micro16": 0.3
+    },
+    "PickSingleBookFromTable": {
+     "nano": 0.325,
+     "micro16": 0.325
+    },
+    "RotateValve": {
+     "nano": 0.475,
+     "micro16": 0.525
+    },
+    "StackSingleBookShelf": {
+     "nano": 0.175,
+     "micro16": 0.275
+    },
+    "StackTwoBlocks": {
+     "nano": 0.125,
+     "micro16": 0.225
+    }
+   }
+  },
+  {
+   "ckpt": "6M",
+   "scenes": 320,
+   "nano": 0.4125,
+   "micro16": 0.4875,
+   "diff": 0.07500000000000001,
+   "lo": 0.0029954211525406033,
+   "hi": 0.14700457884745943,
+   "micro16_only": 82,
+   "nano_only": 58,
+   "mcnemar_p": 0.051523568581622346,
+   "per_task": {
+    "CubeHandover": {
+     "nano": 0.4,
+     "micro16": 0.575
+    },
+    "LiftPot": {
+     "nano": 0.525,
+     "micro16": 0.7
+    },
+    "LiftTray": {
+     "nano": 0.5,
+     "micro16": 0.575
+    },
+    "PackBox": {
+     "nano": 0.35,
+     "micro16": 0.4
+    },
+    "PickSingleBookFromTable": {
+     "nano": 0.525,
+     "micro16": 0.5
+    },
+    "RotateValve": {
+     "nano": 0.575,
+     "micro16": 0.6
+    },
+    "StackSingleBookShelf": {
+     "nano": 0.175,
+     "micro16": 0.275
+    },
+    "StackTwoBlocks": {
+     "nano": 0.25,
+     "micro16": 0.275
+    }
+   }
+  },
+  {
+   "ckpt": "fin6M",
+   "scenes": 320,
+   "nano": 0.446875,
+   "micro16": 0.525,
+   "diff": 0.078125,
+   "lo": 0.0080086294441742,
+   "hi": 0.1482413705558258,
+   "micro16_only": 79,
+   "nano_only": 54,
+   "mcnemar_p": 0.03702851006414847,
+   "per_task": {
+    "CubeHandover": {
+     "nano": 0.425,
+     "micro16": 0.6
+    },
+    "LiftPot": {
+     "nano": 0.575,
+     "micro16": 0.4
+    },
+    "LiftTray": {
+     "nano": 0.525,
+     "micro16": 0.65
+    },
+    "PackBox": {
+     "nano": 0.25,
+     "micro16": 0.45
+    },
+    "PickSingleBookFromTable": {
+     "nano": 0.625,
+     "micro16": 0.6
+    },
+    "RotateValve": {
+     "nano": 0.525,
+     "micro16": 0.6
+    },
+    "StackSingleBookShelf": {
+     "nano": 0.4,
+     "micro16": 0.325
+    },
+    "StackTwoBlocks": {
+     "nano": 0.25,
+     "micro16": 0.575
+    }
+   }
+  },
+  {
+   "ckpt": "12M",
+   "scenes": 320,
+   "nano": 0.534375,
+   "micro16": 0.578125,
+   "diff": 0.043749999999999956,
+   "lo": -0.025380468533690012,
+   "hi": 0.11288046853368992,
+   "micro16_only": 71,
+   "nano_only": 57,
+   "mcnemar_p": 0.25043988061925965,
+   "per_task": {
+    "CubeHandover": {
+     "nano": 0.75,
+     "micro16": 0.775
+    },
+    "LiftPot": {
+     "nano": 0.525,
+     "micro16": 0.525
+    },
+    "LiftTray": {
+     "nano": 0.55,
+     "micro16": 0.75
+    },
+    "PackBox": {
+     "nano": 0.5,
+     "micro16": 0.35
+    },
+    "PickSingleBookFromTable": {
+     "nano": 0.55,
+     "micro16": 0.6
+    },
+    "RotateValve": {
+     "nano": 0.5,
+     "micro16": 0.65
+    },
+    "StackSingleBookShelf": {
+     "nano": 0.525,
+     "micro16": 0.55
+    },
+    "StackTwoBlocks": {
+     "nano": 0.375,
+     "micro16": 0.425
+    }
+   }
+  }
+ ],
+ "rl": {
+  "stage2a": {
+   "tasks": 4,
+   "ckpts": [
+    "2M",
+    "6M",
+    "12M"
+   ],
+   "cells_planned": 12,
+   "cells_both": 12,
+   "rl_max_diff_mean": 0.05208333333333332,
+   "rl_max_diff_se": 0.03349275324905404,
+   "rl_max_wilcoxon_p": 0.1572265625,
+   "rl_max_cells_micro16_higher": 8,
+   "rl_diff_mean": 0.03541666666666666,
+   "rl_diff_se": 0.03429599506907152,
+   "rl_wilcoxon_p": 0.43994140625,
+   "rl_cells_micro16_higher": 7,
+   "rl_max_diff_by_ckpt": {
+    "2M": 0.012499999999999963,
+    "6M": 0.031250000000000014,
+    "12M": 0.11249999999999999
+   },
+   "P2_holds": true,
+   "P2_by_ckpt_within5": {
+    "2M": true,
+    "6M": true,
+    "12M": false
+   },
+   "P4_nano": {
+    "a_2M_6M_within10": "1 of 4",
+    "b_12M_below_on_falling": "3 of 3",
+    "c_stack2_12M_above_2M": true,
+    "d_12M_vs_mean_2M_6M": -0.084375
+   },
+   "P4_micro16": {
+    "a_2M_6M_within10": "2 of 4",
+    "b_12M_below_on_falling": "3 of 3",
+    "c_stack2_12M_above_2M": true,
+    "d_12M_vs_mean_2M_6M": 0.006249999999999992
+   },
+   "P3_nano_within12": "6 of 12",
+   "P3_micro16_within12": "7 of 12"
+  },
+  "stage2b": {
+   "tasks": 8,
+   "ckpts": [
+    "2M",
+    "6M",
+    "12M"
+   ],
+   "cells_planned": 24,
+   "cells_both": 24,
+   "rl_max_diff_mean": 0.06458333333333333,
+   "rl_max_diff_se": 0.02100922129035375,
+   "rl_max_wilcoxon_p": 0.008432366048583164,
+   "rl_max_cells_micro16_higher": 15,
+   "rl_diff_mean": 0.053125,
+   "rl_diff_se": 0.022145071956453922,
+   "rl_wilcoxon_p": 0.048594422192741286,
+   "rl_cells_micro16_higher": 15,
+   "rl_max_diff_by_ckpt": {
+    "2M": 0.031249999999999976,
+    "6M": 0.0625,
+    "12M": 0.1
+   },
+   "P2_holds": true,
+   "P2_by_ckpt_within5": {
+    "2M": true,
+    "6M": false,
+    "12M": false
+   },
+   "P4_nano": {
+    "a_2M_6M_within10": "4 of 8",
+    "b_12M_below_on_falling": "3 of 3",
+    "c_stack2_12M_above_2M": true,
+    "d_12M_vs_mean_2M_6M": -0.05625000000000001
+   },
+   "P4_micro16": {
+    "a_2M_6M_within10": "3 of 8",
+    "b_12M_below_on_falling": "3 of 3",
+    "c_stack2_12M_above_2M": true,
+    "d_12M_vs_mean_2M_6M": -0.003124999999999996
+   },
+   "P3_nano_within12": "13 of 24",
+   "P3_micro16_within12": "13 of 24"
+  },
+  "full": {
+   "tasks": 8,
+   "ckpts": [
+    "2M",
+    "cool2M",
+    "6M",
+    "fin6M",
+    "12M"
+   ],
+   "cells_planned": 40,
+   "cells_both": 40,
+   "rl_max_diff_mean": 0.053749999999999985,
+   "rl_max_diff_se": 0.017067691400526015,
+   "rl_max_wilcoxon_p": 0.005848321259616301,
+   "rl_max_cells_micro16_higher": 25,
+   "rl_diff_mean": 0.0515625,
+   "rl_diff_se": 0.01770137966790826,
+   "rl_wilcoxon_p": 0.011743264559822907,
+   "rl_cells_micro16_higher": 24,
+   "rl_max_diff_by_ckpt": {
+    "2M": 0.031249999999999976,
+    "cool2M": 0.04374999999999998,
+    "6M": 0.0625,
+    "fin6M": 0.031250000000000014,
+    "12M": 0.1
+   },
+   "P2_holds": true,
+   "P2_by_ckpt_within5": {
+    "2M": true,
+    "cool2M": true,
+    "6M": false,
+    "fin6M": true,
+    "12M": false
+   },
+   "P4_nano": {
+    "a_2M_6M_within10": "4 of 8",
+    "b_12M_below_on_falling": "3 of 3",
+    "c_stack2_12M_above_2M": true,
+    "d_12M_vs_mean_2M_6M": -0.05625000000000001
+   },
+   "P4_micro16": {
+    "a_2M_6M_within10": "3 of 8",
+    "b_12M_below_on_falling": "3 of 3",
+    "c_stack2_12M_above_2M": true,
+    "d_12M_vs_mean_2M_6M": -0.003124999999999996
+   },
+   "P3_nano_within12": "22 of 40",
+   "P3_micro16_within12": "24 of 40"
+  }
+ }
+}
