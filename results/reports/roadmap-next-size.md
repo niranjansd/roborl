@@ -191,7 +191,8 @@ The outcome falls between the two: BC is level by P1's rule, and after RL micro1
   - its 40 RL runs cost $140, against about $148 at nano's per-run cost;
   - its BC training is about 9% slower.
 - **Do not expect much from a further size step alone.** The one tested step bought about 5 points, against RL's 10 to 45.
-- **Next:** option B, running now, asks whether a robot-pretrained action expert helps; see [Pretrained action expert (option B)](roadmap-option-b.md). After that comes the step the decision rule names: RL that updates the model's weights. The RoboEval winning solution this project studies does that (tabs "RoboEval 0–12").
+- **Option B, finished 24 Dec:** SmolVLA's action expert on micro16's backbone gives no head start from its robot pretraining, and ends 5.9 points ahead of the same expert trained from scratch (63.4% against 57.5%; 95% interval −0.1 to +11.9). Both beat micro16 with its own expert (52.5%). See [Pretrained action expert (option B)](roadmap-option-b.md), which also holds the one decision it raises.
+- **Next:** the step the decision rule names, RL that updates the model's weights. The RoboEval winning solution this project studies does that (tabs "RoboEval 0–12").
 
 ## Cost of the size test
 

@@ -1,0 +1,1397 @@
+2026-12-24 09:27:32,803	INFO job_manager.py:568 -- Runtime env is setting up.
+7152
+2026-12-24T09:29:04Z smolvla_sc_6M_cos: chunk length H = 30; evaluations: k=8 (rollout cap: 95 min95)
+2026-12-24T09:29:04Z train smolvla_sc_6M_cos: 6e6 samples, flags: --ckpt-at 0.5e6,1e6,2e6 --variant micro16 --expert smolvla --expert-init scratch
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         229G  4.7G  212G   3% /
+/dev/nvme1n1    229G  4.7G  212G   3% /mnt/local_storage
+NVIDIA L4, 23034 MiB
+09:29:07 cache: 30 variations, 152.3 GB to /mnt/local_storage/vla_cache_ajt_1mdl (227 GB free)
+09:41:30 cache downloaded in 742s (205 MB/s)
+09:41:31 30 variations, 3060 episodes (153 held out), 388443 training frames, 19655 validation frames
+09:41:31 chunk length H = 30 (1.50 s at 20 Hz)
+09:41:31 backbone micro16: HuggingFaceTB/SmolVLM2-500M-Video-Instruct, first 16 LM layers, width 960
+`torch_dtype` is deprecated! Use `dtype` instead!
+09:42:05 training 99.9M expert params for 93750 steps x 64 = 6.00M samples
+09:42:36 step=0 samples=0 val_loss=2.4 pos_err_mm_step8=108.2 pos_err_mm_step30=200.3 rot_err_deg_step8=18.29 grip_acc_step8=0.4783 pos_err_mm_exec=108.2 pos_err_mm_last=200.3 rot_err_deg_exec=18.29 grip_acc_exec=0.4783
+09:43:59 step=200 samples=12800 train_loss=2.109 lr=2e-05 grad_norm=5.597 samples_per_s=154.1 hours=0.02308
+09:45:24 step=400 samples=25600 train_loss=1.979 lr=4e-05 grad_norm=5.145 samples_per_s=150 hours=0.04678
+09:46:51 step=600 samples=38400 train_loss=1.815 lr=6e-05 grad_norm=2.914 samples_per_s=147.2 hours=0.07094
+09:48:18 step=800 samples=51200 train_loss=1.662 lr=8e-05 grad_norm=3.283 samples_per_s=148 hours=0.09497
+09:49:44 step=1000 samples=64000 train_loss=1.528 lr=0.0001 grad_norm=2.398 samples_per_s=147.7 hours=0.119
+09:51:11 step=1200 samples=76800 train_loss=1.409 lr=0.0001 grad_norm=2.368 samples_per_s=148 hours=0.1431
+09:52:37 step=1400 samples=89600 train_loss=1.297 lr=0.0001 grad_norm=2.182 samples_per_s=148 hours=0.1671
+09:54:04 step=1600 samples=102400 train_loss=1.193 lr=9.999e-05 grad_norm=1.669 samples_per_s=147.9 hours=0.1911
+09:55:30 step=1800 samples=115200 train_loss=1.107 lr=9.998e-05 grad_norm=1.676 samples_per_s=147.8 hours=0.2152
+09:56:57 step=2000 samples=128000 train_loss=1.031 lr=9.997e-05 grad_norm=1.399 samples_per_s=147.8 hours=0.2392
+09:58:23 step=2200 samples=140800 train_loss=0.9592 lr=9.996e-05 grad_norm=1.739 samples_per_s=147.8 hours=0.2633
+09:59:50 step=2400 samples=153600 train_loss=0.8996 lr=9.995e-05 grad_norm=1.374 samples_per_s=147.9 hours=0.2873
+10:01:17 step=2600 samples=166400 train_loss=0.8469 lr=9.993e-05 grad_norm=1.237 samples_per_s=147.8 hours=0.3114
+10:02:43 step=2800 samples=179200 train_loss=0.7937 lr=9.991e-05 grad_norm=1.12 samples_per_s=147.8 hours=0.3354
+10:04:10 step=3000 samples=192000 train_loss=0.7611 lr=9.989e-05 grad_norm=1.098 samples_per_s=147.8 hours=0.3595
+10:05:36 step=3200 samples=204800 train_loss=0.7271 lr=9.986e-05 grad_norm=1.31 samples_per_s=147.8 hours=0.3835
+10:07:03 step=3400 samples=217600 train_loss=0.6946 lr=9.984e-05 grad_norm=1.42 samples_per_s=147.8 hours=0.4076
+10:08:30 step=3600 samples=230400 train_loss=0.6662 lr=9.981e-05 grad_norm=1.443 samples_per_s=147.9 hours=0.4316
+10:09:56 step=3800 samples=243200 train_loss=0.6403 lr=9.978e-05 grad_norm=0.9081 samples_per_s=147.8 hours=0.4557
+10:11:14 step=3906 samples=249984 val_loss=0.488 pos_err_mm_step8=47.09 pos_err_mm_step30=88.27 rot_err_deg_step8=9.449 grip_acc_step8=0.9301 pos_err_mm_exec=47.09 pos_err_mm_last=88.27 rot_err_deg_exec=9.449 grip_acc_exec=0.9301
+10:11:54 step=4000 samples=256000 train_loss=0.6194 lr=9.975e-05 grad_norm=1.179 samples_per_s=108.2 hours=0.4886
+10:13:21 step=4200 samples=268800 train_loss=0.6043 lr=9.971e-05 grad_norm=1.412 samples_per_s=147.9 hours=0.5126
+10:14:48 step=4400 samples=281600 train_loss=0.5873 lr=9.968e-05 grad_norm=0.9826 samples_per_s=147.9 hours=0.5366
+10:16:14 step=4600 samples=294400 train_loss=0.5683 lr=9.964e-05 grad_norm=0.9667 samples_per_s=147.9 hours=0.5607
+10:17:41 step=4800 samples=307200 train_loss=0.5539 lr=9.96e-05 grad_norm=1.157 samples_per_s=147.7 hours=0.5847
+10:19:07 step=5000 samples=320000 train_loss=0.5476 lr=9.955e-05 grad_norm=1.164 samples_per_s=147.9 hours=0.6088
+10:20:34 step=5200 samples=332800 train_loss=0.5406 lr=9.951e-05 grad_norm=1.182 samples_per_s=148 hours=0.6328
+10:22:00 step=5400 samples=345600 train_loss=0.528 lr=9.946e-05 grad_norm=0.8979 samples_per_s=147.9 hours=0.6569
+10:23:27 step=5600 samples=358400 train_loss=0.5244 lr=9.941e-05 grad_norm=1.063 samples_per_s=147.9 hours=0.6809
+10:24:53 step=5800 samples=371200 train_loss=0.5147 lr=9.936e-05 grad_norm=0.8573 samples_per_s=147.9 hours=0.7049
+10:26:20 step=6000 samples=384000 train_loss=0.5084 lr=9.93e-05 grad_norm=1.189 samples_per_s=147.9 hours=0.729
+10:27:46 step=6200 samples=396800 train_loss=0.4991 lr=9.925e-05 grad_norm=1.281 samples_per_s=148 hours=0.753
+10:29:13 step=6400 samples=409600 train_loss=0.4946 lr=9.919e-05 grad_norm=0.7437 samples_per_s=147.9 hours=0.777
+10:30:40 step=6600 samples=422400 train_loss=0.4879 lr=9.913e-05 grad_norm=0.9742 samples_per_s=147.8 hours=0.8011
+10:32:06 step=6800 samples=435200 train_loss=0.4802 lr=9.906e-05 grad_norm=0.7902 samples_per_s=147.9 hours=0.8251
+10:33:33 step=7000 samples=448000 train_loss=0.4763 lr=9.9e-05 grad_norm=1.015 samples_per_s=147.9 hours=0.8492
+10:34:59 step=7200 samples=460800 train_loss=0.4705 lr=9.893e-05 grad_norm=0.9939 samples_per_s=147.8 hours=0.8733
+10:36:26 step=7400 samples=473600 train_loss=0.4657 lr=9.886e-05 grad_norm=1.067 samples_per_s=147.9 hours=0.8973
+10:37:52 step=7600 samples=486400 train_loss=0.4602 lr=9.879e-05 grad_norm=0.8804 samples_per_s=148 hours=0.9213
+10:39:19 step=7800 samples=499200 train_loss=0.458 lr=9.871e-05 grad_norm=0.7945 samples_per_s=147.8 hours=0.9454
+10:39:56 step=7812 samples=499968 val_loss=0.456 pos_err_mm_step8=44.68 pos_err_mm_step30=83.44 rot_err_deg_step8=8.676 grip_acc_step8=0.9384 pos_err_mm_exec=44.68 pos_err_mm_last=83.44 rot_err_deg_exec=8.676 grip_acc_exec=0.9384
+10:40:00 checkpoint ckpt_000499k -> s3://<bucket>/<prefix>/vla/runs/smolvla_sc_6M_cos/ckpt_000499k/
+10:41:21 step=8000 samples=512000 train_loss=0.4528 lr=9.864e-05 grad_norm=0.794 samples_per_s=105 hours=0.9792
+10:42:47 step=8200 samples=524800 train_loss=0.4482 lr=9.856e-05 grad_norm=0.9039 samples_per_s=147.9 hours=1.003
+10:44:14 step=8400 samples=537600 train_loss=0.444 lr=9.848e-05 grad_norm=0.9217 samples_per_s=147.8 hours=1.027
+10:45:41 step=8600 samples=550400 train_loss=0.4393 lr=9.839e-05 grad_norm=0.8171 samples_per_s=147.9 hours=1.051
+10:47:07 step=8800 samples=563200 train_loss=0.434 lr=9.831e-05 grad_norm=0.9876 samples_per_s=147.8 hours=1.075
+10:48:34 step=9000 samples=576000 train_loss=0.4298 lr=9.822e-05 grad_norm=0.7947 samples_per_s=147.9 hours=1.099
+10:50:00 step=9200 samples=588800 train_loss=0.4309 lr=9.813e-05 grad_norm=0.7943 samples_per_s=147.8 hours=1.124
+10:51:27 step=9400 samples=601600 train_loss=0.4281 lr=9.804e-05 grad_norm=1.105 samples_per_s=147.8 hours=1.148
+10:52:54 step=9600 samples=614400 train_loss=0.4314 lr=9.795e-05 grad_norm=1.052 samples_per_s=147.9 hours=1.172
+10:54:20 step=9800 samples=627200 train_loss=0.4262 lr=9.785e-05 grad_norm=0.9992 samples_per_s=147.9 hours=1.196
+10:55:47 step=10000 samples=640000 train_loss=0.4266 lr=9.775e-05 grad_norm=0.9639 samples_per_s=147.9 hours=1.22
+10:57:13 step=10200 samples=652800 train_loss=0.4267 lr=9.765e-05 grad_norm=0.8811 samples_per_s=147.8 hours=1.244
+10:58:40 step=10400 samples=665600 train_loss=0.4234 lr=9.755e-05 grad_norm=1.09 samples_per_s=147.9 hours=1.268
+11:00:06 step=10600 samples=678400 train_loss=0.4219 lr=9.745e-05 grad_norm=0.7714 samples_per_s=147.9 hours=1.292
+11:01:33 step=10800 samples=691200 train_loss=0.4179 lr=9.734e-05 grad_norm=1.126 samples_per_s=147.9 hours=1.316
+11:03:00 step=11000 samples=704000 train_loss=0.4161 lr=9.723e-05 grad_norm=0.9951 samples_per_s=147.9 hours=1.34
+11:04:26 step=11200 samples=716800 train_loss=0.4143 lr=9.712e-05 grad_norm=1.042 samples_per_s=147.8 hours=1.364
+11:05:53 step=11400 samples=729600 train_loss=0.4125 lr=9.701e-05 grad_norm=0.8845 samples_per_s=147.8 hours=1.388
+11:07:19 step=11600 samples=742400 train_loss=0.4151 lr=9.689e-05 grad_norm=0.918 samples_per_s=147.8 hours=1.412
+11:08:42 step=11718 samples=749952 val_loss=0.443 pos_err_mm_step8=44.07 pos_err_mm_step30=81.42 rot_err_deg_step8=8.62 grip_acc_step8=0.9301 pos_err_mm_exec=44.07 pos_err_mm_last=81.42 rot_err_deg_exec=8.62 grip_acc_exec=0.9301
+11:09:18 step=11800 samples=755200 train_loss=0.4152 lr=9.677e-05 grad_norm=0.8324 samples_per_s=108.1 hours=1.445
+11:10:44 step=12000 samples=768000 train_loss=0.4121 lr=9.666e-05 grad_norm=0.8785 samples_per_s=147.9 hours=1.469
+11:12:11 step=12200 samples=780800 train_loss=0.4098 lr=9.653e-05 grad_norm=1.114 samples_per_s=147.9 hours=1.493
+11:13:37 step=12400 samples=793600 train_loss=0.4061 lr=9.641e-05 grad_norm=0.9835 samples_per_s=147.9 hours=1.517
+11:15:04 step=12600 samples=806400 train_loss=0.4024 lr=9.629e-05 grad_norm=0.8257 samples_per_s=147.9 hours=1.541
+11:16:30 step=12800 samples=819200 train_loss=0.4018 lr=9.616e-05 grad_norm=0.9244 samples_per_s=147.9 hours=1.565
+11:17:57 step=13000 samples=832000 train_loss=0.3984 lr=9.603e-05 grad_norm=0.764 samples_per_s=147.9 hours=1.589
+11:19:23 step=13200 samples=844800 train_loss=0.3967 lr=9.59e-05 grad_norm=0.9704 samples_per_s=147.9 hours=1.613
+11:20:50 step=13400 samples=857600 train_loss=0.3962 lr=9.576e-05 grad_norm=1.006 samples_per_s=148 hours=1.637
+11:22:16 step=13600 samples=870400 train_loss=0.3927 lr=9.563e-05 grad_norm=0.7432 samples_per_s=147.9 hours=1.661
+11:23:43 step=13800 samples=883200 train_loss=0.3922 lr=9.549e-05 grad_norm=0.7593 samples_per_s=147.9 hours=1.685
+11:25:10 step=14000 samples=896000 train_loss=0.3887 lr=9.535e-05 grad_norm=0.7327 samples_per_s=147.9 hours=1.709
+11:26:36 step=14200 samples=908800 train_loss=0.3893 lr=9.521e-05 grad_norm=1.087 samples_per_s=148 hours=1.733
+11:28:03 step=14400 samples=921600 train_loss=0.3862 lr=9.506e-05 grad_norm=1.041 samples_per_s=147.9 hours=1.757
+11:29:29 step=14600 samples=934400 train_loss=0.3833 lr=9.492e-05 grad_norm=0.7482 samples_per_s=147.9 hours=1.782
+11:30:56 step=14800 samples=947200 train_loss=0.3849 lr=9.477e-05 grad_norm=1.051 samples_per_s=147.9 hours=1.806
+11:32:22 step=15000 samples=960000 train_loss=0.3856 lr=9.462e-05 grad_norm=1.101 samples_per_s=147.9 hours=1.83
+11:33:49 step=15200 samples=972800 train_loss=0.382 lr=9.447e-05 grad_norm=0.9335 samples_per_s=147.9 hours=1.854
+11:35:15 step=15400 samples=985600 train_loss=0.377 lr=9.432e-05 grad_norm=0.7678 samples_per_s=147.8 hours=1.878
+11:36:42 step=15600 samples=998400 train_loss=0.3744 lr=9.416e-05 grad_norm=0.6175 samples_per_s=147.9 hours=1.902
+11:37:24 step=15624 samples=999936 val_loss=0.4415 pos_err_mm_step8=43.51 pos_err_mm_step30=80.88 rot_err_deg_step8=8.381 grip_acc_step8=0.9386 pos_err_mm_exec=43.51 pos_err_mm_last=80.88 rot_err_deg_exec=8.381 grip_acc_exec=0.9386
+11:37:28 checkpoint ckpt_001000k -> s3://<bucket>/<prefix>/vla/runs/smolvla_sc_6M_cos/ckpt_001000k/
+11:38:44 step=15800 samples=1011200 train_loss=0.371 lr=9.4e-05 grad_norm=0.8097 samples_per_s=105 hours=1.936
+11:40:10 step=16000 samples=1024000 train_loss=0.3683 lr=9.384e-05 grad_norm=0.9411 samples_per_s=147.8 hours=1.96
+11:41:37 step=16200 samples=1036800 train_loss=0.3709 lr=9.368e-05 grad_norm=0.8007 samples_per_s=147.9 hours=1.984
+11:43:04 step=16400 samples=1049600 train_loss=0.3671 lr=9.352e-05 grad_norm=0.6075 samples_per_s=147.9 hours=2.008
+11:44:30 step=16600 samples=1062400 train_loss=0.3665 lr=9.335e-05 grad_norm=0.8754 samples_per_s=148 hours=2.032
+11:45:57 step=16800 samples=1075200 train_loss=0.365 lr=9.318e-05 grad_norm=0.7547 samples_per_s=147.9 hours=2.056
+11:47:23 step=17000 samples=1088000 train_loss=0.3636 lr=9.302e-05 grad_norm=0.8252 samples_per_s=147.8 hours=2.08
+11:48:50 step=17200 samples=1100800 train_loss=0.3611 lr=9.284e-05 grad_norm=0.7574 samples_per_s=147.8 hours=2.104
+11:50:16 step=17400 samples=1113600 train_loss=0.361 lr=9.267e-05 grad_norm=0.807 samples_per_s=147.9 hours=2.128
+11:51:43 step=17600 samples=1126400 train_loss=0.3606 lr=9.25e-05 grad_norm=0.8091 samples_per_s=147.9 hours=2.152
+11:53:09 step=17800 samples=1139200 train_loss=0.3587 lr=9.232e-05 grad_norm=0.8201 samples_per_s=147.9 hours=2.176
+11:54:36 step=18000 samples=1152000 train_loss=0.3578 lr=9.214e-05 grad_norm=0.9349 samples_per_s=147.9 hours=2.2
+11:56:02 step=18200 samples=1164800 train_loss=0.3572 lr=9.196e-05 grad_norm=0.7823 samples_per_s=148 hours=2.224
+11:57:29 step=18400 samples=1177600 train_loss=0.3546 lr=9.178e-05 grad_norm=0.8503 samples_per_s=148 hours=2.248
+11:58:56 step=18600 samples=1190400 train_loss=0.3523 lr=9.159e-05 grad_norm=0.9655 samples_per_s=147.8 hours=2.272
+12:00:22 step=18800 samples=1203200 train_loss=0.3498 lr=9.141e-05 grad_norm=0.8256 samples_per_s=147.8 hours=2.296
+12:01:49 step=19000 samples=1216000 train_loss=0.3459 lr=9.122e-05 grad_norm=0.7028 samples_per_s=147.9 hours=2.32
+12:03:15 step=19200 samples=1228800 train_loss=0.3481 lr=9.103e-05 grad_norm=0.9131 samples_per_s=147.8 hours=2.344
+12:04:42 step=19400 samples=1241600 train_loss=0.3474 lr=9.084e-05 grad_norm=0.9505 samples_per_s=147.8 hours=2.368
+12:06:10 step=19530 samples=1249920 val_loss=0.4338 pos_err_mm_step8=41.61 pos_err_mm_step30=77.08 rot_err_deg_step8=8.286 grip_acc_step8=0.9397 pos_err_mm_exec=41.61 pos_err_mm_last=77.08 rot_err_deg_exec=8.286 grip_acc_exec=0.9397
+12:06:40 step=19600 samples=1254400 train_loss=0.3451 lr=9.064e-05 grad_norm=0.8205 samples_per_s=108 hours=2.401
+12:08:07 step=19800 samples=1267200 train_loss=0.3434 lr=9.045e-05 grad_norm=0.7618 samples_per_s=147.8 hours=2.425
+12:09:34 step=20000 samples=1280000 train_loss=0.3411 lr=9.025e-05 grad_norm=0.9101 samples_per_s=147.8 hours=2.449
+12:11:00 step=20200 samples=1292800 train_loss=0.3422 lr=9.005e-05 grad_norm=0.7075 samples_per_s=148 hours=2.473
+12:12:27 step=20400 samples=1305600 train_loss=0.3385 lr=8.985e-05 grad_norm=0.739 samples_per_s=147.9 hours=2.498
+12:13:53 step=20600 samples=1318400 train_loss=0.3355 lr=8.965e-05 grad_norm=0.6079 samples_per_s=147.9 hours=2.522
+12:15:20 step=20800 samples=1331200 train_loss=0.3345 lr=8.944e-05 grad_norm=0.9812 samples_per_s=147.9 hours=2.546
+12:16:46 step=21000 samples=1344000 train_loss=0.3361 lr=8.924e-05 grad_norm=0.8417 samples_per_s=147.9 hours=2.57
+12:18:13 step=21200 samples=1356800 train_loss=0.3325 lr=8.903e-05 grad_norm=0.6968 samples_per_s=147.9 hours=2.594
+12:19:39 step=21400 samples=1369600 train_loss=0.3324 lr=8.882e-05 grad_norm=0.6286 samples_per_s=147.9 hours=2.618
+12:21:06 step=21600 samples=1382400 train_loss=0.3297 lr=8.861e-05 grad_norm=0.8094 samples_per_s=147.8 hours=2.642
+12:22:32 step=21800 samples=1395200 train_loss=0.3262 lr=8.839e-05 grad_norm=0.7186 samples_per_s=147.9 hours=2.666
+12:23:59 step=22000 samples=1408000 train_loss=0.3253 lr=8.818e-05 grad_norm=0.9222 samples_per_s=147.9 hours=2.69
+12:25:26 step=22200 samples=1420800 train_loss=0.3259 lr=8.796e-05 grad_norm=0.835 samples_per_s=147.9 hours=2.714
+12:26:52 step=22400 samples=1433600 train_loss=0.3221 lr=8.775e-05 grad_norm=0.7346 samples_per_s=147.8 hours=2.738
+12:28:19 step=22600 samples=1446400 train_loss=0.3215 lr=8.753e-05 grad_norm=0.7557 samples_per_s=147.9 hours=2.762
+12:29:45 step=22800 samples=1459200 train_loss=0.3214 lr=8.73e-05 grad_norm=0.8185 samples_per_s=147.9 hours=2.786
+12:31:12 step=23000 samples=1472000 train_loss=0.3212 lr=8.708e-05 grad_norm=0.8825 samples_per_s=147.9 hours=2.81
+12:32:38 step=23200 samples=1484800 train_loss=0.3198 lr=8.686e-05 grad_norm=0.7511 samples_per_s=147.8 hours=2.834
+12:34:05 step=23400 samples=1497600 train_loss=0.3189 lr=8.663e-05 grad_norm=1.058 samples_per_s=148 hours=2.858
+12:34:52 step=23436 samples=1499904 val_loss=0.4427 pos_err_mm_step8=41.57 pos_err_mm_step30=75.92 rot_err_deg_step8=8.121 grip_acc_step8=0.9435 pos_err_mm_exec=41.57 pos_err_mm_last=75.92 rot_err_deg_exec=8.121 grip_acc_exec=0.9435
+12:36:03 step=23600 samples=1510400 train_loss=0.3217 lr=8.64e-05 grad_norm=0.7687 samples_per_s=108.3 hours=2.891
+12:37:30 step=23800 samples=1523200 train_loss=0.3191 lr=8.617e-05 grad_norm=0.6437 samples_per_s=147.9 hours=2.915
+12:38:56 step=24000 samples=1536000 train_loss=0.3187 lr=8.594e-05 grad_norm=0.6633 samples_per_s=147.9 hours=2.939
+12:40:23 step=24200 samples=1548800 train_loss=0.3177 lr=8.571e-05 grad_norm=0.7562 samples_per_s=148 hours=2.963
+12:41:49 step=24400 samples=1561600 train_loss=0.319 lr=8.547e-05 grad_norm=1.023 samples_per_s=148 hours=2.987
+12:43:16 step=24600 samples=1574400 train_loss=0.3156 lr=8.524e-05 grad_norm=0.7445 samples_per_s=147.9 hours=3.011
+12:44:42 step=24800 samples=1587200 train_loss=0.311 lr=8.5e-05 grad_norm=0.8342 samples_per_s=147.9 hours=3.035
+12:46:09 step=25000 samples=1600000 train_loss=0.3103 lr=8.476e-05 grad_norm=0.9088 samples_per_s=147.9 hours=3.059
+12:47:35 step=25200 samples=1612800 train_loss=0.3082 lr=8.452e-05 grad_norm=0.6222 samples_per_s=147.9 hours=3.083
+12:49:02 step=25400 samples=1625600 train_loss=0.3087 lr=8.428e-05 grad_norm=0.7573 samples_per_s=147.9 hours=3.107
+12:50:28 step=25600 samples=1638400 train_loss=0.3075 lr=8.403e-05 grad_norm=0.8852 samples_per_s=147.8 hours=3.131
+12:51:55 step=25800 samples=1651200 train_loss=0.3058 lr=8.379e-05 grad_norm=0.7833 samples_per_s=147.9 hours=3.155
+12:53:22 step=26000 samples=1664000 train_loss=0.306 lr=8.354e-05 grad_norm=0.9134 samples_per_s=147.7 hours=3.179
+12:54:48 step=26200 samples=1676800 train_loss=0.3035 lr=8.329e-05 grad_norm=0.6811 samples_per_s=147.8 hours=3.203
+12:56:15 step=26400 samples=1689600 train_loss=0.3034 lr=8.305e-05 grad_norm=0.8506 samples_per_s=147.8 hours=3.228
+12:57:41 step=26600 samples=1702400 train_loss=0.3031 lr=8.279e-05 grad_norm=0.741 samples_per_s=147.8 hours=3.252
+12:59:08 step=26800 samples=1715200 train_loss=0.2998 lr=8.254e-05 grad_norm=0.7764 samples_per_s=147.9 hours=3.276
+13:00:35 step=27000 samples=1728000 train_loss=0.2982 lr=8.229e-05 grad_norm=0.7335 samples_per_s=147.8 hours=3.3
+13:02:01 step=27200 samples=1740800 train_loss=0.2984 lr=8.203e-05 grad_norm=0.7061 samples_per_s=147.8 hours=3.324
+13:03:34 step=27342 samples=1749888 val_loss=0.4515 pos_err_mm_step8=40.47 pos_err_mm_step30=74.35 rot_err_deg_step8=8.117 grip_acc_step8=0.9417 pos_err_mm_exec=40.47 pos_err_mm_last=74.35 rot_err_deg_exec=8.117 grip_acc_exec=0.9417
+13:04:00 step=27400 samples=1753600 train_loss=0.2947 lr=8.178e-05 grad_norm=0.8076 samples_per_s=108.2 hours=3.357
+13:05:26 step=27600 samples=1766400 train_loss=0.293 lr=8.152e-05 grad_norm=0.6321 samples_per_s=147.8 hours=3.381
+13:06:53 step=27800 samples=1779200 train_loss=0.2924 lr=8.126e-05 grad_norm=0.8482 samples_per_s=147.8 hours=3.405
+13:08:19 step=28000 samples=1792000 train_loss=0.2906 lr=8.1e-05 grad_norm=0.8612 samples_per_s=147.8 hours=3.429
+13:09:46 step=28200 samples=1804800 train_loss=0.2879 lr=8.073e-05 grad_norm=0.5907 samples_per_s=147.9 hours=3.453
+13:11:12 step=28400 samples=1817600 train_loss=0.289 lr=8.047e-05 grad_norm=0.7861 samples_per_s=147.7 hours=3.477
+13:12:39 step=28600 samples=1830400 train_loss=0.2863 lr=8.021e-05 grad_norm=0.7676 samples_per_s=147.7 hours=3.501
+13:14:06 step=28800 samples=1843200 train_loss=0.286 lr=7.994e-05 grad_norm=0.9389 samples_per_s=147.8 hours=3.525
+13:15:32 step=29000 samples=1856000 train_loss=0.2833 lr=7.967e-05 grad_norm=0.7005 samples_per_s=147.9 hours=3.549
+13:16:59 step=29200 samples=1868800 train_loss=0.2823 lr=7.94e-05 grad_norm=0.5737 samples_per_s=147.8 hours=3.573
+13:18:25 step=29400 samples=1881600 train_loss=0.2846 lr=7.913e-05 grad_norm=0.7148 samples_per_s=147.8 hours=3.597
+13:19:52 step=29600 samples=1894400 train_loss=0.281 lr=7.886e-05 grad_norm=0.7802 samples_per_s=147.8 hours=3.621
+13:21:19 step=29800 samples=1907200 train_loss=0.2801 lr=7.859e-05 grad_norm=0.6674 samples_per_s=147.9 hours=3.645
+13:22:45 step=30000 samples=1920000 train_loss=0.2799 lr=7.831e-05 grad_norm=0.7098 samples_per_s=147.9 hours=3.669
+13:24:12 step=30200 samples=1932800 train_loss=0.277 lr=7.804e-05 grad_norm=0.7949 samples_per_s=147.8 hours=3.693
+13:25:38 step=30400 samples=1945600 train_loss=0.2753 lr=7.776e-05 grad_norm=0.6026 samples_per_s=147.8 hours=3.717
+13:27:05 step=30600 samples=1958400 train_loss=0.278 lr=7.748e-05 grad_norm=0.7116 samples_per_s=147.8 hours=3.741
+13:28:32 step=30800 samples=1971200 train_loss=0.2792 lr=7.721e-05 grad_norm=1.016 samples_per_s=147.7 hours=3.766
+13:29:58 step=31000 samples=1984000 train_loss=0.2775 lr=7.693e-05 grad_norm=0.6687 samples_per_s=147.6 hours=3.79
+13:31:25 step=31200 samples=1996800 train_loss=0.2765 lr=7.664e-05 grad_norm=0.6943 samples_per_s=147.8 hours=3.814
+13:32:18 step=31248 samples=1999872 val_loss=0.4567 pos_err_mm_step8=39.82 pos_err_mm_step30=74.79 rot_err_deg_step8=7.903 grip_acc_step8=0.9448 pos_err_mm_exec=39.82 pos_err_mm_last=74.79 rot_err_deg_exec=7.903 grip_acc_exec=0.9448
+13:32:22 checkpoint ckpt_002000k -> s3://<bucket>/<prefix>/vla/runs/smolvla_sc_6M_cos/ckpt_002000k/
+13:33:27 step=31400 samples=2009600 train_loss=0.2759 lr=7.636e-05 grad_norm=0.777 samples_per_s=104.8 hours=3.848
+13:34:54 step=31600 samples=2022400 train_loss=0.2753 lr=7.608e-05 grad_norm=0.7621 samples_per_s=147.9 hours=3.872
+13:36:20 step=31800 samples=2035200 train_loss=0.2756 lr=7.579e-05 grad_norm=0.6357 samples_per_s=147.8 hours=3.896
+13:37:47 step=32000 samples=2048000 train_loss=0.2763 lr=7.551e-05 grad_norm=1.006 samples_per_s=147.8 hours=3.92
+13:39:14 step=32200 samples=2060800 train_loss=0.275 lr=7.522e-05 grad_norm=0.56 samples_per_s=147.6 hours=3.944
+13:40:40 step=32400 samples=2073600 train_loss=0.2718 lr=7.493e-05 grad_norm=0.8708 samples_per_s=147.7 hours=3.968
+13:42:07 step=32600 samples=2086400 train_loss=0.2717 lr=7.464e-05 grad_norm=0.7839 samples_per_s=147.7 hours=3.992
+13:43:34 step=32800 samples=2099200 train_loss=0.2695 lr=7.435e-05 grad_norm=0.6815 samples_per_s=147.7 hours=4.016
+13:45:00 step=33000 samples=2112000 train_loss=0.2682 lr=7.406e-05 grad_norm=0.996 samples_per_s=147.7 hours=4.04
+13:46:27 step=33200 samples=2124800 train_loss=0.2687 lr=7.377e-05 grad_norm=0.646 samples_per_s=147.8 hours=4.064
+13:47:54 step=33400 samples=2137600 train_loss=0.2675 lr=7.348e-05 grad_norm=0.7403 samples_per_s=147.8 hours=4.088
+13:49:20 step=33600 samples=2150400 train_loss=0.2667 lr=7.318e-05 grad_norm=0.9908 samples_per_s=147.7 hours=4.112
+13:50:47 step=33800 samples=2163200 train_loss=0.2639 lr=7.289e-05 grad_norm=0.6952 samples_per_s=147.8 hours=4.136
+13:52:13 step=34000 samples=2176000 train_loss=0.2613 lr=7.259e-05 grad_norm=0.6599 samples_per_s=147.8 hours=4.16
+13:53:40 step=34200 samples=2188800 train_loss=0.26 lr=7.229e-05 grad_norm=0.7375 samples_per_s=147.7 hours=4.185
+13:55:07 step=34400 samples=2201600 train_loss=0.2598 lr=7.199e-05 grad_norm=0.5854 samples_per_s=147.8 hours=4.209
+13:56:33 step=34600 samples=2214400 train_loss=0.2568 lr=7.169e-05 grad_norm=0.6888 samples_per_s=147.9 hours=4.233
+13:58:00 step=34800 samples=2227200 train_loss=0.258 lr=7.139e-05 grad_norm=0.6788 samples_per_s=147.9 hours=4.257
+13:59:26 step=35000 samples=2240000 train_loss=0.2563 lr=7.109e-05 grad_norm=0.7406 samples_per_s=147.9 hours=4.281
+14:01:05 step=35154 samples=2249856 val_loss=0.4738 pos_err_mm_step8=40.26 pos_err_mm_step30=77.17 rot_err_deg_step8=7.845 grip_acc_step8=0.9433 pos_err_mm_exec=40.26 pos_err_mm_last=77.17 rot_err_deg_exec=7.845 grip_acc_exec=0.9433
+14:01:24 step=35200 samples=2252800 train_loss=0.257 lr=7.079e-05 grad_norm=0.7477 samples_per_s=108.3 hours=4.314
+14:02:51 step=35400 samples=2265600 train_loss=0.2548 lr=7.049e-05 grad_norm=0.6552 samples_per_s=148.2 hours=4.338
+14:04:17 step=35600 samples=2278400 train_loss=0.2525 lr=7.018e-05 grad_norm=0.5549 samples_per_s=147.9 hours=4.362
+14:05:44 step=35800 samples=2291200 train_loss=0.2521 lr=6.988e-05 grad_norm=0.8071 samples_per_s=147.9 hours=4.386
+14:07:11 step=36000 samples=2304000 train_loss=0.2503 lr=6.957e-05 grad_norm=0.6228 samples_per_s=147.7 hours=4.41
+14:08:37 step=36200 samples=2316800 train_loss=0.2489 lr=6.927e-05 grad_norm=0.5929 samples_per_s=147.8 hours=4.434
+14:10:03 step=36400 samples=2329600 train_loss=0.2467 lr=6.896e-05 grad_norm=0.5782 samples_per_s=148.4 hours=4.458
+14:11:30 step=36600 samples=2342400 train_loss=0.2454 lr=6.865e-05 grad_norm=0.6817 samples_per_s=147.9 hours=4.482
+14:12:57 step=36800 samples=2355200 train_loss=0.2448 lr=6.834e-05 grad_norm=0.878 samples_per_s=147.9 hours=4.506
+14:14:23 step=37000 samples=2368000 train_loss=0.2444 lr=6.803e-05 grad_norm=0.7643 samples_per_s=147.9 hours=4.53
+14:15:50 step=37200 samples=2380800 train_loss=0.2463 lr=6.772e-05 grad_norm=0.6374 samples_per_s=147.9 hours=4.554
+14:17:16 step=37400 samples=2393600 train_loss=0.2462 lr=6.741e-05 grad_norm=0.5842 samples_per_s=147.9 hours=4.578
+14:18:43 step=37600 samples=2406400 train_loss=0.244 lr=6.71e-05 grad_norm=0.5969 samples_per_s=147.8 hours=4.602
+14:20:09 step=37800 samples=2419200 train_loss=0.2422 lr=6.679e-05 grad_norm=0.6981 samples_per_s=147.7 hours=4.626
+14:21:36 step=38000 samples=2432000 train_loss=0.2415 lr=6.647e-05 grad_norm=0.5186 samples_per_s=148 hours=4.65
+14:23:02 step=38200 samples=2444800 train_loss=0.241 lr=6.616e-05 grad_norm=0.6258 samples_per_s=147.9 hours=4.674
+14:24:29 step=38400 samples=2457600 train_loss=0.2427 lr=6.584e-05 grad_norm=0.68 samples_per_s=147.8 hours=4.698
+14:25:56 step=38600 samples=2470400 train_loss=0.2415 lr=6.553e-05 grad_norm=0.7768 samples_per_s=147.8 hours=4.722
+14:27:22 step=38800 samples=2483200 train_loss=0.2409 lr=6.521e-05 grad_norm=0.6045 samples_per_s=147.7 hours=4.746
+14:28:49 step=39000 samples=2496000 train_loss=0.2383 lr=6.49e-05 grad_norm=0.6576 samples_per_s=147.8 hours=4.77
+14:29:47 step=39060 samples=2499840 val_loss=0.4849 pos_err_mm_step8=40.08 pos_err_mm_step30=73.31 rot_err_deg_step8=7.827 grip_acc_step8=0.9417 pos_err_mm_exec=40.08 pos_err_mm_last=73.31 rot_err_deg_exec=7.827 grip_acc_exec=0.9417
+14:30:47 step=39200 samples=2508800 train_loss=0.2384 lr=6.458e-05 grad_norm=0.8025 samples_per_s=108.3 hours=4.803
+14:32:14 step=39400 samples=2521600 train_loss=0.2384 lr=6.426e-05 grad_norm=0.6115 samples_per_s=147.5 hours=4.827
+14:33:41 step=39600 samples=2534400 train_loss=0.2369 lr=6.394e-05 grad_norm=0.6538 samples_per_s=147.4 hours=4.851
+14:35:08 step=39800 samples=2547200 train_loss=0.2352 lr=6.362e-05 grad_norm=0.5976 samples_per_s=147.5 hours=4.876
+14:36:34 step=40000 samples=2560000 train_loss=0.235 lr=6.33e-05 grad_norm=0.6471 samples_per_s=147.4 hours=4.9
+14:38:01 step=40200 samples=2572800 train_loss=0.2311 lr=6.298e-05 grad_norm=0.6673 samples_per_s=147.4 hours=4.924
+14:39:28 step=40400 samples=2585600 train_loss=0.2306 lr=6.266e-05 grad_norm=0.7765 samples_per_s=147.5 hours=4.948
+14:40:55 step=40600 samples=2598400 train_loss=0.2308 lr=6.234e-05 grad_norm=0.7499 samples_per_s=147.4 hours=4.972
+14:42:22 step=40800 samples=2611200 train_loss=0.2316 lr=6.202e-05 grad_norm=0.7155 samples_per_s=147.4 hours=4.996
+14:43:49 step=41000 samples=2624000 train_loss=0.2301 lr=6.17e-05 grad_norm=0.9123 samples_per_s=147.4 hours=5.02
+14:45:15 step=41200 samples=2636800 train_loss=0.2287 lr=6.137e-05 grad_norm=0.6306 samples_per_s=147.3 hours=5.044
+14:46:42 step=41400 samples=2649600 train_loss=0.2272 lr=6.105e-05 grad_norm=0.8392 samples_per_s=147.3 hours=5.069
+14:48:09 step=41600 samples=2662400 train_loss=0.226 lr=6.073e-05 grad_norm=0.5934 samples_per_s=147.3 hours=5.093
+14:49:36 step=41800 samples=2675200 train_loss=0.2263 lr=6.04e-05 grad_norm=0.589 samples_per_s=147.4 hours=5.117
+14:51:03 step=42000 samples=2688000 train_loss=0.2244 lr=6.008e-05 grad_norm=0.7544 samples_per_s=147.3 hours=5.141
+14:52:30 step=42200 samples=2700800 train_loss=0.2247 lr=5.975e-05 grad_norm=0.7189 samples_per_s=147.4 hours=5.165
+14:53:57 step=42400 samples=2713600 train_loss=0.2235 lr=5.943e-05 grad_norm=0.6173 samples_per_s=147.3 hours=5.189
+14:55:24 step=42600 samples=2726400 train_loss=0.2222 lr=5.91e-05 grad_norm=0.5228 samples_per_s=147.4 hours=5.213
+14:56:50 step=42800 samples=2739200 train_loss=0.2232 lr=5.878e-05 grad_norm=0.6518 samples_per_s=147.5 hours=5.237
+14:58:34 step=42966 samples=2749824 val_loss=0.5052 pos_err_mm_step8=39.77 pos_err_mm_step30=73.32 rot_err_deg_step8=7.906 grip_acc_step8=0.9453 pos_err_mm_exec=39.77 pos_err_mm_last=73.32 rot_err_deg_exec=7.906 grip_acc_exec=0.9453
+14:58:49 step=43000 samples=2752000 train_loss=0.2229 lr=5.845e-05 grad_norm=0.7918 samples_per_s=107.9 hours=5.27
+15:00:16 step=43200 samples=2764800 train_loss=0.2239 lr=5.812e-05 grad_norm=0.7068 samples_per_s=147.4 hours=5.294
+15:01:43 step=43400 samples=2777600 train_loss=0.2236 lr=5.78e-05 grad_norm=0.6421 samples_per_s=147.5 hours=5.319
+15:03:09 step=43600 samples=2790400 train_loss=0.223 lr=5.747e-05 grad_norm=0.754 samples_per_s=147.4 hours=5.343
+15:04:36 step=43800 samples=2803200 train_loss=0.2216 lr=5.714e-05 grad_norm=0.6492 samples_per_s=147.5 hours=5.367
+15:06:03 step=44000 samples=2816000 train_loss=0.2207 lr=5.681e-05 grad_norm=0.5698 samples_per_s=147.4 hours=5.391
+15:07:30 step=44200 samples=2828800 train_loss=0.2179 lr=5.648e-05 grad_norm=0.5596 samples_per_s=147.4 hours=5.415
+15:08:57 step=44400 samples=2841600 train_loss=0.2159 lr=5.616e-05 grad_norm=0.7013 samples_per_s=147.3 hours=5.439
+15:10:24 step=44600 samples=2854400 train_loss=0.2159 lr=5.583e-05 grad_norm=0.5668 samples_per_s=147.4 hours=5.463
+15:11:50 step=44800 samples=2867200 train_loss=0.2137 lr=5.55e-05 grad_norm=0.5524 samples_per_s=147.4 hours=5.487
+15:13:17 step=45000 samples=2880000 train_loss=0.212 lr=5.517e-05 grad_norm=0.7311 samples_per_s=147.4 hours=5.512
+15:14:44 step=45200 samples=2892800 train_loss=0.2129 lr=5.484e-05 grad_norm=0.6303 samples_per_s=147.4 hours=5.536
+15:16:11 step=45400 samples=2905600 train_loss=0.2116 lr=5.451e-05 grad_norm=0.6625 samples_per_s=147.4 hours=5.56
+15:17:38 step=45600 samples=2918400 train_loss=0.2099 lr=5.418e-05 grad_norm=0.6616 samples_per_s=147.5 hours=5.584
+15:19:05 step=45800 samples=2931200 train_loss=0.2104 lr=5.385e-05 grad_norm=0.6137 samples_per_s=147.3 hours=5.608
+15:20:31 step=46000 samples=2944000 train_loss=0.21 lr=5.352e-05 grad_norm=0.7522 samples_per_s=147.5 hours=5.632
+15:21:58 step=46200 samples=2956800 train_loss=0.2103 lr=5.319e-05 grad_norm=0.7141 samples_per_s=147.4 hours=5.656
+15:23:25 step=46400 samples=2969600 train_loss=0.209 lr=5.286e-05 grad_norm=0.5428 samples_per_s=147.3 hours=5.68
+15:24:52 step=46600 samples=2982400 train_loss=0.2083 lr=5.253e-05 grad_norm=0.7359 samples_per_s=147.3 hours=5.705
+15:26:19 step=46800 samples=2995200 train_loss=0.207 lr=5.22e-05 grad_norm=0.6064 samples_per_s=147.3 hours=5.729
+15:27:22 step=46872 samples=2999808 val_loss=0.5274 pos_err_mm_step8=40.19 pos_err_mm_step30=74.64 rot_err_deg_step8=7.854 grip_acc_step8=0.9453 pos_err_mm_exec=40.19 pos_err_mm_last=74.64 rot_err_deg_exec=7.854 grip_acc_exec=0.9453
+15:28:18 step=47000 samples=3008000 train_loss=0.2075 lr=5.187e-05 grad_norm=0.6034 samples_per_s=107.9 hours=5.762
+15:29:44 step=47200 samples=3020800 train_loss=0.2059 lr=5.154e-05 grad_norm=0.6338 samples_per_s=147.4 hours=5.786
+15:31:11 step=47400 samples=3033600 train_loss=0.2051 lr=5.121e-05 grad_norm=0.7176 samples_per_s=147.4 hours=5.81
+15:32:38 step=47600 samples=3046400 train_loss=0.2038 lr=5.088e-05 grad_norm=0.658 samples_per_s=147.4 hours=5.834
+15:34:05 step=47800 samples=3059200 train_loss=0.203 lr=5.055e-05 grad_norm=0.6485 samples_per_s=147.5 hours=5.858
+15:35:32 step=48000 samples=3072000 train_loss=0.202 lr=5.022e-05 grad_norm=0.5927 samples_per_s=147.3 hours=5.882
+15:36:59 step=48200 samples=3084800 train_loss=0.201 lr=4.989e-05 grad_norm=0.5313 samples_per_s=147.3 hours=5.906
+15:38:26 step=48400 samples=3097600 train_loss=0.1991 lr=4.956e-05 grad_norm=0.7168 samples_per_s=147.4 hours=5.931
+15:39:52 step=48600 samples=3110400 train_loss=0.1993 lr=4.923e-05 grad_norm=0.5694 samples_per_s=147.3 hours=5.955
+15:41:19 step=48800 samples=3123200 train_loss=0.2003 lr=4.89e-05 grad_norm=0.7296 samples_per_s=147.4 hours=5.979
+15:42:46 step=49000 samples=3136000 train_loss=0.1985 lr=4.857e-05 grad_norm=0.5406 samples_per_s=147.5 hours=6.003
+15:44:13 step=49200 samples=3148800 train_loss=0.1966 lr=4.824e-05 grad_norm=0.601 samples_per_s=147.4 hours=6.027
+15:45:40 step=49400 samples=3161600 train_loss=0.1974 lr=4.791e-05 grad_norm=0.5376 samples_per_s=147.5 hours=6.051
+15:47:07 step=49600 samples=3174400 train_loss=0.1957 lr=4.758e-05 grad_norm=0.7135 samples_per_s=147.3 hours=6.075
+15:48:33 step=49800 samples=3187200 train_loss=0.1957 lr=4.725e-05 grad_norm=0.6788 samples_per_s=147.4 hours=6.099
+15:50:00 step=50000 samples=3200000 train_loss=0.1943 lr=4.692e-05 grad_norm=0.7504 samples_per_s=147.3 hours=6.123
+15:51:27 step=50200 samples=3212800 train_loss=0.1951 lr=4.659e-05 grad_norm=0.6065 samples_per_s=147.3 hours=6.148
+15:52:54 step=50400 samples=3225600 train_loss=0.1941 lr=4.627e-05 grad_norm=0.6247 samples_per_s=147.4 hours=6.172
+15:54:21 step=50600 samples=3238400 train_loss=0.1942 lr=4.594e-05 grad_norm=0.7597 samples_per_s=147.4 hours=6.196
+15:56:10 step=50778 samples=3249792 val_loss=0.5386 pos_err_mm_step8=39.32 pos_err_mm_step30=71.57 rot_err_deg_step8=7.682 grip_acc_step8=0.9438 pos_err_mm_exec=39.32 pos_err_mm_last=71.57 rot_err_deg_exec=7.682 grip_acc_exec=0.9438
+15:56:19 step=50800 samples=3251200 train_loss=0.1958 lr=4.561e-05 grad_norm=0.6236 samples_per_s=108 hours=6.229
+15:57:46 step=51000 samples=3264000 train_loss=0.1956 lr=4.528e-05 grad_norm=0.5586 samples_per_s=147.4 hours=6.253
+15:59:13 step=51200 samples=3276800 train_loss=0.1953 lr=4.495e-05 grad_norm=1.058 samples_per_s=147.4 hours=6.277
+16:00:40 step=51400 samples=3289600 train_loss=0.1922 lr=4.463e-05 grad_norm=0.634 samples_per_s=147.4 hours=6.301
+16:02:07 step=51600 samples=3302400 train_loss=0.1903 lr=4.43e-05 grad_norm=0.5225 samples_per_s=147.1 hours=6.325
+16:03:34 step=51800 samples=3315200 train_loss=0.1897 lr=4.397e-05 grad_norm=0.7898 samples_per_s=147.4 hours=6.349
+16:05:01 step=52000 samples=3328000 train_loss=0.1885 lr=4.365e-05 grad_norm=0.577 samples_per_s=147.4 hours=6.374
+16:06:27 step=52200 samples=3340800 train_loss=0.1891 lr=4.332e-05 grad_norm=0.6135 samples_per_s=147.3 hours=6.398
+16:07:54 step=52400 samples=3353600 train_loss=0.1875 lr=4.299e-05 grad_norm=0.6261 samples_per_s=147.1 hours=6.422
+16:09:21 step=52600 samples=3366400 train_loss=0.1858 lr=4.267e-05 grad_norm=0.5785 samples_per_s=147.3 hours=6.446
+16:10:48 step=52800 samples=3379200 train_loss=0.1859 lr=4.234e-05 grad_norm=0.5259 samples_per_s=147.2 hours=6.47
+16:12:15 step=53000 samples=3392000 train_loss=0.1864 lr=4.202e-05 grad_norm=0.7036 samples_per_s=147.2 hours=6.494
+16:13:42 step=53200 samples=3404800 train_loss=0.1849 lr=4.17e-05 grad_norm=0.6044 samples_per_s=147.2 hours=6.519
+16:15:09 step=53400 samples=3417600 train_loss=0.1859 lr=4.137e-05 grad_norm=0.6881 samples_per_s=147.2 hours=6.543
+16:16:36 step=53600 samples=3430400 train_loss=0.1841 lr=4.105e-05 grad_norm=0.5874 samples_per_s=147.3 hours=6.567
+16:18:03 step=53800 samples=3443200 train_loss=0.1826 lr=4.073e-05 grad_norm=0.4583 samples_per_s=147.3 hours=6.591
+16:19:30 step=54000 samples=3456000 train_loss=0.1839 lr=4.04e-05 grad_norm=0.5952 samples_per_s=147.3 hours=6.615
+16:20:57 step=54200 samples=3468800 train_loss=0.182 lr=4.008e-05 grad_norm=0.5942 samples_per_s=147.3 hours=6.639
+16:22:24 step=54400 samples=3481600 train_loss=0.1797 lr=3.976e-05 grad_norm=0.6275 samples_per_s=147.4 hours=6.663
+16:23:51 step=54600 samples=3494400 train_loss=0.1781 lr=3.944e-05 grad_norm=0.4763 samples_per_s=147.3 hours=6.687
+16:24:59 step=54684 samples=3499776 val_loss=0.5662 pos_err_mm_step8=39.12 pos_err_mm_step30=72.08 rot_err_deg_step8=7.738 grip_acc_step8=0.9487 pos_err_mm_exec=39.12 pos_err_mm_last=72.08 rot_err_deg_exec=7.738 grip_acc_exec=0.9487
+16:25:49 step=54800 samples=3507200 train_loss=0.1772 lr=3.912e-05 grad_norm=0.603 samples_per_s=108 hours=6.72
+16:27:16 step=55000 samples=3520000 train_loss=0.1768 lr=3.88e-05 grad_norm=0.5378 samples_per_s=147.3 hours=6.745
+16:28:43 step=55200 samples=3532800 train_loss=0.1759 lr=3.848e-05 grad_norm=0.5744 samples_per_s=147.4 hours=6.769
+16:30:10 step=55400 samples=3545600 train_loss=0.1763 lr=3.816e-05 grad_norm=0.5653 samples_per_s=147.4 hours=6.793
+16:31:37 step=55600 samples=3558400 train_loss=0.176 lr=3.785e-05 grad_norm=0.5957 samples_per_s=147.3 hours=6.817
+16:33:03 step=55800 samples=3571200 train_loss=0.1751 lr=3.753e-05 grad_norm=0.5865 samples_per_s=147.3 hours=6.841
+16:34:30 step=56000 samples=3584000 train_loss=0.1748 lr=3.721e-05 grad_norm=0.5386 samples_per_s=147.3 hours=6.865
+16:35:57 step=56200 samples=3596800 train_loss=0.1731 lr=3.69e-05 grad_norm=0.5781 samples_per_s=147.4 hours=6.889
+16:37:24 step=56400 samples=3609600 train_loss=0.1726 lr=3.658e-05 grad_norm=0.579 samples_per_s=147.3 hours=6.913
+16:38:51 step=56600 samples=3622400 train_loss=0.1708 lr=3.627e-05 grad_norm=0.4795 samples_per_s=147.4 hours=6.938
+16:40:18 step=56800 samples=3635200 train_loss=0.1699 lr=3.595e-05 grad_norm=0.581 samples_per_s=147.4 hours=6.962
+16:41:45 step=57000 samples=3648000 train_loss=0.1687 lr=3.564e-05 grad_norm=0.5726 samples_per_s=147.3 hours=6.986
+16:43:11 step=57200 samples=3660800 train_loss=0.1681 lr=3.533e-05 grad_norm=0.6236 samples_per_s=147.4 hours=7.01
+16:44:38 step=57400 samples=3673600 train_loss=0.1677 lr=3.501e-05 grad_norm=0.6045 samples_per_s=147.3 hours=7.034
+16:46:05 step=57600 samples=3686400 train_loss=0.1669 lr=3.47e-05 grad_norm=0.4597 samples_per_s=147.4 hours=7.058
+16:47:32 step=57800 samples=3699200 train_loss=0.1665 lr=3.439e-05 grad_norm=0.5751 samples_per_s=147.3 hours=7.082
+16:48:59 step=58000 samples=3712000 train_loss=0.1652 lr=3.408e-05 grad_norm=0.6475 samples_per_s=147.4 hours=7.106
+16:50:26 step=58200 samples=3724800 train_loss=0.1649 lr=3.377e-05 grad_norm=0.7805 samples_per_s=147.3 hours=7.131
+16:51:53 step=58400 samples=3737600 train_loss=0.164 lr=3.347e-05 grad_norm=0.608 samples_per_s=147.4 hours=7.155
+16:53:47 step=58590 samples=3749760 val_loss=0.5909 pos_err_mm_step8=39.01 pos_err_mm_step30=71.87 rot_err_deg_step8=7.639 grip_acc_step8=0.9461 pos_err_mm_exec=39.01 pos_err_mm_last=71.87 rot_err_deg_exec=7.639 grip_acc_exec=0.9461
+16:53:51 step=58600 samples=3750400 train_loss=0.1628 lr=3.316e-05 grad_norm=0.5331 samples_per_s=107.9 hours=7.188
+16:55:18 step=58800 samples=3763200 train_loss=0.1627 lr=3.285e-05 grad_norm=0.4744 samples_per_s=147.3 hours=7.212
+16:56:45 step=59000 samples=3776000 train_loss=0.1619 lr=3.255e-05 grad_norm=0.6927 samples_per_s=147.4 hours=7.236
+16:58:12 step=59200 samples=3788800 train_loss=0.161 lr=3.224e-05 grad_norm=0.515 samples_per_s=147.4 hours=7.26
+16:59:39 step=59400 samples=3801600 train_loss=0.1602 lr=3.194e-05 grad_norm=0.6761 samples_per_s=147.3 hours=7.284
+17:01:06 step=59600 samples=3814400 train_loss=0.1604 lr=3.164e-05 grad_norm=0.5498 samples_per_s=147.3 hours=7.308
+17:02:33 step=59800 samples=3827200 train_loss=0.1594 lr=3.134e-05 grad_norm=0.5299 samples_per_s=147.4 hours=7.332
+17:03:59 step=60000 samples=3840000 train_loss=0.1602 lr=3.103e-05 grad_norm=0.6342 samples_per_s=147.4 hours=7.357
+17:05:26 step=60200 samples=3852800 train_loss=0.1609 lr=3.073e-05 grad_norm=0.5613 samples_per_s=147.4 hours=7.381
+17:06:53 step=60400 samples=3865600 train_loss=0.1592 lr=3.044e-05 grad_norm=0.5471 samples_per_s=147.3 hours=7.405
+17:08:20 step=60600 samples=3878400 train_loss=0.16 lr=3.014e-05 grad_norm=0.6418 samples_per_s=147.3 hours=7.429
+17:09:47 step=60800 samples=3891200 train_loss=0.1597 lr=2.984e-05 grad_norm=0.5075 samples_per_s=147.4 hours=7.453
+17:11:14 step=61000 samples=3904000 train_loss=0.1599 lr=2.954e-05 grad_norm=0.7385 samples_per_s=147.3 hours=7.477
+17:12:41 step=61200 samples=3916800 train_loss=0.1593 lr=2.925e-05 grad_norm=0.5537 samples_per_s=147.2 hours=7.501
+17:14:08 step=61400 samples=3929600 train_loss=0.1581 lr=2.895e-05 grad_norm=0.5575 samples_per_s=147.4 hours=7.526
+17:15:34 step=61600 samples=3942400 train_loss=0.1577 lr=2.866e-05 grad_norm=0.5326 samples_per_s=147.3 hours=7.55
+17:17:01 step=61800 samples=3955200 train_loss=0.1566 lr=2.837e-05 grad_norm=0.5451 samples_per_s=147.4 hours=7.574
+17:18:28 step=62000 samples=3968000 train_loss=0.1559 lr=2.808e-05 grad_norm=0.6905 samples_per_s=147.3 hours=7.598
+17:19:55 step=62200 samples=3980800 train_loss=0.1552 lr=2.779e-05 grad_norm=0.542 samples_per_s=147.3 hours=7.622
+17:21:22 step=62400 samples=3993600 train_loss=0.1553 lr=2.75e-05 grad_norm=0.5849 samples_per_s=147.4 hours=7.646
+17:22:35 step=62496 samples=3999744 val_loss=0.6153 pos_err_mm_step8=38.96 pos_err_mm_step30=71.61 rot_err_deg_step8=7.719 grip_acc_step8=0.9482 pos_err_mm_exec=38.96 pos_err_mm_last=71.61 rot_err_deg_exec=7.719 grip_acc_exec=0.9482
+17:23:21 step=62600 samples=4006400 train_loss=0.1555 lr=2.721e-05 grad_norm=0.5721 samples_per_s=107.9 hours=7.679
+17:24:47 step=62800 samples=4019200 train_loss=0.1542 lr=2.692e-05 grad_norm=0.6147 samples_per_s=147.4 hours=7.703
+17:26:14 step=63000 samples=4032000 train_loss=0.1535 lr=2.664e-05 grad_norm=0.5345 samples_per_s=147.4 hours=7.727
+17:27:41 step=63200 samples=4044800 train_loss=0.1546 lr=2.635e-05 grad_norm=0.5873 samples_per_s=147.3 hours=7.752
+17:29:08 step=63400 samples=4057600 train_loss=0.154 lr=2.607e-05 grad_norm=0.5794 samples_per_s=147.3 hours=7.776
+17:30:35 step=63600 samples=4070400 train_loss=0.1542 lr=2.579e-05 grad_norm=0.519 samples_per_s=147.4 hours=7.8
+17:32:02 step=63800 samples=4083200 train_loss=0.1531 lr=2.551e-05 grad_norm=0.6182 samples_per_s=147.3 hours=7.824
+17:33:29 step=64000 samples=4096000 train_loss=0.1511 lr=2.523e-05 grad_norm=0.4806 samples_per_s=147.3 hours=7.848
+17:34:56 step=64200 samples=4108800 train_loss=0.15 lr=2.495e-05 grad_norm=0.5258 samples_per_s=147.3 hours=7.872
+17:36:22 step=64400 samples=4121600 train_loss=0.1487 lr=2.467e-05 grad_norm=0.5318 samples_per_s=147.3 hours=7.896
+17:37:49 step=64600 samples=4134400 train_loss=0.1479 lr=2.44e-05 grad_norm=0.4101 samples_per_s=147.4 hours=7.92
+17:39:16 step=64800 samples=4147200 train_loss=0.1472 lr=2.412e-05 grad_norm=0.6228 samples_per_s=147.4 hours=7.945
+17:40:43 step=65000 samples=4160000 train_loss=0.1468 lr=2.385e-05 grad_norm=0.7001 samples_per_s=147.4 hours=7.969
+17:42:10 step=65200 samples=4172800 train_loss=0.1456 lr=2.357e-05 grad_norm=0.5097 samples_per_s=147.4 hours=7.993
+17:43:37 step=65400 samples=4185600 train_loss=0.1451 lr=2.33e-05 grad_norm=0.6449 samples_per_s=147.4 hours=8.017
+17:45:03 step=65600 samples=4198400 train_loss=0.1476 lr=2.303e-05 grad_norm=0.7859 samples_per_s=147.4 hours=8.041
+17:46:30 step=65800 samples=4211200 train_loss=0.1468 lr=2.276e-05 grad_norm=0.5303 samples_per_s=147.3 hours=8.065
+17:47:57 step=66000 samples=4224000 train_loss=0.1466 lr=2.25e-05 grad_norm=0.6125 samples_per_s=147.5 hours=8.089
+17:49:24 step=66200 samples=4236800 train_loss=0.1473 lr=2.223e-05 grad_norm=0.5323 samples_per_s=147.3 hours=8.113
+17:50:51 step=66400 samples=4249600 train_loss=0.1479 lr=2.197e-05 grad_norm=0.7188 samples_per_s=147.4 hours=8.138
+17:51:24 step=66402 samples=4249728 val_loss=0.6411 pos_err_mm_step8=38.9 pos_err_mm_step30=71.17 rot_err_deg_step8=7.65 grip_acc_step8=0.9474 pos_err_mm_exec=38.9 pos_err_mm_last=71.17 rot_err_deg_exec=7.65 grip_acc_exec=0.9474
+17:52:49 step=66600 samples=4262400 train_loss=0.1466 lr=2.17e-05 grad_norm=0.5744 samples_per_s=108 hours=8.171
+17:54:16 step=66800 samples=4275200 train_loss=0.1472 lr=2.144e-05 grad_norm=0.6113 samples_per_s=147.4 hours=8.195
+17:55:43 step=67000 samples=4288000 train_loss=0.1476 lr=2.118e-05 grad_norm=0.5884 samples_per_s=147.5 hours=8.219
+17:57:10 step=67200 samples=4300800 train_loss=0.1475 lr=2.092e-05 grad_norm=0.6153 samples_per_s=147.4 hours=8.243
+17:58:37 step=67400 samples=4313600 train_loss=0.1458 lr=2.066e-05 grad_norm=0.5522 samples_per_s=147.4 hours=8.267
+18:00:04 step=67600 samples=4326400 train_loss=0.146 lr=2.041e-05 grad_norm=0.5826 samples_per_s=147.3 hours=8.291
+18:01:30 step=67800 samples=4339200 train_loss=0.1448 lr=2.015e-05 grad_norm=0.7037 samples_per_s=147.4 hours=8.315
+18:02:57 step=68000 samples=4352000 train_loss=0.1438 lr=1.99e-05 grad_norm=0.4832 samples_per_s=147.3 hours=8.339
+18:04:24 step=68200 samples=4364800 train_loss=0.1435 lr=1.965e-05 grad_norm=0.6137 samples_per_s=147.3 hours=8.364
+18:05:51 step=68400 samples=4377600 train_loss=0.1436 lr=1.939e-05 grad_norm=0.625 samples_per_s=147.4 hours=8.388
+18:07:18 step=68600 samples=4390400 train_loss=0.1425 lr=1.915e-05 grad_norm=0.4811 samples_per_s=147.3 hours=8.412
+18:08:45 step=68800 samples=4403200 train_loss=0.141 lr=1.89e-05 grad_norm=0.5598 samples_per_s=147.4 hours=8.436
+18:10:12 step=69000 samples=4416000 train_loss=0.1408 lr=1.865e-05 grad_norm=0.4895 samples_per_s=147.4 hours=8.46
+18:11:39 step=69200 samples=4428800 train_loss=0.1429 lr=1.841e-05 grad_norm=0.544 samples_per_s=147.3 hours=8.484
+18:13:05 step=69400 samples=4441600 train_loss=0.1425 lr=1.816e-05 grad_norm=0.4943 samples_per_s=147.4 hours=8.508
+18:14:32 step=69600 samples=4454400 train_loss=0.1405 lr=1.792e-05 grad_norm=0.5467 samples_per_s=147.4 hours=8.532
+18:15:59 step=69800 samples=4467200 train_loss=0.1406 lr=1.768e-05 grad_norm=0.5315 samples_per_s=147.4 hours=8.556
+18:17:26 step=70000 samples=4480000 train_loss=0.1406 lr=1.744e-05 grad_norm=0.5368 samples_per_s=147.4 hours=8.581
+18:18:53 step=70200 samples=4492800 train_loss=0.1404 lr=1.721e-05 grad_norm=0.5428 samples_per_s=147.4 hours=8.605
+18:20:11 step=70308 samples=4499712 val_loss=0.6643 pos_err_mm_step8=38.72 pos_err_mm_step30=71.72 rot_err_deg_step8=7.676 grip_acc_step8=0.9458 pos_err_mm_exec=38.72 pos_err_mm_last=71.72 rot_err_deg_exec=7.676 grip_acc_exec=0.9458
+18:20:51 step=70400 samples=4505600 train_loss=0.1407 lr=1.697e-05 grad_norm=0.5597 samples_per_s=108 hours=8.638
+18:22:18 step=70600 samples=4518400 train_loss=0.141 lr=1.674e-05 grad_norm=0.5034 samples_per_s=147.3 hours=8.662
+18:23:45 step=70800 samples=4531200 train_loss=0.1397 lr=1.65e-05 grad_norm=0.4811 samples_per_s=147.3 hours=8.686
+18:25:12 step=71000 samples=4544000 train_loss=0.1385 lr=1.627e-05 grad_norm=0.5686 samples_per_s=147.2 hours=8.71
+18:26:39 step=71200 samples=4556800 train_loss=0.1374 lr=1.604e-05 grad_norm=0.5495 samples_per_s=147.3 hours=8.734
+18:28:06 step=71400 samples=4569600 train_loss=0.1367 lr=1.582e-05 grad_norm=0.4569 samples_per_s=147.3 hours=8.758
+18:29:33 step=71600 samples=4582400 train_loss=0.1342 lr=1.559e-05 grad_norm=0.5642 samples_per_s=147.3 hours=8.783
+18:31:00 step=71800 samples=4595200 train_loss=0.1337 lr=1.537e-05 grad_norm=0.4983 samples_per_s=147.4 hours=8.807
+18:32:26 step=72000 samples=4608000 train_loss=0.1326 lr=1.514e-05 grad_norm=0.4816 samples_per_s=147.5 hours=8.831
+18:33:53 step=72200 samples=4620800 train_loss=0.1334 lr=1.492e-05 grad_norm=0.5484 samples_per_s=147.4 hours=8.855
+18:35:20 step=72400 samples=4633600 train_loss=0.1332 lr=1.47e-05 grad_norm=0.522 samples_per_s=147.4 hours=8.879
+18:36:47 step=72600 samples=4646400 train_loss=0.1339 lr=1.448e-05 grad_norm=0.5535 samples_per_s=147.4 hours=8.903
+18:38:14 step=72800 samples=4659200 train_loss=0.1329 lr=1.427e-05 grad_norm=0.5282 samples_per_s=147.5 hours=8.927
+18:39:40 step=73000 samples=4672000 train_loss=0.1322 lr=1.405e-05 grad_norm=0.5993 samples_per_s=147.5 hours=8.951
+18:41:07 step=73200 samples=4684800 train_loss=0.1317 lr=1.384e-05 grad_norm=0.5262 samples_per_s=147.4 hours=8.975
+18:42:34 step=73400 samples=4697600 train_loss=0.1321 lr=1.363e-05 grad_norm=0.578 samples_per_s=147.3 hours=9
+18:44:01 step=73600 samples=4710400 train_loss=0.1322 lr=1.342e-05 grad_norm=0.5319 samples_per_s=147.4 hours=9.024
+18:45:28 step=73800 samples=4723200 train_loss=0.1324 lr=1.321e-05 grad_norm=0.5367 samples_per_s=147.4 hours=9.048
+18:46:55 step=74000 samples=4736000 train_loss=0.1319 lr=1.301e-05 grad_norm=0.4879 samples_per_s=147.4 hours=9.072
+18:48:22 step=74200 samples=4748800 train_loss=0.1316 lr=1.28e-05 grad_norm=0.5357 samples_per_s=147.4 hours=9.096
+18:48:59 step=74214 samples=4749696 val_loss=0.6884 pos_err_mm_step8=38.37 pos_err_mm_step30=70.97 rot_err_deg_step8=7.622 grip_acc_step8=0.9458 pos_err_mm_exec=38.37 pos_err_mm_last=70.97 rot_err_deg_exec=7.622 grip_acc_exec=0.9458
+18:50:20 step=74400 samples=4761600 train_loss=0.1328 lr=1.26e-05 grad_norm=0.4948 samples_per_s=108 hours=9.129
+18:51:47 step=74600 samples=4774400 train_loss=0.1326 lr=1.24e-05 grad_norm=0.4842 samples_per_s=147.4 hours=9.153
+18:53:14 step=74800 samples=4787200 train_loss=0.1307 lr=1.22e-05 grad_norm=0.5251 samples_per_s=147.3 hours=9.177
+18:54:41 step=75000 samples=4800000 train_loss=0.1331 lr=1.201e-05 grad_norm=0.9005 samples_per_s=147.4 hours=9.201
+18:56:07 step=75200 samples=4812800 train_loss=0.1336 lr=1.181e-05 grad_norm=0.5281 samples_per_s=147.3 hours=9.226
+18:57:34 step=75400 samples=4825600 train_loss=0.1319 lr=1.162e-05 grad_norm=0.476 samples_per_s=147.5 hours=9.25
+18:59:01 step=75600 samples=4838400 train_loss=0.1315 lr=1.143e-05 grad_norm=0.4829 samples_per_s=147.4 hours=9.274
+19:00:28 step=75800 samples=4851200 train_loss=0.1308 lr=1.124e-05 grad_norm=0.6005 samples_per_s=147.4 hours=9.298
+19:01:55 step=76000 samples=4864000 train_loss=0.1296 lr=1.105e-05 grad_norm=0.4504 samples_per_s=147.4 hours=9.322
+19:03:22 step=76200 samples=4876800 train_loss=0.1293 lr=1.086e-05 grad_norm=0.5277 samples_per_s=147.4 hours=9.346
+19:04:49 step=76400 samples=4889600 train_loss=0.1282 lr=1.068e-05 grad_norm=0.5142 samples_per_s=147.2 hours=9.37
+19:06:16 step=76600 samples=4902400 train_loss=0.1275 lr=1.05e-05 grad_norm=0.5879 samples_per_s=147.3 hours=9.394
+19:07:42 step=76800 samples=4915200 train_loss=0.1283 lr=1.032e-05 grad_norm=0.4635 samples_per_s=147.3 hours=9.419
+19:09:09 step=77000 samples=4928000 train_loss=0.1277 lr=1.014e-05 grad_norm=0.5884 samples_per_s=147.3 hours=9.443
+19:10:36 step=77200 samples=4940800 train_loss=0.1266 lr=9.962e-06 grad_norm=0.5216 samples_per_s=147.2 hours=9.467
+19:12:03 step=77400 samples=4953600 train_loss=0.1262 lr=9.787e-06 grad_norm=0.5748 samples_per_s=147.4 hours=9.491
+19:13:30 step=77600 samples=4966400 train_loss=0.1252 lr=9.615e-06 grad_norm=0.4989 samples_per_s=147.5 hours=9.515
+19:14:57 step=77800 samples=4979200 train_loss=0.1252 lr=9.444e-06 grad_norm=0.4536 samples_per_s=147.4 hours=9.539
+19:16:24 step=78000 samples=4992000 train_loss=0.1247 lr=9.275e-06 grad_norm=0.4974 samples_per_s=147.3 hours=9.563
+19:17:48 step=78120 samples=4999680 val_loss=0.7093 pos_err_mm_step8=38.42 pos_err_mm_step30=69.98 rot_err_deg_step8=7.631 grip_acc_step8=0.9487 pos_err_mm_exec=38.42 pos_err_mm_last=69.98 rot_err_deg_exec=7.631 grip_acc_exec=0.9487
+19:18:22 step=78200 samples=5004800 train_loss=0.1253 lr=9.108e-06 grad_norm=0.5083 samples_per_s=107.9 hours=9.596
+19:19:49 step=78400 samples=5017600 train_loss=0.1238 lr=8.943e-06 grad_norm=0.4874 samples_per_s=147.4 hours=9.62
+19:21:16 step=78600 samples=5030400 train_loss=0.1236 lr=8.78e-06 grad_norm=0.508 samples_per_s=147.4 hours=9.645
+19:22:43 step=78800 samples=5043200 train_loss=0.1237 lr=8.619e-06 grad_norm=0.5729 samples_per_s=147.4 hours=9.669
+19:24:10 step=79000 samples=5056000 train_loss=0.123 lr=8.459e-06 grad_norm=0.6232 samples_per_s=147.4 hours=9.693
+19:25:36 step=79200 samples=5068800 train_loss=0.1243 lr=8.302e-06 grad_norm=0.4735 samples_per_s=147.4 hours=9.717
+19:27:03 step=79400 samples=5081600 train_loss=0.1244 lr=8.147e-06 grad_norm=0.4768 samples_per_s=147.5 hours=9.741
+19:28:30 step=79600 samples=5094400 train_loss=0.1241 lr=7.994e-06 grad_norm=0.5457 samples_per_s=147.4 hours=9.765
+19:29:57 step=79800 samples=5107200 train_loss=0.1252 lr=7.842e-06 grad_norm=0.459 samples_per_s=147.3 hours=9.789
+19:31:24 step=80000 samples=5120000 train_loss=0.1251 lr=7.693e-06 grad_norm=0.5434 samples_per_s=147.4 hours=9.813
+19:32:51 step=80200 samples=5132800 train_loss=0.1255 lr=7.546e-06 grad_norm=0.5664 samples_per_s=147.5 hours=9.837
+19:34:17 step=80400 samples=5145600 train_loss=0.1243 lr=7.4e-06 grad_norm=0.5472 samples_per_s=147.4 hours=9.862
+19:35:44 step=80600 samples=5158400 train_loss=0.1233 lr=7.257e-06 grad_norm=0.5229 samples_per_s=147.4 hours=9.886
+19:37:11 step=80800 samples=5171200 train_loss=0.1225 lr=7.116e-06 grad_norm=0.5877 samples_per_s=147.5 hours=9.91
+19:38:38 step=81000 samples=5184000 train_loss=0.1225 lr=6.977e-06 grad_norm=0.5578 samples_per_s=147.4 hours=9.934
+19:40:05 step=81200 samples=5196800 train_loss=0.124 lr=6.839e-06 grad_norm=0.5797 samples_per_s=147.5 hours=9.958
+19:41:32 step=81400 samples=5209600 train_loss=0.1239 lr=6.704e-06 grad_norm=0.4087 samples_per_s=147.4 hours=9.982
+19:42:58 step=81600 samples=5222400 train_loss=0.1228 lr=6.571e-06 grad_norm=0.5118 samples_per_s=147.3 hours=10.01
+19:44:25 step=81800 samples=5235200 train_loss=0.1219 lr=6.44e-06 grad_norm=0.5119 samples_per_s=147.4 hours=10.03
+19:45:52 step=82000 samples=5248000 train_loss=0.1215 lr=6.311e-06 grad_norm=0.4748 samples_per_s=147.5 hours=10.05
+19:46:35 step=82026 samples=5249664 val_loss=0.7244 pos_err_mm_step8=38.36 pos_err_mm_step30=70.02 rot_err_deg_step8=7.606 grip_acc_step8=0.9487 pos_err_mm_exec=38.36 pos_err_mm_last=70.02 rot_err_deg_exec=7.606 grip_acc_exec=0.9487
+19:47:51 step=82200 samples=5260800 train_loss=0.1216 lr=6.184e-06 grad_norm=0.4583 samples_per_s=107.9 hours=10.09
+19:49:17 step=82400 samples=5273600 train_loss=0.1206 lr=6.059e-06 grad_norm=0.4844 samples_per_s=147.4 hours=10.11
+19:50:44 step=82600 samples=5286400 train_loss=0.1207 lr=5.936e-06 grad_norm=0.5136 samples_per_s=147.3 hours=10.14
+19:52:11 step=82800 samples=5299200 train_loss=0.1205 lr=5.815e-06 grad_norm=0.5661 samples_per_s=147.4 hours=10.16
+19:53:38 step=83000 samples=5312000 train_loss=0.1201 lr=5.697e-06 grad_norm=0.573 samples_per_s=147.4 hours=10.18
+19:55:05 step=83200 samples=5324800 train_loss=0.1205 lr=5.58e-06 grad_norm=0.4628 samples_per_s=147.4 hours=10.21
+19:56:32 step=83400 samples=5337600 train_loss=0.1202 lr=5.466e-06 grad_norm=0.4859 samples_per_s=147.5 hours=10.23
+19:57:59 step=83600 samples=5350400 train_loss=0.1213 lr=5.353e-06 grad_norm=0.5303 samples_per_s=147.4 hours=10.26
+19:59:25 step=83800 samples=5363200 train_loss=0.1208 lr=5.243e-06 grad_norm=0.6065 samples_per_s=147.4 hours=10.28
+20:00:52 step=84000 samples=5376000 train_loss=0.1203 lr=5.135e-06 grad_norm=0.5658 samples_per_s=147.4 hours=10.3
+20:02:19 step=84200 samples=5388800 train_loss=0.1212 lr=5.029e-06 grad_norm=0.5272 samples_per_s=147.4 hours=10.33
+20:03:46 step=84400 samples=5401600 train_loss=0.1202 lr=4.925e-06 grad_norm=0.5143 samples_per_s=147.4 hours=10.35
+20:05:13 step=84600 samples=5414400 train_loss=0.1217 lr=4.823e-06 grad_norm=0.5382 samples_per_s=147.4 hours=10.38
+20:06:40 step=84800 samples=5427200 train_loss=0.1214 lr=4.723e-06 grad_norm=0.5631 samples_per_s=147.5 hours=10.4
+20:08:06 step=85000 samples=5440000 train_loss=0.1213 lr=4.626e-06 grad_norm=0.5256 samples_per_s=147.5 hours=10.43
+20:09:33 step=85200 samples=5452800 train_loss=0.1214 lr=4.531e-06 grad_norm=0.5078 samples_per_s=147.5 hours=10.45
+20:11:00 step=85400 samples=5465600 train_loss=0.1213 lr=4.437e-06 grad_norm=0.4659 samples_per_s=147.5 hours=10.47
+20:12:27 step=85600 samples=5478400 train_loss=0.1205 lr=4.346e-06 grad_norm=0.5021 samples_per_s=147.5 hours=10.5
+20:13:54 step=85800 samples=5491200 train_loss=0.1196 lr=4.257e-06 grad_norm=0.4716 samples_per_s=147.5 hours=10.52
+20:15:23 step=85932 samples=5499648 val_loss=0.7366 pos_err_mm_step8=38.34 pos_err_mm_step30=70.43 rot_err_deg_step8=7.598 grip_acc_step8=0.9466 pos_err_mm_exec=38.34 pos_err_mm_last=70.43 rot_err_deg_exec=7.598 grip_acc_exec=0.9466
+20:15:52 step=86000 samples=5504000 train_loss=0.1197 lr=4.17e-06 grad_norm=0.4926 samples_per_s=108 hours=10.55
+20:17:19 step=86200 samples=5516800 train_loss=0.1196 lr=4.086e-06 grad_norm=0.4459 samples_per_s=147.5 hours=10.58
+20:18:46 step=86400 samples=5529600 train_loss=0.1193 lr=4.003e-06 grad_norm=0.5078 samples_per_s=147.4 hours=10.6
+20:20:13 step=86600 samples=5542400 train_loss=0.1193 lr=3.923e-06 grad_norm=0.7414 samples_per_s=147.4 hours=10.63
+20:21:39 step=86800 samples=5555200 train_loss=0.119 lr=3.845e-06 grad_norm=0.4825 samples_per_s=147.5 hours=10.65
+20:23:06 step=87000 samples=5568000 train_loss=0.1196 lr=3.769e-06 grad_norm=0.6498 samples_per_s=147.5 hours=10.68
+20:24:33 step=87200 samples=5580800 train_loss=0.1199 lr=3.695e-06 grad_norm=0.4809 samples_per_s=147.3 hours=10.7
+20:26:00 step=87400 samples=5593600 train_loss=0.1192 lr=3.624e-06 grad_norm=0.4409 samples_per_s=147.4 hours=10.72
+20:27:27 step=87600 samples=5606400 train_loss=0.1189 lr=3.554e-06 grad_norm=0.4973 samples_per_s=147.4 hours=10.75
+20:28:53 step=87800 samples=5619200 train_loss=0.1188 lr=3.487e-06 grad_norm=0.4338 samples_per_s=147.6 hours=10.77
+20:30:20 step=88000 samples=5632000 train_loss=0.1187 lr=3.422e-06 grad_norm=0.4646 samples_per_s=147.4 hours=10.8
+20:31:47 step=88200 samples=5644800 train_loss=0.1184 lr=3.359e-06 grad_norm=0.5186 samples_per_s=147.5 hours=10.82
+20:33:14 step=88400 samples=5657600 train_loss=0.1183 lr=3.299e-06 grad_norm=0.4775 samples_per_s=147.4 hours=10.84
+20:34:41 step=88600 samples=5670400 train_loss=0.1173 lr=3.24e-06 grad_norm=0.4737 samples_per_s=147.3 hours=10.87
+20:36:07 step=88800 samples=5683200 train_loss=0.1167 lr=3.184e-06 grad_norm=0.4519 samples_per_s=147.5 hours=10.89
+20:37:34 step=89000 samples=5696000 train_loss=0.1164 lr=3.13e-06 grad_norm=0.4624 samples_per_s=147.4 hours=10.92
+20:39:01 step=89200 samples=5708800 train_loss=0.1162 lr=3.078e-06 grad_norm=0.4581 samples_per_s=147.4 hours=10.94
+20:40:28 step=89400 samples=5721600 train_loss=0.1157 lr=3.028e-06 grad_norm=0.5554 samples_per_s=147.4 hours=10.96
+20:41:55 step=89600 samples=5734400 train_loss=0.1159 lr=2.981e-06 grad_norm=0.4434 samples_per_s=147.4 hours=10.99
+20:43:22 step=89800 samples=5747200 train_loss=0.1166 lr=2.936e-06 grad_norm=0.4678 samples_per_s=147.4 hours=11.01
+20:44:10 step=89838 samples=5749632 val_loss=0.7446 pos_err_mm_step8=38.32 pos_err_mm_step30=69.88 rot_err_deg_step8=7.595 grip_acc_step8=0.9482 pos_err_mm_exec=38.32 pos_err_mm_last=69.88 rot_err_deg_exec=7.595 grip_acc_exec=0.9482
+20:45:20 step=90000 samples=5760000 train_loss=0.1167 lr=2.893e-06 grad_norm=0.5142 samples_per_s=108 hours=11.05
+20:46:47 step=90200 samples=5772800 train_loss=0.1172 lr=2.852e-06 grad_norm=0.8475 samples_per_s=147.4 hours=11.07
+20:48:14 step=90400 samples=5785600 train_loss=0.1178 lr=2.814e-06 grad_norm=0.4971 samples_per_s=147.5 hours=11.09
+20:49:41 step=90600 samples=5798400 train_loss=0.1179 lr=2.777e-06 grad_norm=0.478 samples_per_s=147.4 hours=11.12
+20:51:07 step=90800 samples=5811200 train_loss=0.1161 lr=2.743e-06 grad_norm=0.4301 samples_per_s=147.6 hours=11.14
+20:52:34 step=91000 samples=5824000 train_loss=0.1155 lr=2.711e-06 grad_norm=0.4855 samples_per_s=147.5 hours=11.17
+20:54:01 step=91200 samples=5836800 train_loss=0.1157 lr=2.682e-06 grad_norm=0.5295 samples_per_s=147.6 hours=11.19
+20:55:28 step=91400 samples=5849600 train_loss=0.1172 lr=2.654e-06 grad_norm=0.425 samples_per_s=147.6 hours=11.21
+20:56:54 step=91600 samples=5862400 train_loss=0.117 lr=2.629e-06 grad_norm=0.537 samples_per_s=147.7 hours=11.24
+20:58:21 step=91800 samples=5875200 train_loss=0.1159 lr=2.606e-06 grad_norm=0.5232 samples_per_s=147.5 hours=11.26
+20:59:48 step=92000 samples=5888000 train_loss=0.1158 lr=2.586e-06 grad_norm=0.4732 samples_per_s=147.6 hours=11.29
+21:01:14 step=92200 samples=5900800 train_loss=0.1151 lr=2.567e-06 grad_norm=0.4609 samples_per_s=147.6 hours=11.31
+21:02:41 step=92400 samples=5913600 train_loss=0.1159 lr=2.551e-06 grad_norm=0.781 samples_per_s=147.6 hours=11.33
+21:04:08 step=92600 samples=5926400 train_loss=0.1167 lr=2.537e-06 grad_norm=0.5368 samples_per_s=147.7 hours=11.36
+21:05:34 step=92800 samples=5939200 train_loss=0.1163 lr=2.525e-06 grad_norm=0.4613 samples_per_s=147.8 hours=11.38
+21:07:01 step=93000 samples=5952000 train_loss=0.1168 lr=2.516e-06 grad_norm=0.4427 samples_per_s=147.8 hours=11.41
+21:08:28 step=93200 samples=5964800 train_loss=0.1166 lr=2.508e-06 grad_norm=0.5298 samples_per_s=147.8 hours=11.43
+21:09:54 step=93400 samples=5977600 train_loss=0.1161 lr=2.503e-06 grad_norm=0.461 samples_per_s=148 hours=11.46
+21:11:21 step=93600 samples=5990400 train_loss=0.1148 lr=2.501e-06 grad_norm=0.4934 samples_per_s=147.9 hours=11.48
+21:12:55 step=93744 samples=5999616 val_loss=0.7523 pos_err_mm_step8=38.27 pos_err_mm_step30=69.74 rot_err_deg_step8=7.599 grip_acc_step8=0.9479 pos_err_mm_exec=38.27 pos_err_mm_last=69.74 rot_err_deg_exec=7.599 grip_acc_exec=0.9479
+21:13:27 step=93750 samples=6000000 val_loss=0.7523 pos_err_mm_step8=38.29 pos_err_mm_step30=69.75 rot_err_deg_step8=7.603 grip_acc_step8=0.9482 pos_err_mm_exec=38.29 pos_err_mm_last=69.75 rot_err_deg_exec=7.603 grip_acc_exec=0.9482
+21:13:31 checkpoint ckpt_006000k -> s3://<bucket>/<prefix>/vla/runs/smolvla_sc_6M_cos/ckpt_006000k/
+21:13:31 DONE 93750 steps, 6.00M samples in 11.52 h; peak GPU 5.79 GB
+2026-12-24T21:13:39Z evaluate ckpt_006000k as smolvla_sc_6M_cos_eval40: replan 8, 40 episodes per task, rollout cap 95 min
+[2026-12-24T21:13:39Z] [node] ==== node (t+0s)
+[2026-12-24T21:13:39Z] [node] run smolvla_sc_6M_cos_eval40 | ckpt s3://<bucket>/<prefix>/vla/runs/smolvla_sc_6M_cos/ckpt_006000k/ | 40 episodes/task | replan 8 | tasks all | workers 3 x 2 | rollout cap 95 min
+[2026-12-24T21:13:39Z] [node] roborl <job working dir> (commit a9ca1879c3cda871968a5c5238f0756b306a58c8) | scratch /mnt/local_storage/roborl_eval | dest s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/
+[2026-12-24T21:13:39Z] [node] host <host> | 1 vCPU | Python 3.12.12 at <ray session>/runtime_resources/pip/5767215fe63f38306efe0bedae896eaed1cb0c0e/virtualenv/bin/python
+               total        used        free      shared  buff/cache   available
+Mem:              15           4           9           0           1          10
+Swap:              0           0           0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1    229G  8.1G  209G   4% /mnt/local_storage
+overlay         229G  8.1G  209G   4% /
+Thu Dec 24 21:13:39 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 615.71.09              KMD Version: 615.71.09     CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      Off |   00000000:31:00.0 Off |                    0 |
+| N/A   75C    P0             25W /   72W |       0MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+boto3                              1.29.7
+imageio-ffmpeg                     0.8.2
+matplotlib                         3.11.2
+msgpack                            1.0.7
+numpy                              1.26.4
+scipy                              1.11.4
+torch                              2.9.0
+transformers                       4.57.1
+uv                                 0.14.0
+websockets                         15.0.1
+torch 2.9.0+cu128 NVIDIA L4
+[2026-12-24T21:13:50Z] [s3-check] ==== s3-check (t+11s)
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/status.json -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/status.json
+[2026-12-24T21:13:51Z] [apt] ==== apt (t+12s)
+debconf: delaying package configuration, since apt-utils is not installed
+[2026-12-24T21:14:07Z] [apt] git version 2.34.1
+[2026-12-24T21:14:07Z] [clone] ==== clone (t+28s)
+ c8b79598c9fb9021652128020517d1847abe4c95 RoboEval (corl2026-challenge)
+ 375dbb94ef35645f7a02813f6dac44fbd95f0064 RoboEval/thirdparty/mujoco_menagerie (shadow_hand_v1-291-g375dbb9)
+ c23745b5ad24e98f66967ea795a07b2588ed6c79 openpi (c23745b)
+ d1dc83afd89ded4379851257fe5d85632d31d5ec openpi/third_party/aloha (d1dc83a)
+ f78abd68ee283de9f9be3c8f7e2a9ad60246e95c openpi/third_party/libero (f78abd6)
+[2026-12-24T21:14:34Z] [patches] ==== patches (t+55s)
+[2026-12-24T21:14:34Z] [patches] applied: patches/openpi/01-latest-jax-stack.patch
+[2026-12-24T21:14:34Z] [patches] applied: patches/openpi/02-orbax-step-metadata.patch
+[2026-12-24T21:14:34Z] [sim-venv] ==== sim-venv (t+55s)
+[2026-12-24T21:14:34Z] [sim-venv] uv 0.14.0 (x86_64-unknown-linux-gnu)
+Downloading uv (16.4MiB)
+ Downloaded uv
+Installed 1 package in 3ms
+sim env ok: mujoco 3.3.3 numpy 1.26.4
+sim venv EGL renderer: NVIDIA L4/PCIe/SSE2 
+[2026-12-24T21:14:53Z] [checkpoint] ==== checkpoint (t+74s)
+downloaded 2 object(s), 399.6 MB: s3://<bucket>/<prefix>/vla/runs/smolvla_sc_6M_cos/ckpt_006000k/ -> /mnt/local_storage/roborl_eval/ckpt/smolvla_sc_6M_cos_eval40
+total 390220
+drwxr-xr-x 2 ray users      4096 Dec 24 21:14 .
+drwxr-xr-x 3 ray users      4096 Dec 24 21:14 ..
+-rw-r--r-- 1 ray users      3210 Dec 24 21:14 config.json
+-rw-r--r-- 1 ray users 399570844 Dec 24 21:14 expert.pt
+[2026-12-24T21:14:55Z] [checkpoint] chunk length H = 30; replan 8
+[2026-12-24T21:14:55Z] [server] ==== server (t+76s)
+[2026-12-24T21:14:55Z] [server] server pid 241717; waiting up to 1500 s for ping + probe
+[2026-12-24T21:15:29Z] [server] server up after 34 s
+`torch_dtype` is deprecated! Use `dtype` instead!
+2026-12-24 21:15:17,685 vla.serve loaded /mnt/local_storage/roborl_eval/ckpt/smolvla_sc_6M_cos_eval40 in 20.2 s: {"name": "smolvla_sc_6M_cos", "samples": 6000000, "step": 93750, "commit": "a9ca1879c3cda871968a5c5238f0756b306a58c8", "vlm": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct", "variant": "micro16", "cameras": ["head", "left_wrist", "right_wrist"], "action_horizon": 30, "flow_steps": 10, "noise_temp": 1.0, "expert_type": "smolvla", "expert_init": "scratch"}
+2026-12-24 21:15:19,194 vla.serve warmup batch 1: 1508 ms
+2026-12-24 21:15:19,405 vla.serve warmup batch 2: 211 ms
+2026-12-24 21:15:19,405 vla.serve metadata {"server": "roborl/vla/serve.py", "config": "smolvla_sc_6M_cos", "action_horizon": 30, "action_repr": "cumulative", "cameras": ["head", "left_wrist", "right_wrist"], "checkpoint": "/mnt/local_storage/roborl_eval/ckpt/smolvla_sc_6M_cos_eval40", "policy_id": "/mnt/local_storage/roborl_eval/ckpt/smolvla_sc_6M_cos_eval40", "policy": {"name": "smolvla_sc_6M_cos", "samples": 6000000, "step": 93750, "commit": "a9ca1879c3cda871968a5c5238f0756b306a58c8", "vlm": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct", "variant": "micro16", "cameras": ["head", "left_wrist", "right_wrist"], "action_horizon": 30, "flow_steps": 10, "noise_temp": 1.0, "expert_type": "smolvla", "expert_init": "scratch"}, "ignored_request_fields": ["inpaint", "overrides"], "per_request_overrides": [], "max_candidates": 1, "defaults": {}}
+2026-12-24 21:15:19,421 websockets.server server listening on 0.0.0.0:8765
+2026-12-24 21:15:19,421 vla.serve serving on 0.0.0.0:8765 (cameras ['head', 'left_wrist', 'right_wrist'], horizon 30, max batch 32)
+2026-12-24 21:15:28,941 websockets.server connection open
+server metadata: {"server": "roborl/vla/serve.py", "config": "smolvla_sc_6M_cos", "action_horizon": 30, "action_repr": "cumulative", "cameras": ["head", "left_wrist", "right_wrist"], "checkpoint": "/mnt/local_storage/roborl_eval/ckpt/smolvla_sc_6M_cos_eval40", "policy_id": "/mnt/local_storage/roborl_eval/ckpt/smolvla_sc_6M_cos_eval40", "policy": {"name": "smolvla_sc_6M_cos", "samples": 6000000, "step": 93750, "commit": "a9ca1879c3cda871968a5c5238f0756b306a58c8", "vlm": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct", "variant": "micro16", "cameras": ["head", "left_wrist", "right_wrist"], "action_horizon": 30, "flow_steps": 10, "noise_temp": 1.0, "expert_type": "smolvla", "expert_init": "scratch"}, "ignored_request_fields": ["inpaint", "overrides"], "per_request_overrides": [], "max_candidates": 1, "defaults":
+[2026-12-24T21:15:29Z] [rollout] ==== rollout (t+110s)
+2026-12-24 21:15:29,369 320 jobs over 3 workers x 2 env slots
+2026-12-24 21:15:30,058 w0 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-24 21:15:30,067 w0 No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+2026-12-24 21:15:30,112 w1 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-24 21:15:30,113 w2 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-24 21:15:30,123 w1 No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+2026-12-24 21:15:30,123 w2 No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+2026-12-24 21:15:30,128 w0 MUJOCO_GL=egl, attempting to import specified OpenGL backend.
+2026-12-24 21:15:30,132 w0 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-24 21:15:30,161 w0 MuJoCo library version is: 3.3.3
+2026-12-24 21:15:30,192 w1 MUJOCO_GL=egl, attempting to import specified OpenGL backend.
+2026-12-24 21:15:30,193 w2 MUJOCO_GL=egl, attempting to import specified OpenGL backend.
+2026-12-24 21:15:30,196 w1 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-24 21:15:30,197 w2 Failed to load library ( 'libOpenGL.so.0' ): libOpenGL.so.0: cannot open shared object file: No such file or directory
+2026-12-24 21:15:30,230 w1 MuJoCo library version is: 3.3.3
+2026-12-24 21:15:30,234 w2 MuJoCo library version is: 3.3.3
+2026-12-24 21:17:12,096 16/320 episodes, success 0.812, 9.4 eps/min, 28 env steps/s
+2026-12-24 21:18:09,392 w2 Failed to converge after 39 steps: err_norm=0.00696689
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:18:15,111 32/320 episodes, success 0.656, 11.6 eps/min, 44 env steps/s
+2026-12-24 21:19:02,329 w2 Failed to converge after 39 steps: err_norm=0.116389
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:02,398 w2 Failed to converge after 39 steps: err_norm=0.250027
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:02,435 w2 Failed to converge after 39 steps: err_norm=0.00431884
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:02,987 w2 Failed to converge after 39 steps: err_norm=0.00185999
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:03,026 w2 Failed to converge after 39 steps: err_norm=0.00633617
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:03,052 w2 Failed to converge after 39 steps: err_norm=0.0707182
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:03,079 w2 Failed to converge after 39 steps: err_norm=0.00157504
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:03,767 w2 Failed to converge after 39 steps: err_norm=0.00497455
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:03,799 w2 Failed to converge after 39 steps: err_norm=0.00246925
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:03,824 w2 Failed to converge after 39 steps: err_norm=0.00952559
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:08,776 w2 Failed to converge after 39 steps: err_norm=0.113048
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:08,834 w2 Failed to converge after 39 steps: err_norm=0.0212789
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:09,703 w2 Failed to converge after 39 steps: err_norm=0.726384
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:09,835 w2 Failed to converge after 39 steps: err_norm=0.128296
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:10,588 w2 Failed to converge after 39 steps: err_norm=0.00242133
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:19:38,689 48/320 episodes, success 0.646, 11.6 eps/min, 42 env steps/s
+2026-12-24 21:20:06,134 w2 Failed to converge after 39 steps: err_norm=0.0476439
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:20:06,711 w2 Failed to converge after 39 steps: err_norm=0.0529725
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:20:36,136 w0 Failed to converge after 39 steps: err_norm=0.011338
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:20:37,122 w0 Failed to converge after 39 steps: err_norm=0.00729767
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:20:38,093 w0 Failed to converge after 39 steps: err_norm=0.00125586
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:20:38,437 w0 Failed to converge after 39 steps: err_norm=0.00111856
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:20:38,875 w0 Failed to converge after 39 steps: err_norm=0.050366
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:20:39,134 w0 Failed to converge after 39 steps: err_norm=0.0133935
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:20:54,406 64/320 episodes, success 0.625, 11.8 eps/min, 44 env steps/s
+2026-12-24 21:22:17,306 80/320 episodes, success 0.600, 11.8 eps/min, 45 env steps/s
+2026-12-24 21:23:15,508 96/320 episodes, success 0.604, 12.4 eps/min, 46 env steps/s
+2026-12-24 21:24:25,613 112/320 episodes, success 0.616, 12.5 eps/min, 46 env steps/s
+2026-12-24 21:25:27,646 128/320 episodes, success 0.625, 12.8 eps/min, 47 env steps/s
+2026-12-24 21:25:39,715 w2 Failed to converge after 39 steps: err_norm=0.0828251
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:39,813 w2 Failed to converge after 39 steps: err_norm=0.0722805
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:39,892 w2 Failed to converge after 39 steps: err_norm=0.0321553
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:40,505 w2 Failed to converge after 39 steps: err_norm=0.00826484
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:40,793 w2 Failed to converge after 39 steps: err_norm=0.0257318
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:42,432 w2 Failed to converge after 39 steps: err_norm=0.0725654
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:42,516 w2 Failed to converge after 39 steps: err_norm=0.0147545
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:42,597 w2 Failed to converge after 39 steps: err_norm=0.034851
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:43,861 w2 Failed to converge after 39 steps: err_norm=0.143203
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:44,269 w2 Failed to converge after 39 steps: err_norm=0.0640533
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:47,367 w2 Failed to converge after 39 steps: err_norm=0.00813811
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:47,683 w2 Failed to converge after 39 steps: err_norm=0.0466604
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:48,507 w2 Failed to converge after 39 steps: err_norm=0.0229322
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:48,597 w2 Failed to converge after 39 steps: err_norm=0.0107036
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:48,698 w2 Failed to converge after 39 steps: err_norm=0.00669096
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:48,832 w2 Failed to converge after 39 steps: err_norm=0.173461
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:49,311 w2 Failed to converge after 39 steps: err_norm=0.0047966
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:49,389 w2 Failed to converge after 39 steps: err_norm=0.348171
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:49,437 w2 Failed to converge after 39 steps: err_norm=0.0029335
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:49,462 w2 Failed to converge after 39 steps: err_norm=0.00240377
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:49,487 w2 Failed to converge after 39 steps: err_norm=0.0248678
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:49,516 w2 Failed to converge after 39 steps: err_norm=0.0484426
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:50,304 w2 Failed to converge after 39 steps: err_norm=0.558084
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:50,348 w2 Failed to converge after 39 steps: err_norm=0.083234
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:50,383 w2 Failed to converge after 39 steps: err_norm=0.0612441
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:50,407 w2 Failed to converge after 39 steps: err_norm=0.137465
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:50,441 w2 Failed to converge after 39 steps: err_norm=0.146147
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:50,493 w2 Failed to converge after 39 steps: err_norm=0.0340917
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:51,106 w2 Failed to converge after 39 steps: err_norm=0.0369834
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:51,332 w2 Failed to converge after 39 steps: err_norm=0.115995
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:51,368 w2 Failed to converge after 39 steps: err_norm=0.0927071
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:51,401 w2 Failed to converge after 39 steps: err_norm=0.0828628
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:51,432 w2 Failed to converge after 39 steps: err_norm=0.0662487
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:51,514 w2 Failed to converge after 39 steps: err_norm=0.0330291
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:51,568 w2 Failed to converge after 39 steps: err_norm=0.0833851
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,069 w2 Failed to converge after 39 steps: err_norm=0.0165363
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,282 w2 Failed to converge after 39 steps: err_norm=0.0986678
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,307 w2 Failed to converge after 39 steps: err_norm=0.0394726
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,332 w2 Failed to converge after 39 steps: err_norm=0.035423
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,357 w2 Failed to converge after 39 steps: err_norm=0.0800187
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,381 w2 Failed to converge after 39 steps: err_norm=0.0322004
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,406 w2 Failed to converge after 39 steps: err_norm=0.0827383
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,430 w2 Failed to converge after 39 steps: err_norm=0.0418172
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,866 w2 Failed to converge after 39 steps: err_norm=0.00835028
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,944 w2 Failed to converge after 39 steps: err_norm=0.0605425
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:52,999 w2 Failed to converge after 39 steps: err_norm=0.0413776
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:53,052 w2 Failed to converge after 39 steps: err_norm=0.038124
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:53,106 w2 Failed to converge after 39 steps: err_norm=0.0307246
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:53,173 w2 Failed to converge after 39 steps: err_norm=0.0386966
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:53,326 w2 Failed to converge after 39 steps: err_norm=0.0653046
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:53,411 w2 Failed to converge after 39 steps: err_norm=0.0492478
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:53,862 w2 Failed to converge after 39 steps: err_norm=0.0243153
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:53,905 w2 Failed to converge after 39 steps: err_norm=0.0133328
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:53,994 w2 Failed to converge after 39 steps: err_norm=0.0183199
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:54,083 w2 Failed to converge after 39 steps: err_norm=0.0630785
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:54,354 w2 Failed to converge after 39 steps: err_norm=0.0480031
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:54,440 w2 Failed to converge after 39 steps: err_norm=0.0617327
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:54,499 w2 Failed to converge after 39 steps: err_norm=0.0506144
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:54,552 w2 Failed to converge after 39 steps: err_norm=0.079745
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:55,032 w2 Failed to converge after 39 steps: err_norm=0.00959343
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:55,085 w2 Failed to converge after 39 steps: err_norm=0.0329997
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:55,277 w2 Failed to converge after 39 steps: err_norm=0.0572723
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:55,366 w2 Failed to converge after 39 steps: err_norm=0.0580173
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:55,450 w2 Failed to converge after 39 steps: err_norm=0.15915
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:55,535 w2 Failed to converge after 39 steps: err_norm=0.0515511
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:55,619 w2 Failed to converge after 39 steps: err_norm=0.0463308
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:55,702 w2 Failed to converge after 39 steps: err_norm=0.0807472
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:56,637 w2 Failed to converge after 39 steps: err_norm=0.099679
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:56,732 w2 Failed to converge after 39 steps: err_norm=0.0632929
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:56,829 w2 Failed to converge after 39 steps: err_norm=0.0672878
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:56,926 w2 Failed to converge after 39 steps: err_norm=0.0888406
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:57,020 w2 Failed to converge after 39 steps: err_norm=0.0868912
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:57,083 w2 Failed to converge after 39 steps: err_norm=0.0117219
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:57,145 w2 Failed to converge after 39 steps: err_norm=0.0462238
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:57,783 w2 Failed to converge after 39 steps: err_norm=0.0456879
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:57,864 w2 Failed to converge after 39 steps: err_norm=0.090266
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:57,946 w2 Failed to converge after 39 steps: err_norm=0.145327
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:58,038 w2 Failed to converge after 39 steps: err_norm=0.0308704
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:58,331 w2 Failed to converge after 39 steps: err_norm=0.0801297
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:58,417 w2 Failed to converge after 39 steps: err_norm=0.0316582
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:58,508 w2 Failed to converge after 39 steps: err_norm=0.0538198
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:58,940 w2 Failed to converge after 39 steps: err_norm=0.109284
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:59,029 w2 Failed to converge after 39 steps: err_norm=0.0894672
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:59,118 w2 Failed to converge after 39 steps: err_norm=0.491397
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:59,268 w2 Failed to converge after 39 steps: err_norm=0.051082
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:59,355 w2 Failed to converge after 39 steps: err_norm=0.0806632
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:59,440 w2 Failed to converge after 39 steps: err_norm=0.536386
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:59,501 w2 Failed to converge after 39 steps: err_norm=0.029146
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:25:59,559 w2 Failed to converge after 39 steps: err_norm=0.0119402
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:00,141 w2 Failed to converge after 39 steps: err_norm=0.108801
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:00,186 w2 Failed to converge after 39 steps: err_norm=0.0218344
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:00,346 w2 Failed to converge after 39 steps: err_norm=0.0834748
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:00,445 w2 Failed to converge after 39 steps: err_norm=0.0584639
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:00,539 w2 Failed to converge after 39 steps: err_norm=0.491151
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:00,638 w2 Failed to converge after 39 steps: err_norm=0.0580487
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:00,735 w2 Failed to converge after 39 steps: err_norm=0.0367193
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:01,407 w2 Failed to converge after 39 steps: err_norm=0.0502906
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:01,448 w2 Failed to converge after 39 steps: err_norm=0.0657753
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:01,540 w2 Failed to converge after 39 steps: err_norm=0.420662
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:01,637 w2 Failed to converge after 39 steps: err_norm=0.0738055
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:01,732 w2 Failed to converge after 39 steps: err_norm=0.0756783
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:01,832 w2 Failed to converge after 39 steps: err_norm=0.0497352
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:02,399 w2 Failed to converge after 39 steps: err_norm=0.0330112
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:02,442 w2 Failed to converge after 39 steps: err_norm=0.0563096
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:02,496 w2 Failed to converge after 39 steps: err_norm=0.198343
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:02,531 w2 Failed to converge after 39 steps: err_norm=0.0193744
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:02,566 w2 Failed to converge after 39 steps: err_norm=0.162318
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:02,600 w2 Failed to converge after 39 steps: err_norm=0.0727436
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:02,635 w2 Failed to converge after 39 steps: err_norm=0.222466
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:02,671 w2 Failed to converge after 39 steps: err_norm=0.0458588
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:03,416 w2 Failed to converge after 39 steps: err_norm=0.0928555
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:03,452 w2 Failed to converge after 39 steps: err_norm=0.148677
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:03,498 w2 Failed to converge after 39 steps: err_norm=0.185645
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:03,529 w2 Failed to converge after 39 steps: err_norm=0.0341187
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:03,558 w2 Failed to converge after 39 steps: err_norm=0.0473363
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:03,585 w2 Failed to converge after 39 steps: err_norm=0.258282
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:03,613 w2 Failed to converge after 39 steps: err_norm=0.108537
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:04,117 w2 Failed to converge after 39 steps: err_norm=0.0560776
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:04,278 w2 Failed to converge after 39 steps: err_norm=0.454981
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:04,317 w2 Failed to converge after 39 steps: err_norm=0.109512
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:04,356 w2 Failed to converge after 39 steps: err_norm=0.0429602
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:04,399 w2 Failed to converge after 39 steps: err_norm=0.0857231
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:04,439 w2 Failed to converge after 39 steps: err_norm=0.0293514
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:04,477 w2 Failed to converge after 39 steps: err_norm=0.00382732
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:04,521 w2 Failed to converge after 39 steps: err_norm=0.102416
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:05,101 w2 Failed to converge after 39 steps: err_norm=0.0648473
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:05,281 w2 Failed to converge after 39 steps: err_norm=0.0937771
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:05,318 w2 Failed to converge after 39 steps: err_norm=0.0910827
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:05,356 w2 Failed to converge after 39 steps: err_norm=0.567608
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:05,392 w2 Failed to converge after 39 steps: err_norm=0.069393
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:05,428 w2 Failed to converge after 39 steps: err_norm=0.133858
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:05,467 w2 Failed to converge after 39 steps: err_norm=0.0897458
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:06,178 w2 Failed to converge after 39 steps: err_norm=0.13788
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:06,294 w2 Failed to converge after 39 steps: err_norm=0.087958
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:06,334 w2 Failed to converge after 39 steps: err_norm=0.100028
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:06,374 w2 Failed to converge after 39 steps: err_norm=0.575728
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:06,415 w2 Failed to converge after 39 steps: err_norm=0.0483845
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:06,444 w2 Failed to converge after 39 steps: err_norm=0.0814556
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:06,477 w2 Failed to converge after 39 steps: err_norm=0.0413018
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:06,513 w2 Failed to converge after 39 steps: err_norm=0.0711475
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:07,269 w2 Failed to converge after 39 steps: err_norm=0.121998
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:07,309 w2 Failed to converge after 39 steps: err_norm=0.778495
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:07,347 w2 Failed to converge after 39 steps: err_norm=0.0441996
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:07,374 w2 Failed to converge after 39 steps: err_norm=0.133147
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:07,399 w2 Failed to converge after 39 steps: err_norm=0.0427836
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:07,422 w2 Failed to converge after 39 steps: err_norm=0.127925
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:07,445 w2 Failed to converge after 39 steps: err_norm=0.386368
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:07,470 w2 Failed to converge after 39 steps: err_norm=0.0142812
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:08,137 w2 Failed to converge after 39 steps: err_norm=0.148841
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:08,270 w2 Failed to converge after 39 steps: err_norm=0.226843
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:08,328 w2 Failed to converge after 39 steps: err_norm=0.0546682
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:08,384 w2 Failed to converge after 39 steps: err_norm=0.0859826
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:08,439 w2 Failed to converge after 39 steps: err_norm=0.156893
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:08,502 w2 Failed to converge after 39 steps: err_norm=0.0655323
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:08,602 w2 Failed to converge after 39 steps: err_norm=0.0225042
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:09,298 w2 Failed to converge after 39 steps: err_norm=0.00292673
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:09,352 w2 Failed to converge after 39 steps: err_norm=0.382555
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:09,410 w2 Failed to converge after 39 steps: err_norm=0.201922
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:09,444 w2 Failed to converge after 39 steps: err_norm=0.0928444
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:09,473 w2 Failed to converge after 39 steps: err_norm=0.455299
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:09,499 w2 Failed to converge after 39 steps: err_norm=0.157635
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:09,526 w2 Failed to converge after 39 steps: err_norm=0.0295505
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:10,012 w2 Failed to converge after 39 steps: err_norm=0.0392858
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:10,308 w2 Failed to converge after 39 steps: err_norm=0.0300157
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:10,348 w2 Failed to converge after 39 steps: err_norm=0.0421717
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:10,387 w2 Failed to converge after 39 steps: err_norm=0.10092
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:10,426 w2 Failed to converge after 39 steps: err_norm=0.0403281
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:10,465 w2 Failed to converge after 39 steps: err_norm=0.0546318
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:10,509 w2 Failed to converge after 39 steps: err_norm=0.0796975
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:10,558 w2 Failed to converge after 39 steps: err_norm=0.131454
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:11,398 w2 Failed to converge after 39 steps: err_norm=0.513191
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:11,436 w2 Failed to converge after 39 steps: err_norm=0.28838
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:11,523 w2 Failed to converge after 39 steps: err_norm=0.0447758
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:11,565 w2 Failed to converge after 39 steps: err_norm=0.148641
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:11,601 w2 Failed to converge after 39 steps: err_norm=0.0894811
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:11,645 w2 Failed to converge after 39 steps: err_norm=0.0569466
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:11,685 w2 Failed to converge after 39 steps: err_norm=0.0422228
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:11,735 w2 Failed to converge after 39 steps: err_norm=0.081213
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:12,506 w2 Failed to converge after 39 steps: err_norm=0.0072863
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:12,552 w2 Failed to converge after 39 steps: err_norm=0.358796
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:12,599 w2 Failed to converge after 39 steps: err_norm=0.088455
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:12,635 w2 Failed to converge after 39 steps: err_norm=0.0723647
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:12,678 w2 Failed to converge after 39 steps: err_norm=0.465286
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:12,717 w2 Failed to converge after 39 steps: err_norm=0.0336056
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:12,753 w2 Failed to converge after 39 steps: err_norm=0.0526168
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:12,779 w2 Failed to converge after 39 steps: err_norm=0.127625
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:13,463 w2 Failed to converge after 39 steps: err_norm=0.0698026
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:13,500 w2 Failed to converge after 39 steps: err_norm=0.511276
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:13,539 w2 Failed to converge after 39 steps: err_norm=0.557704
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:13,576 w2 Failed to converge after 39 steps: err_norm=0.0604029
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:13,612 w2 Failed to converge after 39 steps: err_norm=0.0303541
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:13,648 w2 Failed to converge after 39 steps: err_norm=0.0500569
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:13,676 w2 Failed to converge after 39 steps: err_norm=0.0552344
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:14,360 w2 Failed to converge after 39 steps: err_norm=0.101601
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:14,442 w2 Failed to converge after 39 steps: err_norm=0.137598
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:14,499 w2 Failed to converge after 39 steps: err_norm=0.102105
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:14,575 w2 Failed to converge after 39 steps: err_norm=0.106512
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:14,666 w2 Failed to converge after 39 steps: err_norm=0.0241084
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:14,750 w2 Failed to converge after 39 steps: err_norm=0.0700482
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:15,803 w2 Failed to converge after 39 steps: err_norm=0.321676
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:15,855 w2 Failed to converge after 39 steps: err_norm=0.303437
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:15,891 w2 Failed to converge after 39 steps: err_norm=0.0909286
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:15,928 w2 Failed to converge after 39 steps: err_norm=0.0509095
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:15,966 w2 Failed to converge after 39 steps: err_norm=0.143805
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:16,004 w2 Failed to converge after 39 steps: err_norm=0.0770946
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:16,040 w2 Failed to converge after 39 steps: err_norm=0.0466647
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:16,082 w2 Failed to converge after 39 steps: err_norm=0.0584838
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:16,993 w2 Failed to converge after 39 steps: err_norm=0.0666176
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:17,044 w2 Failed to converge after 39 steps: err_norm=0.500855
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:17,083 w2 Failed to converge after 39 steps: err_norm=0.146185
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:17,126 w2 Failed to converge after 39 steps: err_norm=0.067492
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:17,269 w2 Failed to converge after 39 steps: err_norm=0.141924
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:17,314 w2 Failed to converge after 39 steps: err_norm=0.403315
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:17,347 w2 Failed to converge after 39 steps: err_norm=0.0738435
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:17,372 w2 Failed to converge after 39 steps: err_norm=0.0216089
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:17,993 w2 Failed to converge after 39 steps: err_norm=0.16888
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:18,283 w2 Failed to converge after 39 steps: err_norm=0.0446099
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:18,321 w2 Failed to converge after 39 steps: err_norm=0.34513
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:18,358 w2 Failed to converge after 39 steps: err_norm=0.0923329
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:18,398 w2 Failed to converge after 39 steps: err_norm=0.0984761
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:18,426 w2 Failed to converge after 39 steps: err_norm=0.509461
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:18,449 w2 Failed to converge after 39 steps: err_norm=0.0423345
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:18,486 w2 Failed to converge after 39 steps: err_norm=0.526817
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:19,297 w2 Failed to converge after 39 steps: err_norm=0.0593354
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:19,381 w2 Failed to converge after 39 steps: err_norm=0.0758533
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:19,407 w2 Failed to converge after 39 steps: err_norm=0.148357
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:19,430 w2 Failed to converge after 39 steps: err_norm=0.145536
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:19,454 w2 Failed to converge after 39 steps: err_norm=0.150119
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:19,478 w2 Failed to converge after 39 steps: err_norm=0.0437993
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:19,501 w2 Failed to converge after 39 steps: err_norm=0.0287459
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:19,527 w2 Failed to converge after 39 steps: err_norm=0.0242618
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:20,116 w2 Failed to converge after 39 steps: err_norm=0.144152
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:20,171 w2 Failed to converge after 39 steps: err_norm=0.132886
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:20,215 w2 Failed to converge after 39 steps: err_norm=0.117847
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:20,302 w2 Failed to converge after 39 steps: err_norm=0.0328811
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:20,345 w2 Failed to converge after 39 steps: err_norm=0.0659875
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:20,390 w2 Failed to converge after 39 steps: err_norm=0.0885118
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:20,432 w2 Failed to converge after 39 steps: err_norm=0.0268199
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:21,114 w2 Failed to converge after 39 steps: err_norm=0.148814
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:21,168 w2 Failed to converge after 39 steps: err_norm=0.180437
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:21,300 w2 Failed to converge after 39 steps: err_norm=0.118824
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:21,339 w2 Failed to converge after 39 steps: err_norm=0.05272
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:21,377 w2 Failed to converge after 39 steps: err_norm=0.0836246
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:21,416 w2 Failed to converge after 39 steps: err_norm=0.0769691
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:21,455 w2 Failed to converge after 39 steps: err_norm=0.0988059
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:21,494 w2 Failed to converge after 39 steps: err_norm=0.0277093
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:22,362 w2 Failed to converge after 39 steps: err_norm=0.0923512
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:22,397 w2 Failed to converge after 39 steps: err_norm=0.0957285
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:22,440 w2 Failed to converge after 39 steps: err_norm=0.686798
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:22,486 w2 Failed to converge after 39 steps: err_norm=0.0859937
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:22,526 w2 Failed to converge after 39 steps: err_norm=0.0484898
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:22,556 w2 Failed to converge after 39 steps: err_norm=0.0408705
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:22,584 w2 Failed to converge after 39 steps: err_norm=0.0633563
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:22,609 w2 Failed to converge after 39 steps: err_norm=0.0727034
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:26:38,578 144/320 episodes, success 0.618, 12.9 eps/min, 47 env steps/s
+2026-12-24 21:26:42,863 w2 Failed to converge after 39 steps: err_norm=0.0022185
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:42,910 w2 Failed to converge after 39 steps: err_norm=0.00771079
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:42,963 w2 Failed to converge after 39 steps: err_norm=0.0131103
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:43,710 w2 Failed to converge after 39 steps: err_norm=0.00221503
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:44,577 w2 Failed to converge after 39 steps: err_norm=0.00232249
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:44,674 w2 Failed to converge after 39 steps: err_norm=0.000191684
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:44,746 w2 Failed to converge after 39 steps: err_norm=0.00304517
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:44,815 w2 Failed to converge after 39 steps: err_norm=0.00189109
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:45,579 w2 Failed to converge after 39 steps: err_norm=0.0579131
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:45,649 w2 Failed to converge after 39 steps: err_norm=0.00484052
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:26:45,681 w2 Failed to converge after 39 steps: err_norm=0.00517853
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:27:14,624 w2 Failed to converge after 39 steps: err_norm=0.00104321
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:27:45,488 160/320 episodes, success 0.631, 13.1 eps/min, 48 env steps/s
+2026-12-24 21:29:43,725 176/320 episodes, success 0.619, 12.4 eps/min, 46 env steps/s
+2026-12-24 21:29:48,683 w2 Failed to converge after 39 steps: err_norm=0.0237694
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:29:49,463 w2 Failed to converge after 39 steps: err_norm=0.000264978
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:31:33,354 192/320 episodes, success 0.615, 12.0 eps/min, 46 env steps/s
+2026-12-24 21:33:44,786 208/320 episodes, success 0.620, 11.4 eps/min, 45 env steps/s
+2026-12-24 21:35:02,574 w2 Failed to converge after 39 steps: err_norm=0.00166772
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:04,307 w2 Failed to converge after 39 steps: err_norm=0.00217795
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:05,379 w2 Failed to converge after 39 steps: err_norm=0.0229869
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:06,037 w2 Failed to converge after 39 steps: err_norm=0.00483297
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:06,093 w2 Failed to converge after 39 steps: err_norm=0.0112739
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:06,135 w2 Failed to converge after 39 steps: err_norm=0.00920429
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:06,306 w2 Failed to converge after 39 steps: err_norm=0.00540126
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:06,407 w2 Failed to converge after 39 steps: err_norm=0.0871252
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:07,011 w2 Failed to converge after 39 steps: err_norm=0.028839
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:07,088 w2 Failed to converge after 39 steps: err_norm=0.0738298
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:08,124 w2 Failed to converge after 39 steps: err_norm=0.0815459
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:08,304 w2 Failed to converge after 39 steps: err_norm=0.0730831
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:14,712 w2 Failed to converge after 39 steps: err_norm=0.0920773
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:14,754 w2 Failed to converge after 39 steps: err_norm=0.0122492
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:14,902 w2 Failed to converge after 39 steps: err_norm=0.0163107
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:15,497 w2 Failed to converge after 39 steps: err_norm=0.00459853
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:15,541 w2 Failed to converge after 39 steps: err_norm=0.0209792
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:15,578 w2 Failed to converge after 39 steps: err_norm=0.00357611
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:15,673 w2 Failed to converge after 39 steps: err_norm=0.0152224
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:15,711 w2 Failed to converge after 39 steps: err_norm=0.475102
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:15,747 w2 Failed to converge after 39 steps: err_norm=0.00725047
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:16,621 w2 Failed to converge after 39 steps: err_norm=0.0283997
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:16,724 w2 Failed to converge after 39 steps: err_norm=0.581712
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:16,755 w2 Failed to converge after 39 steps: err_norm=0.0385653
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:17,276 w2 Failed to converge after 39 steps: err_norm=0.116484
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:17,315 w2 Failed to converge after 39 steps: err_norm=0.00210219
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:17,381 w2 Failed to converge after 39 steps: err_norm=0.154178
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:17,424 w2 Failed to converge after 39 steps: err_norm=0.0258399
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:35:26,589 w2 Failed to converge after 39 steps: err_norm=0.00139372
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:35:38,656 224/320 episodes, success 0.594, 11.1 eps/min, 45 env steps/s
+2026-12-24 21:36:02,205 w2 Failed to converge after 39 steps: err_norm=0.00218381
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:02,424 w2 Failed to converge after 39 steps: err_norm=0.00189825
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:03,018 w2 Failed to converge after 39 steps: err_norm=0.000523616
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:04,110 w2 Failed to converge after 39 steps: err_norm=0.00485934
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:04,293 w2 Failed to converge after 39 steps: err_norm=0.000361908
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:04,431 w2 Failed to converge after 39 steps: err_norm=0.0403846
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:04,929 w2 Failed to converge after 39 steps: err_norm=0.00150334
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:04,983 w2 Failed to converge after 39 steps: err_norm=0.0122293
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:05,028 w2 Failed to converge after 39 steps: err_norm=0.00288126
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:05,293 w2 Failed to converge after 39 steps: err_norm=0.00380389
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:05,362 w2 Failed to converge after 39 steps: err_norm=0.00465257
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:05,429 w2 Failed to converge after 39 steps: err_norm=0.000214985
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:07,285 w2 Failed to converge after 39 steps: err_norm=0.0327636
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:07,713 w2 Failed to converge after 39 steps: err_norm=0.00201198
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:07,856 w2 Failed to converge after 39 steps: err_norm=0.00232548
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:08,793 w2 Failed to converge after 39 steps: err_norm=0.039413
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:08,921 w2 Failed to converge after 39 steps: err_norm=0.711872
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:36:43,722 w1 Failed to converge after 39 steps: err_norm=0.0137598
+[WARN] IK did not converge for left arm, reverting to previous joint positions
+2026-12-24 21:36:46,274 240/320 episodes, success 0.575, 11.3 eps/min, 46 env steps/s
+2026-12-24 21:36:54,603 w1 Failed to converge after 39 steps: err_norm=0.0081639
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:37:31,518 w2 Failed to converge after 39 steps: err_norm=0.00528455
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:37:35,607 256/320 episodes, success 0.578, 11.6 eps/min, 47 env steps/s
+2026-12-24 21:38:26,612 272/320 episodes, success 0.577, 11.9 eps/min, 47 env steps/s
+2026-12-24 21:38:45,398 w1 Failed to converge after 39 steps: err_norm=0.00768068
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:38:45,443 w1 Failed to converge after 39 steps: err_norm=0.00114383
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:38:45,901 w1 Failed to converge after 39 steps: err_norm=0.00110117
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:38:45,959 w1 Failed to converge after 39 steps: err_norm=0.0791356
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:38:47,929 w1 Failed to converge after 39 steps: err_norm=0.00258325
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:12,998 w1 Failed to converge after 39 steps: err_norm=0.00267558
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:17,190 w1 Failed to converge after 39 steps: err_norm=0.946856
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:17,636 w1 Failed to converge after 39 steps: err_norm=0.00973686
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:17,760 288/320 episodes, success 0.583, 12.1 eps/min, 47 env steps/s
+2026-12-24 21:39:17,837 w1 Failed to converge after 39 steps: err_norm=0.00581829
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:22,794 w1 Failed to converge after 39 steps: err_norm=0.041385
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:22,895 w1 Failed to converge after 39 steps: err_norm=0.0791035
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:23,621 w1 Failed to converge after 39 steps: err_norm=0.0124766
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:23,658 w1 Failed to converge after 39 steps: err_norm=0.0148201
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:23,694 w1 Failed to converge after 39 steps: err_norm=0.00116648
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:23,731 w1 Failed to converge after 39 steps: err_norm=0.00253457
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:39:23,767 w1 Failed to converge after 39 steps: err_norm=0.000839002
+[WARN] IK did not converge for right arm, reverting to previous joint positions
+2026-12-24 21:40:15,126 304/320 episodes, success 0.579, 12.3 eps/min, 47 env steps/s
+2026-12-24 21:41:12,323 320/320 episodes, success 0.575, 12.4 eps/min, 47 env steps/s
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+LiftPot                    40  0.425  0.431   7.40  0.400  0.95  0.84  0.86
+LiftTray                   40  0.700  0.912   6.96  0.703  0.85  0.93  0.80
+StackTwoBlocks             40  0.675  0.592   9.85  0.571  0.86  0.60  1.00
+StackSingleBookShelf       40  0.400  0.525  20.94  0.376  0.83  0.56  1.00
+CubeHandover               40  0.750  0.858   9.02  0.683  0.77  0.72  0.99
+PackBox                    40  0.325  0.410  15.73  0.300  0.79  0.64  0.92
+PickSingleBookFromTable    40  0.775  0.863   6.89  0.738  0.82  0.88  1.00
+RotateValve                40  0.550  0.762  14.41  0.547  0.87  0.71  0.89
+OVERALL                        0.575  0.669         0.540  0.84  0.74  0.93
+[2026-12-24T21:41:12Z] [rollout] rollout.py exit 0 (0 complete, 2 cut short, 124 hit ROLLOUT_MAX_MIN=95)
+[2026-12-24T21:41:12Z] [rollout] stopping server (pid 241717)
+[2026-12-24T21:41:13Z] [export] ==== export (t+1654s)
+320 episodes in 3 store(s), tasks ['LiftPot', 'LiftTray', 'StackTwoBlocks', 'StackSingleBookShelf', 'CubeHandover', 'PackBox', 'PickSingleBookFromTable', 'RotateValve'], cameras ['head', 'front', 'left_wrist', 'right_wrist']
+video: H.264 MP4 via <ray session>/runtime_resources/pip/5767215fe63f38306efe0bedae896eaed1cb0c0e/virtualenv/lib/python3.12/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v9.0.2
+sheet /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos/contact_LiftPot.png
+sheet /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos/contact_LiftTray.png
+sheet /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos/contact_StackTwoBlocks.png
+sheet /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos/contact_StackSingleBookShelf.png
+sheet /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos/contact_CubeHandover.png
+sheet /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos/contact_PackBox.png
+sheet /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos/contact_PickSingleBookFromTable.png
+sheet /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos/contact_RotateValve.png
+done: 320 video(s), 8 contact sheet(s) -> /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos
+[2026-12-24T21:47:48Z] [export] export exit 0; 329 files, 300M
+[2026-12-24T21:47:48Z] [upload] ==== upload (t+2049s)
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/rollout/summary.json -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/summary.json
+uploaded 1 file(s), 0.4 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/rollout/episodes.jsonl -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/episodes.jsonl
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/rollout/args.json -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/args.json
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/server_metadata.json -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/server_metadata.json
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/run_info.json -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/run_info.json
+uploaded 329 file(s), 313.8 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/videos -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/videos
+uploaded 51 file(s), 38.6 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/rollout/stores -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/stores
+LiftPot                  n  40 err  0  success 0.425  tp 0.431  score 0.400
+LiftTray                 n  40 err  0  success 0.700  tp 0.912  score 0.703
+StackTwoBlocks           n  40 err  0  success 0.675  tp 0.592  score 0.571
+StackSingleBookShelf     n  40 err  0  success 0.400  tp 0.525  score 0.376
+CubeHandover             n  40 err  0  success 0.750  tp 0.858  score 0.683
+PackBox                  n  40 err  0  success 0.325  tp 0.410  score 0.300
+PickSingleBookFromTable  n  40 err  0  success 0.775  tp 0.863  score 0.738
+RotateValve              n  40 err  0  success 0.550  tp 0.762  score 0.547
+OVERALL {'score': 0.5397433185733316, 'outcome': 0.6032656249999999, 'safety': 0.8399954085722596, 'efficiency': 0.7350194858189242, 'coordination': 0.9315370075445218} | partial: None
+[2026-12-24T21:48:07Z] [done] uploaded to s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/status.json -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/status.json
+uploaded 5 file(s), 0.2 MB: /mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_eval40/logs -> s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/logs
+[2026-12-24T21:48:08Z] [final-upload] exit 0, status complete, 2069 s total; results: s3://<bucket>/<prefix>/vla/eval/smolvla_sc_6M_cos_eval40/
+2026-12-24T21:48:08Z 1 evaluation(s) of smolvla_sc_6M_cos done
+

@@ -74,6 +74,12 @@ Success = mean over tasks of the episode success rate; score = the challenge's c
 | `nano_lr3e4_1M_eval40` | 8 | 320 | 21.6% | 0.232 |
 | `nano_lr3e5_1M_eval40` | 8 | 320 | 14.4% | 0.160 |
 | `nano_wd05_1M_eval40` | 8 | 320 | 20.6% | 0.221 |
+| `smolvla_pt_6M_cos_ckpt1M_eval40` | 8 | 320 | 27.2% | 0.255 |
+| `smolvla_pt_6M_cos_ckpt2M_eval40` | 8 | 320 | 35.0% | 0.326 |
+| `smolvla_pt_6M_cos_eval40` | 8 | 320 | 63.4% | 0.590 |
+| `smolvla_sc_6M_cos_ckpt1M_eval40` | 8 | 320 | 30.9% | 0.284 |
+| `smolvla_sc_6M_cos_ckpt2M_eval40` | 8 | 320 | 32.5% | 0.300 |
+| `smolvla_sc_6M_cos_eval40` | 8 | 320 | 57.5% | 0.540 |
 
 ## Training runs
 
@@ -100,5 +106,5 @@ Success = mean over tasks of the episode success rate; score = the challenge's c
 | `nano_lr3e4_1M` | 1M | 2 | 64 | 0.000300 | 0.290 | 0.290 |
 | `nano_lr3e5_1M` | 1M | 2 | 64 | 0.000030 | 0.319 | 0.319 |
 | `nano_wd05_1M` | 1M | 2 | 64 | 0.000100 | 0.297 | 0.297 |
-| `smolvla_pt_6M_cos` | 1M | 2 | 64 | 0.000100 | 0.434 | 0.434 |
-| `smolvla_sc_6M_cos` | 1M | 2 | 64 | 0.000100 | 0.442 | 0.442 |
+| `smolvla_pt_6M_cos` | 6M | 4 | 64 | 0.000100 | 0.432 | 0.758 |
+| `smolvla_sc_6M_cos` | 6M | 4 | 64 | 0.000100 | 0.434 | 0.752 |

@@ -135,7 +135,9 @@ for i, c in enumerate(CK):
         ax.bar(i + w / 2 + 0.01, vb, w, color=SC, label="SmolVLA expert, from scratch" if i == 0 else None)
     if va is not None and vb is not None:
         top = max(va, vb, (100 * E["ref"]["6M"].success.mean()) if c == "6M" and E["ref"]["6M"] is not None else 0)
-        ax.text(i, top + 2.5, fmt(va - vb), ha="center", va="bottom", fontweight="bold", color=INK)
+        g = res["bc"][f"pt_minus_sc_{c}"]
+        ax.text(i, top + 8.5, fmt(va - vb), ha="center", va="bottom", fontweight="bold", color=INK)
+        ax.text(i, top + 2.5, f"{fmt(g['lo'])} to {fmt(g['hi'])}", ha="center", va="bottom", color=INK2, fontsize=13)
     if va is None and vb is None:
         ax.text(i, 3, "not yet", ha="center", color=INK2, fontsize=14)
 if E["ref"]["6M"] is not None:
@@ -150,7 +152,7 @@ ax.yaxis.grid(True, color=GRID)
 ax.set_axisbelow(True)
 ax.tick_params(axis="x", length=0)
 ax.legend(loc="upper left", frameon=False, fontsize=14)
-ax.set_title("Success before RL (bold: pretrained − scratch)", pad=10, color=INK)
+ax.set_title("Success before RL\n(bold: pretrained − scratch; grey: its 95% interval)", pad=10, color=INK)
 ends, lo, hi = [], [], []
 for arm, col, lab in (("pt", PT, "pretrained"), ("sc", SC, "scratch"), ("ref", REF, "micro16,\nown expert")):
     m = M[arm]

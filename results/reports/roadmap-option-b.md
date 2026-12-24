@@ -2,12 +2,7 @@
 
 # Pretrained action expert (option B): does robot pretraining help?
 
-*24 Dec 2026, 09:45 UTC.* **Running.** Both training runs started at 09:29 UTC.
-
-| Expected | What lands |
-|---|---|
-| ~13:30 UTC | Each run's 2M-sample snapshot. The 1M and 2M evaluations are then submitted automatically and take about 2 hours. |
-| ~21:00–22:00 UTC | The 6M-sample ends and their evaluations. This tab is then scored against the predictions below. |
+*24 Dec 2026, 22:00 UTC.* **Done.** Both training runs and all six evaluations have finished. They are scored below against predictions frozen before the jobs ran.
 
 ## The question
 
@@ -24,6 +19,24 @@ The question: **does starting the action expert from SmolVLA's pretrained weight
 - C: drop it.
 
 This is a pretraining test, not a size test. The size test ([Next size: micro16 five-checkpoint RL test](roadmap-next-size.md)) found that one size step buys about 5 points.
+
+## The answer
+
+**No head start, and a late lead of about 6 points that sits at the edge of the noise.**
+
+![Left: success on the 320 test scenes at 1M, 2M and 6M training samples for SmolVLA's expert started from its pretrained weights (green) and from random weights (purple), with the gap and its 95% interval above each pair, and micro16 with its own expert at 6M as a dashed orange line at 52.5%. Right: validation loss on held-out demonstrations against training samples for the same three runs](fig/roadmap/option_b/fig_B.png)
+
+*Left: success on the same 320 test scenes (40 per task × 8 tasks) after 1M, 2M and 6M training samples. Above each pair: pretrained minus scratch in points (bold) and its 95% interval (grey). Dashed orange: micro16 with its own expert after the same 6M-sample recipe. Right: validation loss on held-out demonstrations during training.*
+
+- **Early in training the two experts are level.** At 1M samples scratch is ahead by 3.8 points (pretrained 27.2%, scratch 30.9%). At 2M pretrained is ahead by 2.5 (35.0% against 32.5%). Both gaps are well inside the noise. The pretrained weights give no visible head start.
+- **At the end of training (6M samples) pretrained is ahead by 5.9 points: 63.4% against 57.5%.** The 95% interval runs from −0.1 to +11.9 points (p 0.07), so it is only just short of being told apart from zero.
+- **Both runs with SmolVLA's expert beat micro16 with its own expert** after the same recipe (52.5%): scratch by 5.0 points, pretrained by 10.9 (interval +4.3 to +17.6).
+  - At 63.4%, the pretrained run is the best of all our BC models on these 320 scenes. The previous best was micro16's 12M-sample run, at 57.8%.
+- **Two of the three predictions missed and one held** (scorecard below). I predicted a head start that would wash out by the end. The data show the opposite shape: no head start, then a possible lead at the end.
+- **The pre-set decision rule triggers, but weakly.**
+  - The 6M gap (+5.9) is above the 5-point threshold, so I owe you a proposal for RL on both models (B+); see "Decision for you" below.
+  - If pretraining did nothing, a gap like this would still show up at one of the three checks about 1 time in 5.
+  - On the four tasks B+ would run RL on, the 6M gap is only +1.3 points.
 
 ## Why it can be tested cheaply
 
@@ -75,15 +88,71 @@ The predictions file itself is kept private; the table below gives each predicti
 
 ## Cost
 
-- **Expected spend:** about $28.
-  - The SmolVLA expert costs about 1.11× micro16's GPU time per training step, so each 6M run costs about $12.
-  - Each evaluation job costs about $2.
-- **The budget guard counts every job at its worst case when it is submitted:** $15.19 per training run and $2.62 per evaluation job, $35.62 in all. You raised the cap from $565 to $580 for it.
-- **The budget ledger (spend counted against the cap) stands at $566.50,** with the two running jobs at their worst case.
+- **Spent: $27.60 measured,** against $28 expected:
+  - training runs: $12.04 for pretrained and $12.45 for scratch, each including the evaluation of its 6M end;
+  - evaluations of the 1M and 2M snapshots: $1.57 and $1.54.
+- **The budget ledger (spend counted against the cap) stands at $563.72 of the $580 cap.** All 193 jobs to date have now ended and are counted at their measured cost.
 
-## Result
+## Result in detail
 
-*Not yet: the first evaluations land at about 15:30 UTC, the full result at about 22:00 UTC.*
+### How the predictions came out
+
+| | Prediction | What happened | Verdict |
+|---|---|---|---|
+| Q1 | Pretrained beats scratch by 3 to 10 points at 1M and at 2M; its validation loss is lower at 0.5M and 1M | −3.8 points at 1M (interval −10.3 to +2.8); +2.5 at 2M (−4.1 to +9.1). Validation loss lower at both points, but only by about 0.01: 0.447 against 0.456 at 0.5M, 0.434 against 0.442 at 1M | **Missed.** Not wrong, because scratch was never 5 or more points ahead. The validation-loss half held, by a margin too small to matter |
+| Q2 | Within ±5 points of each other at 6M | +5.9 (−0.1 to +11.9) | **Missed.** Not wrong, because the gap is under 7 |
+| Q3 | Scratch within ±5 points of micro16 with its own expert (52.5%) at 6M | 57.5%: +5.0 (−1.6 to +11.6, p 0.16) | **Held,** right at its edge |
+
+Each interval is paired scene by scene: both models face the same 320 scenes, and the test counts the scenes that one solved and the other did not (McNemar).
+
+### Task by task, at 6M
+
+| Task | Pretrained | Scratch | Pretrained − scratch | micro16, own expert |
+|---|---|---|---|---|
+| LiftTray | 82.5% | 70.0% | +12.5 | 65.0% |
+| PickBook | 77.5% | 77.5% | 0 | 60.0% |
+| PackBox | 37.5% | 32.5% | +5.0 | 45.0% |
+| StackTwoBlocks | 55.0% | 67.5% | −12.5 | 57.5% |
+| *Mean of these four, B+'s RL tasks* | *63.1%* | *61.9%* | *+1.3* | *56.9%* |
+| CubeHandover | 77.5% | 75.0% | +2.5 | 60.0% |
+| LiftPot | 65.0% | 42.5% | +22.5 | 40.0% |
+| BookShelf | 55.0% | 40.0% | +15.0 | 32.5% |
+| RotateValve | 57.5% | 55.0% | +2.5 | 60.0% |
+| **Mean of all 8** | **63.4%** | **57.5%** | **+5.9** | **52.5%** |
+
+- **One task's gap means little alone.** Each task is 40 scenes, so a single task's gap is only good to about ±20 points.
+- **Pretrained is ahead or level on 7 of the 8 tasks.** Most of its lead comes from LiftPot, BookShelf and LiftTray. StackTwoBlocks goes the other way.
+
+### Validation loss does not track success here
+
+- **In all three runs, validation loss is lowest at about 1.2–1.5M samples and then rises,** while success keeps climbing from 2M to 6M.
+  - This is the usual pattern when a model makes many passes over a small dataset: it keeps fitting the training demonstrations more closely, and its error on unseen demonstrations grows.
+  - Here that does not hurt success in the simulator.
+- **SmolVLA's expert has a higher validation loss than micro16's own expert all the way through, yet succeeds more often.**
+  - Both use the same flow-matching loss and the same distribution of noise levels, so the levels should be comparable. I have not traced why they differ.
+  - Either way, the loss level does not rank the two designs.
+- **Pretrained and scratch have the same validation loss from about 1.2M samples on.**
+
+## Decision for you: RL on both models (B+), or not
+
+The rule I fixed before the runs says to propose B+ if pretrained beat scratch by more than 5 points at any of the three checks. It did at 6M, by 5.9. What to weigh:
+
+- **The gap is at the edge of the noise.**
+  - Its 95% interval runs from −0.1 to +11.9 points.
+  - If pretraining did nothing, a gap above 5 at one of the three checks would happen about 20% of the time.
+- **B+ on the two 6M models** means DSRL on the size test's four RL tasks (LiftTray, PickBook, PackBox, StackTwoBlocks) for each model: 8 runs.
+  - The cost is about $29 expected and about $43 counted at worst case.
+  - It needs the cap raised from $580 to about $610.
+  - B+ as offered on 22 Dec also included 12M-sample BC runs, about $130 in all. The 6M models already exist, so the RL half alone answers the question.
+- **B+ is unlikely to settle anything on these four tasks.**
+  - In the size test, RL added the same amount to both models, so the gap after RL was the gap before RL.
+  - On B+'s four tasks the gap before RL is +1.3 points.
+- **A cheaper, more direct check:** re-score both 6M models on 320 fresh scenes. The evaluation has a fixed second set of scenes for this kind of confirmation.
+  - It is one job: about $1.60, $2.62 at worst case.
+  - It fits under the current cap.
+  - Pooled with today's scenes, the interval narrows from about ±6 to about ±4 points.
+
+**My recommendation: re-score first. Run B+ only if the pooled gap stays above 5 points.** Either way, the pretrained 6M model is our best BC model, and a natural starting point for the next step: RL that updates the model's weights.
 
 ## Files
 
@@ -91,4 +160,4 @@ The predictions file itself is kept private; the table below gives each predicti
   the scorer and figure, `roadmap/next_size/pretrained/score_B.py`; the jobs, `roadmap/next_size/jobs/submit_B.sh`
   and `submit_B_eval.sh`.
 - **Records:** BC training in `results/training/smolvla_{pt,sc}_6M_cos/`, evaluations in
-  `results/eval/smolvla_*_eval40/` once they land; the scored tables in `roadmap/results/next_size/pretrained/`.
+  `results/eval/smolvla_*_eval40/`; the scored result in `roadmap/results/next_size/pretrained/score_B.json`.

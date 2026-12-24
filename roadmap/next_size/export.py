@@ -64,7 +64,7 @@ OPTION_B_FILES = """
   the scorer and figure, `roadmap/next_size/pretrained/score_B.py`; the jobs, `roadmap/next_size/jobs/submit_B.sh`
   and `submit_B_eval.sh`.
 - **Records:** BC training in `results/training/smolvla_{pt,sc}_6M_cos/`, evaluations in
-  `results/eval/smolvla_*_eval40/` once they land; the scored tables in `roadmap/results/next_size/pretrained/`.
+  `results/eval/smolvla_*_eval40/`; the scored result in `roadmap/results/next_size/pretrained/score_B.json`.
 """
 
 

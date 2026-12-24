@@ -1,0 +1,276 @@
+{
+ "per_family": {
+  "LiftPot": {
+   "success": 0.35,
+   "tp": 0.325,
+   "bavd": 0.4803693549206362,
+   "bgvd": 0.04681245073311565,
+   "cpl": 1.9535042461565282,
+   "ct": 7.9825,
+   "ecc": 0.0,
+   "jpl": 13.484260543328176,
+   "mcj": 45.987927971240744,
+   "mjj": 277.1557517559012,
+   "opl": 9.635039326930377,
+   "scc": 0.025,
+   "sc": 0.05,
+   "tl": 159.65
+  },
+  "LiftTray": {
+   "success": 0.375,
+   "tp": 0.73125,
+   "bavd": 0.49329179884850377,
+   "bgvd": 0.04193272667361721,
+   "cpl": 1.9981726342202393,
+   "ct": 8.525,
+   "ecc": 0.0,
+   "jpl": 12.30515806343816,
+   "mcj": 39.23009646410638,
+   "mjj": 214.1409914334691,
+   "opl": 8.673441037012012,
+   "scc": 0.1,
+   "sc": 0.3,
+   "tl": 170.5
+  },
+  "StackTwoBlocks": {
+   "success": 0.325,
+   "tp": 0.4416666666666666,
+   "bavd": 0.3638293580927897,
+   "bgvd": 0.04387395897137506,
+   "cpl": 2.441733822531805,
+   "ct": 15.538749999999999,
+   "ecc": 0.55,
+   "jpl": 10.257624906544141,
+   "mcj": 32.56950483493927,
+   "mjj": 146.51911233805032,
+   "opl": 6.616060319137608,
+   "scc": 0.175,
+   "sc": 0.15,
+   "tl": 310.775
+  },
+  "StackSingleBookShelf": {
+   "success": 0.075,
+   "tp": 0.15625,
+   "bavd": 0.6492402668410036,
+   "bgvd": 0.1860254994882237,
+   "cpl": 4.9328605052704955,
+   "ct": 26.7925,
+   "ecc": 2.775,
+   "jpl": 28.09903330964868,
+   "mcj": 34.87830179415344,
+   "mjj": 188.5295505785502,
+   "opl": 15.185264685247926,
+   "scc": 0.15,
+   "sc": 0.1,
+   "tl": 535.85
+  },
+  "CubeHandover": {
+   "success": 0.275,
+   "tp": 0.5333333333333333,
+   "bavd": 0.28869049717987194,
+   "bgvd": 0.04361102681545877,
+   "cpl": 2.6361965017139553,
+   "ct": 15.87,
+   "ecc": 0.075,
+   "jpl": 12.363835610048877,
+   "mcj": 39.218474588874244,
+   "mjj": 179.51058199061708,
+   "opl": 8.779553591922788,
+   "scc": 1.4,
+   "sc": 0.4,
+   "tl": 317.4
+  },
+  "PackBox": {
+   "success": 0.4,
+   "tp": 0.43499999999999994,
+   "bavd": 0.6466106723585587,
+   "bgvd": 0.07866524071513067,
+   "cpl": 4.81727379623955,
+   "ct": 16.34625,
+   "ecc": 0.75,
+   "jpl": 21.85660302838333,
+   "mcj": 49.99871667961181,
+   "mjj": 226.3997739975901,
+   "opl": 15.819376877165203,
+   "scc": 0.0,
+   "sc": 0.2,
+   "tl": 326.925
+  },
+  "PickSingleBookFromTable": {
+   "success": 0.25,
+   "tp": 0.3875,
+   "bavd": 0.649159524926723,
+   "bgvd": 0.1756677662916125,
+   "cpl": 2.096105819867394,
+   "ct": 11.735,
+   "ecc": 0.725,
+   "jpl": 11.828670410569549,
+   "mcj": 31.630679641183697,
+   "mjj": 166.08277056329956,
+   "opl": 5.771764709787837,
+   "scc": 0.0,
+   "sc": 0.025,
+   "tl": 234.7
+  },
+  "RotateValve": {
+   "success": 0.55,
+   "tp": 0.75625,
+   "bavd": 0.37035752318087045,
+   "bgvd": 0.01859005166075594,
+   "cpl": 0.5968574569119494,
+   "ct": 14.56625,
+   "ecc": 7.5,
+   "jpl": 4.6051049217288345,
+   "mcj": 4.945458808932317,
+   "mjj": 32.30134082308856,
+   "opl": 3.653084280615525,
+   "scc": 0.05,
+   "sc": 0.0,
+   "tl": 291.325
+  }
+ },
+ "counts": {
+  "LiftPot": {
+   "episodes": 40,
+   "errors": 0
+  },
+  "LiftTray": {
+   "episodes": 40,
+   "errors": 0
+  },
+  "StackTwoBlocks": {
+   "episodes": 40,
+   "errors": 0
+  },
+  "StackSingleBookShelf": {
+   "episodes": 40,
+   "errors": 0
+  },
+  "CubeHandover": {
+   "episodes": 40,
+   "errors": 0
+  },
+  "PackBox": {
+   "episodes": 40,
+   "errors": 0
+  },
+  "PickSingleBookFromTable": {
+   "episodes": 40,
+   "errors": 0
+  },
+  "RotateValve": {
+   "episodes": 40,
+   "errors": 0
+  }
+ },
+ "score": {
+  "overall": {
+   "score": 0.30034806400505476,
+   "outcome": 0.368734375,
+   "safety": 0.7213998894517692,
+   "efficiency": 0.5306310878899867,
+   "coordination": 0.8671220620004794
+  },
+  "tasks": {
+   "LiftPot": {
+    "outcome": 0.34249999999999997,
+    "safety": 0.8435179165891988,
+    "efficiency": 0.6368718914605525,
+    "coordination": 0.7491436602537348,
+    "score": 0.2929553608582784
+   },
+   "LiftTray": {
+    "outcome": 0.48187499999999994,
+    "safety": 0.7244924970722478,
+    "efficiency": 0.7582311819242483,
+    "coordination": 0.7290082418564467,
+    "score": 0.40568806142041375
+   },
+   "StackTwoBlocks": {
+    "outcome": 0.36,
+    "safety": 0.7015918000695712,
+    "efficiency": 0.3291242316350102,
+    "coordination": 1.0,
+    "score": 0.2794688590852344
+   },
+   "StackSingleBookShelf": {
+    "outcome": 0.09937499999999999,
+    "safety": 0.6700370288937243,
+    "efficiency": 0.4082210736777394,
+    "coordination": 0.978918323328446,
+    "score": 0.07756687360131566
+   },
+   "CubeHandover": {
+    "outcome": 0.35250000000000004,
+    "safety": 0.6283375929839987,
+    "efficiency": 0.41020675059748085,
+    "coordination": 0.9348616030193717,
+    "score": 0.2693201478816131
+   },
+   "PackBox": {
+    "outcome": 0.4105,
+    "safety": 0.6727539012911237,
+    "efficiency": 0.5085236375106676,
+    "coordination": 0.719149500570504,
+    "score": 0.31832052058204685
+   },
+   "PickSingleBookFromTable": {
+    "outcome": 0.29125,
+    "safety": 0.739790998299386,
+    "efficiency": 0.582028233809541,
+    "coordination": 1.0,
+    "score": 0.2441673830958146
+   },
+   "RotateValve": {
+    "outcome": 0.611875,
+    "safety": 0.790677380414904,
+    "efficiency": 0.6118417025046533,
+    "coordination": 0.8258951669753309,
+    "score": 0.5152973055157208
+   }
+  }
+ },
+ "wall_s": 1959.9979808330536,
+ "env_steps": 93885,
+ "args": {
+  "server": "ws://127.0.0.1:8765",
+  "out": "/mnt/local_storage/roborl_eval/out/smolvla_sc_6M_cos_ckpt2M_eval40/rollout",
+  "tasks": [
+   "all"
+  ],
+  "episodes_per_task": 40,
+  "seed_start": 100000,
+  "repeats_per_seed": 1,
+  "workers": 3,
+  "envs_per_worker": 2,
+  "gpus": "0",
+  "resolution": 256,
+  "replan": 8,
+  "keep": 0,
+  "exec_speed": 1.0,
+  "gripper_threshold": 0.5,
+  "param_search": "",
+  "best": "",
+  "ps_buffer": 2,
+  "ps_step_per_run": 500.0,
+  "ps_decay": 0.8,
+  "env_cache": 2,
+  "record": true,
+  "store_success_only": false,
+  "recover": "",
+  "recover_max": 0,
+  "inject": 0,
+  "recover_track": 0,
+  "recover_seed": 0,
+  "finalize": "",
+  "recover_policy": "",
+  "score_weights": "",
+  "record_cameras": [
+   "head",
+   "front",
+   "left_wrist",
+   "right_wrist"
+  ],
+  "scripted": ""
+ }
+}
