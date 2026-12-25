@@ -6,7 +6,7 @@
 # runs with CFG_SCALE set.
 #
 #   .venv/bin/python anyscale/submit.py vla-rl-r1 --instance g6.xlarge --hours 5 \
-#       --pip torch==2.9.0,transformers==4.57.1,scipy,boto3 \
+#       --pip torch==2.9.0,transformers==4.57.1,scipy,boto3,pillow \
 #       -- bash anyscale/jobs/rl_round.sh <round K> <experiment> <init ckpt s3 uri> <run name> <collect>[,<collect>...]
 #
 # Arguments: <round K>      1, 2, 3 ... (seeds the value folds and the score-weight bootstrap; a label in the records)
