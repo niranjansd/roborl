@@ -117,6 +117,48 @@ def fetch_cache(dest: Path, cache: str = BACKBONES[VARIANT].cache) -> Path:
     return dest
 
 
+def fetch_extra(spec: str, base: str | None) -> Path:
+    """An --extra-cache entry -> a local dir of variation dirs: a local dir as is; an s3:// prefix, or a key relative
+    to $ROBORL_S3 (e.g. vla/cache/v1_micro16_scripted), copied to a new local dir vla_cache_extra_* (every variation
+    dir with a meta.json, i.e. complete; train_eval.sh deletes vla_cache_* before its evaluation)."""
+    if Path(spec).is_dir():
+        return Path(spec)
+    import boto3
+
+    if spec.startswith("s3://"):
+        bucket, prefix = s3_parts(spec)
+    else:
+        bucket, root = s3_parts(os.environ["ROBORL_S3"])
+        prefix = f"{root}/{spec.strip('/')}"
+    dest = Path(tempfile.mkdtemp(prefix="vla_cache_extra_", dir=base))
+    s3 = boto3.client("s3")
+    keys = []
+    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix + "/"):
+        keys += [(o["Key"], o["Size"]) for o in page.get("Contents", [])]
+    done = {k.split("/")[-2] for k, _ in keys if k.endswith("/meta.json")}
+    keys = [(k, sz) for k, sz in keys if k.split("/")[-2] in done and k.count("/") == prefix.count("/") + 2]
+    total = sum(sz for _, sz in keys)
+    free = shutil.disk_usage(dest).free
+    log(f"extra cache s3://{bucket}/{prefix}: {len(done)} variations, {total / 1e9:.1f} GB ({free / 1e9:.0f} GB free)")
+    if not keys:
+        sys.exit(f"--extra-cache {spec}: no complete variation dirs")
+    if total > 0.95 * free:
+        sys.exit(f"not enough local disk for the extra cache: need {total / 1e9:.0f} GB, have {free / 1e9:.0f} GB")
+    from boto3.s3.transfer import TransferConfig
+
+    cfg = TransferConfig(multipart_chunksize=64 << 20, max_concurrency=8)
+
+    def get(item):
+        k, _ = item
+        out = dest / k[len(prefix) + 1:]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        s3.download_file(bucket, k, str(out), Config=cfg)
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(get, sorted(keys, key=lambda x: -x[1])))
+    return dest
+
+
 class Demos:
     """All cached variations: features stay memory-mapped on disk; states, actions and ids are loaded in RAM."""
 
@@ -158,6 +200,64 @@ class Demos:
         rew = [np.load(d / "reward.npy") if (d / "reward.npy").exists() else None for d in self.dirs]
         self.reward = None if any(r is None for r in rew) else np.concatenate(rew)
         self.p_train = None  # None = uniform over train_idx (the pilot's sampler)
+        # --extra-cache (add_extra): the normalisation stays the demos' (stats_idx) and so do the held-out frames
+        self.stats_idx = self.train_idx
+        self.row_weight = None  # per-row sampling multiplier (None = 1 everywhere)
+        self.extra = None
+
+    def add_extra(self, roots: list, weight: float = 1.0, variant: str = VARIANT) -> dict:
+        """More variation dirs (vla/cache_stores.py: the scripted demos, rollouts), trained on with the demos.
+        Train-only: val_idx (the demos' held-out episodes) and the normalisation statistics (stats_idx = the demos'
+        training frames) stay exactly what they are without them. weight multiplies their frames' sampling weight
+        relative to a demo frame (1 = every frame drawn alike, i.e. pooled by frames)."""
+        bb = BACKBONES[variant]
+        dirs = [d for r in roots for d in sorted(Path(r).iterdir()) if (d / "meta.json").exists()]
+        if not dirs:
+            raise SystemExit(f"--extra-cache {[str(r) for r in roots]}: no variation dirs with a meta.json")
+        for d in dirs:
+            meta = json.loads((d / "meta.json").read_text())
+            got = (meta.get("variant", "nano"), meta.get("model"))
+            if got != (variant, bb.vlm_id):
+                raise SystemExit(f"{d}: a cache of {got}, not of --variant {variant} ({bb.vlm_id})")
+        feats = [np.load(d / "feats.npy", mmap_mode="r") for d in dirs]
+        bad = [d.name for d, f in zip(dirs, feats) if f.shape[1:] != (len(CAMERAS), TOKENS_PER_CAM, bb.width)]
+        if bad:
+            raise SystemExit(f"feats.npy of {bad} are not [N, {len(CAMERAS)}, {TOKENS_PER_CAM}, {bb.width}]")
+        parts = {k: [np.load(d / f"{k}.npy") for d in dirs] for k in SMALL}
+        H = self.actions.shape[1]
+        parts["actions"] = [np.ascontiguousarray(p[:, :H]) for p in parts["actions"]]
+        parts["pad"] = [np.ascontiguousarray(p[:, :H]) for p in parts["pad"]]
+        n0, v0 = len(self.state), len(self.dirs)
+        var = np.concatenate([np.full(len(p), v0 + i, np.int16) for i, p in enumerate(parts["state"])])
+        row = np.concatenate([np.arange(len(p)) for p in parts["state"]])
+        self.dirs, self.feats = self.dirs + dirs, self.feats + feats
+        self.var, self.row = np.concatenate([self.var, var]), np.concatenate([self.row, row])
+        for k, v in parts.items():
+            setattr(self, k, np.concatenate([getattr(self, k)] + v))
+        n_new = len(self.state) - n0
+        usable = ~self.pad[n0:].all(1)
+        self.train_idx = np.concatenate([self.train_idx, n0 + np.flatnonzero(usable)])
+        if self.reward is not None:  # (trim_after_success) extra episodes are never trimmed
+            self.reward = np.concatenate([self.reward, np.zeros(n_new, self.reward.dtype)])
+        self.row_weight = np.ones(len(self.state))
+        self.row_weight[n0:] = weight
+        ep_key = var.astype(np.int64) * 100_000 + self.episode[n0:]
+        self.extra = dict(dirs=[str(d) for d in dirs], frames=int(n_new), train_frames=int(usable.sum()),
+                          episodes=int(len(np.unique(ep_key))), weight=float(weight),
+                          sources=sorted({str(json.loads((d / "meta.json").read_text()).get("source", "?"))
+                                          for d in dirs}))
+        return self.extra
+
+    def _family_layout(self, d: Path) -> tuple[str, str]:
+        """(family, layout) of a variation dir from its name; an extra dir whose name is no variation name (e.g. a
+        rollout cache mixing families) counts as the evaluation layout PositionAndOrientation of its meta family."""
+        from vla import action_repr as ar
+
+        try:
+            f, l = ar.split_variation_name(d.name)
+            return f, l or "base"
+        except ValueError:
+            return json.loads((d / "meta.json").read_text()).get("family", "mixed"), "PositionAndOrientation"
 
     def set_weights(self, layout_weights: dict, task_balance: float, trim_after_success: bool) -> dict:
         """The 1st-place solution's frame weighting (RoboEvalSolution src/roboeval_solution/data/dataset.py
@@ -171,8 +271,9 @@ class Demos:
         Returns the resulting share of training draws per layout and per family (logged and saved in run_info)."""
         from vla import action_repr as ar
 
-        fam_lay = [(f, l or "base") for f, l in (ar.split_variation_name(d.name) for d in self.dirs)]
-        fam_of = np.array([ar.TASK_TO_ID[f] for f, _ in fam_lay])[self.var]
+        fam_lay = [self._family_layout(d) for d in self.dirs]
+        # family per row from task.npy (= the dir's family for every demo dir; a rollout cache may mix families)
+        fam_of = self.task.astype(np.int64)
         lay_names = sorted({l for _, l in fam_lay})
         lay_of = np.array([lay_names.index(l) for _, l in fam_lay])[self.var]
         w = np.zeros(len(self.var))
@@ -197,6 +298,8 @@ class Demos:
                 log(f"layout weight {lay}={m} ignored: no such layout in the cache ({lay_names})")
                 continue
             w *= np.where(lay_of == lay_names.index(lay), m, 1.0)
+        if self.row_weight is not None:  # add_extra's weight on the extra dirs' frames
+            w *= self.row_weight
         p = w[self.train_idx]
         self.p_train = p / p.sum()
         share = lambda ids, names: {n: round(float(self.p_train[ids[self.train_idx] == i].sum()), 4)  # noqa: E731
@@ -205,8 +308,9 @@ class Demos:
                     frames_with_weight=int((p > 0).sum()))
 
     def stats(self):
-        """Normalisation from the training frames: state mean/std per dim, action mean/std per (step, dim)."""
-        idx = self.train_idx
+        """Normalisation from the training frames: state mean/std per dim, action mean/std per (step, dim). With
+        --extra-cache: the demos' training frames only (stats_idx), so the normalisation is the reference run's."""
+        idx = self.stats_idx
         s = self.state[idx]
         a = self.actions[idx]
         keep = ~self.pad[idx]
@@ -337,6 +441,12 @@ def main():
                    help="restore the training RNG after each held-out evaluation (default off: see INDEPENDENT_EVAL_RNG)")
     p.add_argument("--sampler", choices=("uniform", "winner"), default="uniform",
                    help="winner = the 1st-place weighting: PositionAndOrientation=2, --task-balance 0.5, trimmed")
+    p.add_argument("--extra-cache", default="",
+                   help="comma-separated extra caches trained on with the demos (vla/cache_stores.py dirs, e.g. the "
+                   "scripted demos): local dirs, s3:// prefixes or keys under $ROBORL_S3; train-only (the held-out "
+                   "frames and the normalisation stay the demos'); none = the run is unchanged, bit for bit")
+    p.add_argument("--extra-weight", type=float, default=1.0,
+                   help="sampling weight of an extra frame relative to a demo frame (1 = pooled by frames)")
     p.add_argument("--horizon", type=int, default=HORIZON,
                    help="action chunk length H the model predicts (1..30, steps at 20 Hz): targets = the first H steps "
                         "of the cached 30-step chunks; saved as config.json's expert.horizon (experiment E5)")
@@ -384,6 +494,12 @@ def main():
     demos = Demos(cache, val_every=2 if a.smoke else 20, horizon=a.horizon, variant=a.variant)
     log(f"{len(demos.dirs)} variations, {demos.n_episodes} episodes ({demos.n_val_episodes} held out), "
         f"{len(demos.train_idx)} training frames, {len(demos.val_idx)} validation frames")
+    if a.extra_cache:
+        base = "/mnt/local_storage" if os.path.isdir("/mnt/local_storage") else None
+        roots = [fetch_extra(x.strip(), base) for x in a.extra_cache.split(",") if x.strip()]
+        extra = demos.add_extra(roots, a.extra_weight, a.variant)
+        log(f"extra caches: {len(extra['dirs'])} variation dirs, {extra['episodes']} episodes, {extra['frames']} frames "
+            f"({extra['train_frames']} trainable), sources {extra['sources']}, weight {a.extra_weight}")
     log(f"chunk length H = {a.horizon} ({a.horizon / 20:.2f} s at 20 Hz)")
     global INDEPENDENT_EVAL_RNG
     INDEPENDENT_EVAL_RNG = a.independent_eval_rng
@@ -392,10 +508,18 @@ def main():
         a.task_balance = a.task_balance or 0.5
         a.trim_after_success = True
     sampling = None
-    if a.layout_weight or a.task_balance or a.trim_after_success:
+    if a.layout_weight or a.task_balance or a.trim_after_success or (a.extra_cache and a.extra_weight != 1.0):
         lw = {k: float(v) for k, v in (x.split("=", 1) for x in a.layout_weight)}
         sampling = demos.set_weights(lw, a.task_balance, a.trim_after_success)
         log(f"weighted sampler: {sampling}")
+    if demos.extra is not None:
+        n_dem = len(demos.stats_idx)
+        if demos.p_train is None:
+            share = 1.0 - n_dem / len(demos.train_idx)
+        else:
+            share = float(demos.p_train[n_dem:].sum())  # train_idx = the demos' training rows, then the extras'
+        demos.extra["draw_share"] = round(share, 4)
+        log(f"extra caches: {100 * share:.1f}% of training draws")
     rng = np.random.default_rng(1)
     val = np.sort(rng.choice(demos.val_idx, min(a.val_frames, len(demos.val_idx)), replace=False))
 
@@ -467,6 +591,8 @@ def main():
                     metric_steps=dict(exec=min(8, model.horizon), last=model.horizon),
                     variations=[d.name for d in demos.dirs], train_frames=int(len(demos.train_idx)),
                     val_frames=int(len(demos.val_idx)), sampling=sampling, commit=os.environ.get("GIT_COMMIT", ""))
+    if demos.extra is not None:  # (absent without --extra-cache: config.json as before)
+        run_info.update(extra_cache=demos.extra, demo_train_frames=int(len(demos.stats_idx)))
     if a.expert == "smolvla":  # (an adaln run's config.json gains only args.expert and args.expert_init)
         run_info.update(expert_type=a.expert, expert_init=a.expert_init, smolvla_base=smolvla_base,
                         instruction_layout="smolvla: instruction + newline, right-padded to 48 tokens")

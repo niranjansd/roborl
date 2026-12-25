@@ -27,7 +27,9 @@
 #   right_wrist"), UPLOAD_STORE_IMAGES (0), OVERWRITE (0), ROBORL_WORK (scratch dir), GPUS (EGL device, 0),
 #   SEED_START (100000; a confirmation re-score on fresh scenes uses 100040, for the setting AND its reference),
 #   EXEC_SPEED (1.0), GRIPPER_THRESHOLD (0.5), NOISE_TEMP (1.0) and FLOW_STEPS (10): eval-only levers of the lever
-#   study; defaults = the pilot's settings.
+#   study; defaults = the pilot's settings. CFG_SCALE (unset): required for, and only for, a checkpoint trained with
+#   the advantage token (vla/train_rl.py): 0 unconditional, 1 conditional, > 1 classifier-free guidance
+#   (vla/serve.py --cfg-scale); recorded in run_info.json ("cfg_scale", null when unset).
 #   TASKS defaults to all 8; a subset changes the seeds (rollout.py numbers tasks within the subset): keep "all" for
 #   comparisons. RES_DIR=<RoboEvalSolution checkout with .venv-sim at 05b530d> skips the apt/clone/venv stages (local
 #   tests of the glue; ROBORL_S3 and the checkpoint may then be file:// dirs). SERVER_DEVICE (cuda; "cpu" = local glue
@@ -67,6 +69,7 @@ EXEC_SPEED=${EXEC_SPEED:-1.0}                 # lever-study knob: >1 plays each 
 GRIPPER_THRESHOLD=${GRIPPER_THRESHOLD:-0.5}  # lever-study knob: 0.5 is a no-op (the env rounds at 0.5)
 NOISE_TEMP=${NOISE_TEMP:-1.0}                 # lever-study knob: <1 starts the flow nearer its mean (vla/serve.py --noise-temp)
 FLOW_STEPS=${FLOW_STEPS:-10}                  # lever-study knob: Euler steps from noise to chunk (vla/serve.py --flow-steps)
+CFG_SCALE=${CFG_SCALE:-}                      # advantage-token checkpoints only (vla/serve.py --cfg-scale); unset = none
 SEED_START=${SEED_START:-100000}  # SEED_START=100040 gives 40 fresh scenes per task (a confirmation re-score); keep 100000 to pair with earlier runs
 SERVER_DEVICE=${SERVER_DEVICE:-cuda}  # cpu: local glue tests only
 RES_URL=https://github.com/IliaLarchenko/RoboEvalSolution.git
@@ -92,6 +95,7 @@ STUB=0; [ "$CKPT_URI" = stub ] && STUB=1
 # the server answers ~5-6 policy calls/s at any replan: below replan 8 the rollout takes ~8/replan times as long
 ROLLOUT_MAX_MIN=${ROLLOUT_MAX_MIN:-$(( REPLAN >= 8 ? 70 : (560 + REPLAN - 1) / REPLAN ))}
 [[ $ROLLOUT_MAX_MIN =~ ^[0-9]+$ && $ROLLOUT_MAX_MIN -ge 1 ]] || die "ROLLOUT_MAX_MIN must be a positive integer of minutes"
+[[ -z $CFG_SCALE || $CFG_SCALE =~ ^[0-9]+([.][0-9]+)?$ ]] || die "CFG_SCALE must be a non-negative number, got '$CFG_SCALE'"
 [[ $SERVER_DEVICE == cuda* || ( -n ${RES_DIR:-} && $SERVER_DEVICE == cpu ) ]] \
   || die "SERVER_DEVICE must be cuda[:N], or cpu with RES_DIR (local tests), got '$SERVER_DEVICE'"
 [[ ${ROBORL_S3:-} == s3://* || ( -n ${RES_DIR:-} && ${ROBORL_S3:-} == file://* ) ]] \
@@ -153,7 +157,7 @@ trap '[[ $- == *e* ]] && log "FAILED: line $LINENO: $BASH_COMMAND"' ERR  # not i
 
 # ── node ──────────────────────────────────────────────────────────────────────
 stage node
-log "run $RUN | ckpt $CKPT_URI | $EPISODES episodes/task | replan $REPLAN | tasks $TASKS | workers $WORKERS x $ENVS_PER_WORKER | rollout cap $ROLLOUT_MAX_MIN min"
+log "run $RUN | ckpt $CKPT_URI | $EPISODES episodes/task | replan $REPLAN | tasks $TASKS | workers $WORKERS x $ENVS_PER_WORKER | rollout cap $ROLLOUT_MAX_MIN min${CFG_SCALE:+ | cfg $CFG_SCALE}"
 log "roborl $ROOT (commit ${GIT_COMMIT:-?}) | scratch $WORK | dest $DEST/"
 log "host $(hostname) | $(nproc) vCPU | $(python -V 2>&1) at $(command -v python)"
 free -g || true
@@ -273,6 +277,7 @@ else
   "${S3U[@]}" download "$CKPT_URI" "$CKPT_DIR"
   ls -la "$CKPT_DIR"
   SERVER_ARGS=(--ckpt "$CKPT_DIR" --flow-steps "$FLOW_STEPS" --noise-temp "$NOISE_TEMP" --device "$SERVER_DEVICE")
+  if [ -n "$CFG_SCALE" ]; then SERVER_ARGS+=(--cfg-scale "$CFG_SCALE"); fi
   # the chunk length, as vla/common.py config_horizon reads it (checkpoints from before it was configurable: 30)
   HORIZON=$(python - "$CKPT_DIR/config.json" <<'EOF'
 import json, sys
@@ -359,6 +364,7 @@ json.dump({
     "run": "$RUN", "checkpoint_uri": "$CKPT_URI", "episodes_per_task": $EPISODES, "replan": $REPLAN, "horizon": $HORIZON,
     "rollout_max_min": $ROLLOUT_MAX_MIN,
     "exec_speed": $EXEC_SPEED, "gripper_threshold": $GRIPPER_THRESHOLD, "noise_temp": $NOISE_TEMP, "flow_steps": $FLOW_STEPS,
+    "cfg_scale": ${CFG_SCALE:-None},
     "tasks": "$TASKS", "seed_start": $SEED_START, "workers": $WORKERS, "envs_per_worker": $ENVS_PER_WORKER,
     "record_cameras": "$RECORD_CAMERAS".split() if "$RECORD" == "1" else [],
     "roboeval_solution": "$RES_URL@$RES_COMMIT", "roborl_commit": "${GIT_COMMIT:-}",

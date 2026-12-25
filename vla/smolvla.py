@@ -33,6 +33,11 @@ add_image_special_tokens false, tokenizer_max_length 48, min/max_period 0.004/4.
            final RMSNorm, then action_out_proj in float32 -> velocity.
   flow     x_t = t * noise + (1 - t) * actions, target noise - actions, t ~ Beta(1.5, 1) * 0.999 + 0.001, loss = MSE on
            the real action dims and valid steps. Sampling: Euler from t = 1, dt = -1/steps, x += dt * v (10 steps).
+  advantage token (ours, off unless SmolExpertCfg.advantage; vla/train_rl.py): adv_vec, one zero-initialised vector of
+           the expert's width, added to every action token after the time MLP for samples whose token is active, the
+           analogue of RoboEvalSolution's advantage AdaRMS vector (pi_modified.py). sample(cfg=w) runs classifier-free
+           guidance: v_u + w (v_c - v_u), token off / on, the prefix shared. Without the flag nothing changes, bit for
+           bit (checked on smolvla_pt_6M_cos: ~/data/learnrl/reports/roadmap/winner_small/build_rl.md).
 Training: the LM stays frozen and runs forward only for images + words (they never attend to the state), but state_proj
 trains (smolvla_base's train_state_proj), so the state token's own path through the 16 LM layers keeps its graph:
 one token per sample, a small extra cost.
@@ -104,6 +109,8 @@ class SmolExpertCfg:
     rms_eps: float = 1e-5
     init_std: float = 0.02       # the LM config's initializer_range (scratch init)
     horizon: int = HORIZON       # action chunk length H
+    advantage: bool = False      # advantage conditioning (vla/train_rl.py): adv_vec, a zero-init vector added to every
+    #                              action token after the time MLP when the sample's advantage token is active
 
     def __post_init__(self):
         assert self.type == "smolvla", self.type
@@ -245,6 +252,8 @@ class SmolExpert(nn.Module):
         self.register_buffer("state_std", torch.ones(STATE_DIM))
         self.register_buffer("act_mean", torch.zeros(c.horizon, ACTION_DIM))
         self.register_buffer("act_std", torch.ones(c.horizon, ACTION_DIM))
+        if c.advantage:  # created last and zero: the other tensors draw the same init, and the model starts unchanged
+            self.adv_vec = nn.Parameter(torch.zeros(c.width))
 
     def context(self, pre: dict, H: int) -> dict:
         """The prefix (SmolVLA.prefix) -> everything the H action tokens attend to, per layer: the cross layers' K/V
@@ -270,14 +279,21 @@ class SmolExpert(nn.Module):
                     self_mask=torch.cat([pm[:, None, None, :].expand(B, 1, H, L), causal.expand(B, 1, H, H)], -1),
                     cross_mask=pm[:, None, None, :])
 
-    def velocity(self, x_t, t, ctx, hidden: list | None = None):
+    def velocity(self, x_t, t, ctx, hidden: list | None = None, adv: torch.Tensor | None = None):
         """x_t [B, H, 14] normalised noisy actions, t [B], ctx (context()) -> velocity [B, H, 14] (float32).
-        `hidden`, if a list, receives the action tokens after the time MLP and after every layer."""
+        `hidden`, if a list, receives the action tokens after the time MLP and after every layer. `adv` [B] (bool or
+        0/1): where true, adv_vec is added to every action token after the time MLP (the advantage token is active;
+        RoboEvalSolution's pi_modified.py adds its advantage_adarms_vec to the action expert's conditioning the same
+        way). None = no advantage term at all (the unconditional model, and every model without the token)."""
         c = self.c
         emb = self.action_in_proj(pad_to(x_t, c.max_action_dim))
         te = sincos_time(t, c.width, c.min_period, c.max_period).to(emb.dtype)
         x = torch.cat([emb, te[:, None, :].expand_as(emb)], 2)
         x = self.action_time_mlp_out(F.silu(self.action_time_mlp_in(x)))
+        if adv is not None:
+            if not c.advantage:
+                raise ValueError("this expert has no advantage token (SmolExpertCfg.advantage is False)")
+            x = x + adv.to(x.dtype)[:, None, None] * self.adv_vec.to(x.dtype)
         if hidden is not None:
             hidden.append(x)
         for layer in self.layers:
@@ -375,8 +391,9 @@ class SmolVLA(nn.Module):
             vs[i] = torch.cat([vs[i], v.to(vs[i].dtype)], 2)
         return dict(k=ks, v=vs, pmask=smask[:, 0, 0], n_valid=n_ctx + 1)
 
-    def loss(self, feats, task, state, actions, pad):
-        """Flow-matching loss as SmolVLA's (and VLA.loss's): state [B, 30] and actions [B, H, 14] raw, pad [B, H]."""
+    def loss(self, feats, task, state, actions, pad, adv: torch.Tensor | None = None):
+        """Flow-matching loss as SmolVLA's (and VLA.loss's): state [B, 30] and actions [B, H, 14] raw, pad [B, H].
+        adv [B]: the per-sample advantage-token mask (SmolExpert.velocity); None = no token (every run before RL)."""
         e = self.expert
         assert actions.shape[1] == e.c.horizon, (tuple(actions.shape), e.c.horizon)
         s = (state - e.state_mean) / e.state_std
@@ -386,15 +403,18 @@ class SmolVLA(nn.Module):
         t = torch.distributions.Beta(1.5, 1.0).sample((B,)).to(a.device) * 0.999 + 0.001
         noise = torch.randn_like(a)
         x_t = t[:, None, None] * noise + (1 - t[:, None, None]) * a
-        v = e.velocity(x_t, t, ctx)
+        v = e.velocity(x_t, t, ctx, adv=adv)
         err = (v.float() - (noise - a)).pow(2).mean(-1)  # [B, H]
         keep = (~pad).float()
         return (err * keep).sum() / keep.sum().clamp(min=1)
 
     @torch.no_grad()
-    def sample(self, feats, task, state, steps=10, generator=None, n=1, noise=None, temp=1.0):
+    def sample(self, feats, task, state, steps=10, generator=None, n=1, noise=None, temp=1.0, cfg=None):
         """As VLA.sample (same arguments, same draws): Euler from noise at t = 1 to actions at t = 0, x += dt * v with
-        dt = -1/steps (SmolVLA's euler_integrate) -> raw actions [B*n, H, 14]."""
+        dt = -1/steps (SmolVLA's euler_integrate) -> raw actions [B*n, H, 14].
+        cfg (models trained with the advantage token only): None = no token (as before); 0 = unconditional (token
+        off); 1 = conditional (token on); otherwise classifier-free guidance v = v_u + cfg * (v_c - v_u), the two
+        passes sharing the prefix and its K/V (RoboEvalSolution: cfg_scale 2.5-9.4 per task)."""
         e, H = self.expert, self.expert.c.horizon
         s = (state - e.state_mean) / e.state_std
         pre = self.prefix(feats, task, s)
@@ -411,7 +431,18 @@ class SmolVLA(nn.Module):
         dt = -1.0 / steps
         for i in range(steps):
             t = torch.full((x.shape[0],), 1.0 + i * dt, dtype=torch.float32, device=x.device)
-            x = x + dt * e.velocity(x, t, ctx).float()
+            if cfg is None:
+                v = e.velocity(x, t, ctx).float()
+            else:
+                on = torch.ones(x.shape[0], device=x.device)
+                if cfg == 0:
+                    v = e.velocity(x, t, ctx, adv=on * 0).float()
+                elif cfg == 1:
+                    v = e.velocity(x, t, ctx, adv=on).float()
+                else:
+                    v_u = e.velocity(x, t, ctx, adv=on * 0).float()
+                    v = v_u + cfg * (e.velocity(x, t, ctx, adv=on).float() - v_u)
+            x = x + dt * v
         return x * e.act_std + e.act_mean
 
 

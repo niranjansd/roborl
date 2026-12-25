@@ -5,6 +5,9 @@ simulator observations in, an action chunk out.
     chunk = policy.predict(images, proprio, grippers, task_id)  # [B, H, 14] cumulative action representation
     policy.horizon                                               # H, the checkpoint's chunk length (30 if not stored)
     policy.variant                                               # the backbone, config.json "variant" (nano if absent)
+    VLAPolicy.load(ckpt, cfg_scale=2.5)                          # a checkpoint trained with the advantage token
+                                                                 # (vla/train_rl.py) needs cfg_scale: 0 unconditional,
+                                                                 # 1 conditional, > 1 classifier-free guidance
 
 The vision encoder runs live here (in training its output came from the cache); everything else is the training
 model. serve.py wraps this in RoboEvalSolution's websocket protocol so its rollout.py can drive the simulator.
@@ -28,18 +31,30 @@ class VLAPolicy:
     cameras: tuple[str, ...] = CAMERAS
     horizon: int = HORIZON  # the default; an instance reports its model's chunk length
 
-    def __init__(self, model: VLA, config: dict, device: str, steps: int = 10, temp: float = 1.0):
+    def __init__(self, model: VLA, config: dict, device: str, steps: int = 10, temp: float = 1.0,
+                 cfg_scale: float | None = None):
         self.model, self.config, self.device, self.steps, self.temp = model, config, device, steps, temp
+        self.cfg_scale = cfg_scale
+        self._kw = {} if cfg_scale is None else {"cfg": float(cfg_scale)}  # sample()'s cfg only when set
         self.horizon = int(model.horizon)
         self.variant = config_variant(config)
 
     @classmethod
-    def load(cls, ckpt: str, device: str = "cuda", steps: int = 10, temp: float = 1.0) -> "VLAPolicy":
+    def load(cls, ckpt: str, device: str = "cuda", steps: int = 10, temp: float = 1.0,
+             cfg_scale: float | None = None) -> "VLAPolicy":
         """On a GPU the frozen backbone runs in bf16 under autocast (as in training); on the CPU everything is fp32,
         because CPUs without AMX / AVX512-BF16 emulate bf16 matmuls slowly. The backbone is the checkpoint's variant,
-        the expert its config["expert"] type (model.build_vla)."""
+        the expert its config["expert"] type (model.build_vla). cfg_scale: required for a checkpoint trained with the
+        advantage token (config["expert"]["advantage"]), refused for any other."""
         ckpt = Path(ckpt)
         config = json.loads((ckpt / "config.json").read_text())
+        has_token = bool((config.get("expert") or {}).get("advantage"))
+        if cfg_scale is not None and not has_token:
+            raise SystemExit(f"{ckpt}: cfg_scale {cfg_scale} needs a checkpoint trained with the advantage token "
+                             "(vla/train_rl.py); this one has none")
+        if has_token and cfg_scale is None:
+            raise SystemExit(f"{ckpt}: trained with the advantage token; say how to use it with cfg_scale "
+                             "(0 unconditional, 1 conditional, > 1 classifier-free guidance)")
         assert tuple(config["cameras"]) == CAMERAS, config["cameras"]
         variant = config_variant(config)
         assert config.get("vlm", BACKBONES[variant].vlm_id) == BACKBONES[variant].vlm_id, (config.get("vlm"), variant)
@@ -50,7 +65,7 @@ class VLAPolicy:
         assert model.horizon == config_horizon(config), (model.horizon, config_horizon(config))
         model.expert.load_state_dict(torch.load(ckpt / "expert.pt", map_location="cpu"))
         model.expert.to(device).eval()
-        return cls(model, config, device, steps, temp)
+        return cls(model, config, device, steps, temp, cfg_scale)
 
     def metadata(self) -> dict:
         c = self.config
@@ -59,6 +74,8 @@ class VLAPolicy:
                    flow_steps=self.steps, noise_temp=self.temp)
         if expert_type(c["expert"]) != "adaln":  # (adaLN checkpoints report what they always did)
             out.update(expert_type=expert_type(c["expert"]), expert_init=c["expert"].get("init"))
+        if self.cfg_scale is not None:  # (and checkpoints without the advantage token report what they always did)
+            out.update(advantage_token=True, cfg_scale=self.cfg_scale)
         return out
 
     @torch.no_grad()
@@ -75,7 +92,8 @@ class VLAPolicy:
         cuda = str(self.device).startswith("cuda")
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=cuda):
             feats = image_features(self.model.vlm, preprocess(frames)).reshape(B, -1, self.model.width)
-            actions = self.model.sample(feats, task, state, steps=self.steps, generator=generator, n=n, temp=self.temp)
+            actions = self.model.sample(feats, task, state, steps=self.steps, generator=generator, n=n, temp=self.temp,
+                                        **self._kw)
         actions = actions.float().cpu().numpy()
         return actions.reshape(B, n, *actions.shape[1:]) if n > 1 else actions
 
@@ -100,7 +118,8 @@ class VLAPolicy:
         """encode()'s output + the flow's starting noise [B, H, 14] (normalised action space, H = self.horizon) -> chunk
         [B, H, 14]."""
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=str(self.device).startswith("cuda")):
-            actions = self.model.sample(enc["feats"], enc["task"], enc["state"], steps=self.steps, noise=noise)
+            actions = self.model.sample(enc["feats"], enc["task"], enc["state"], steps=self.steps, noise=noise,
+                                        **self._kw)
         return actions.float().cpu().numpy()
 
 
