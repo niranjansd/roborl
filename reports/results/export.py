@@ -118,13 +118,19 @@ def aws(*args):
 
 
 def training_runs():
-    """Final-checkpoint config + training metrics for every run under $ROBORL_S3/vla/runs/."""
+    """Final-checkpoint config + training metrics for every run under $ROBORL_S3/vla/runs/, and for RL rounds their
+    data-mix record (rl_info.json) and advantages (advantages_round_<k>.json). Smoke tests (smoke*) are skipped."""
     rows = []
     runs = [ln.split()[-1].rstrip("/") for ln in aws("s3", "ls", f"{S3}/vla/runs/").splitlines() if ln.strip().endswith("/")]
     for run in runs:
-        ckpts = sorted(ln.split()[-1].rstrip("/") for ln in aws("s3", "ls", f"{S3}/vla/runs/{run}/").splitlines()
-                       if ln.strip().startswith("PRE ckpt_"))
+        if run.startswith("smoke"):
+            continue
+        listing = aws("s3", "ls", f"{S3}/vla/runs/{run}/").splitlines()
+        ckpts = sorted(ln.split()[-1].rstrip("/") for ln in listing if ln.strip().startswith("PRE ckpt_"))
         d = OUT / "training" / run
+        for name in (ln.split()[-1] for ln in listing if not ln.strip().startswith("PRE ")):
+            if name == "rl_info.json" or (name.startswith("advantages_round_") and name.endswith(".json")):
+                put_text(aws("s3", "cp", "--quiet", f"{S3}/vla/runs/{run}/{name}", "-"), d / name)
         cfg = json.loads(aws("s3", "cp", "--quiet", f"{S3}/vla/runs/{run}/{ckpts[-1]}/config.json", "-")) if ckpts else {}
         if cfg:
             put_text(json.dumps(cfg, indent=1), d / "config.json")
@@ -263,15 +269,22 @@ INTRO = [
     "[E1.1/E1.2 noise share and reach of moves](reports/roadmap-vocab.md), "
     "[reach vs RL per task](reports/roadmap-tasks-rl.md), [why RL differs by task](reports/roadmap-tasks-why.md), "
     "[next size: micro16 vs nano, before and after RL](reports/roadmap-next-size.md), "
-    "[pretrained action expert (option B)](reports/roadmap-option-b.md).",
+    "[pretrained action expert (option B)](reports/roadmap-option-b.md), "
+    "[winning recipe vs ours: missing steps](reports/roboeval-gap.md), "
+    "[the winner's recipe at small scale: scripted demos and advantage-conditioned RL](reports/roadmap-winner-small.md).",
     "",
     "## What is here",
     "",
     "- `training/<run>/`: final-checkpoint `config.json` (training args, model shape, data split) and `metrics.jsonl` "
-    "(held-out flow loss, position/rotation error, gripper accuracy, logged during training).",
+    "(held-out flow loss, position/rotation error, gripper accuracy, logged during training). "
+    "`smolvla_pt_6M_cos_scripted` adds the winner's scripted demos to BC; `smolvla_pt_6M_rl_r<k>` are "
+    "advantage-conditioned RL rounds, with `rl_info.json` (data mix, label share) and `advantages_round_<k>.json` "
+    "(value-model folds, per-task advantage settings) (`reports/roadmap-winner-small.md`).",
     "- `eval/<eval>/`: `summary.json` (per-task success and challenge score), `episodes.jsonl` (one line per episode), "
     "`status.json`. `*_eval40` sweeps are the 320 test scenes (8 tasks x 40 seeds) used since the lever study; "
-    "`nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes.",
+    "`nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes. `*_fresh_eval40` are 320 fresh scenes (the next 40 seeds of each task; `_t03`: noise temperature 0.3); "
+    "`smolvla_pt_6M_rl_r<k>_cfg<w>_eval40` evaluate RL round k at guidance w (25 = 2.5); "
+    "`smolvla_pt_6M_rl_r<k>_collect80` are the RL rounds' own rollouts on 640 training scenes.",
     "- `eval/roadmap_b12_<model>/`: the roadmap's do-first round (BC, zero noise and RL controllers, including "
     "swapped ones, on 120 LiftTray scenes per model; `plan.json` lists every episode). Write-up: "
     "`reports/roadmap-do-first.md`; analysis code and tables: `../roadmap/`.",

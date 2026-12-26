@@ -1,4 +1,4 @@
-<!-- Exported from the lab notebook tab "Next size: micro16 five-checkpoint RL test" (2026-12-24). Figures are in fig/roadmap/next_size/; the code in ../../roadmap/next_size/, the tables in ../../roadmap/results/next_size/, the RL runs in ../dsrl/dsrl4t_*/. -->
+<!-- Exported from the lab notebook tab "Next size: micro16 five-checkpoint RL test" (2026-12-26). Figures are in fig/roadmap/next_size/; the code in ../../roadmap/next_size/, the tables in ../../roadmap/results/next_size/, the RL runs in ../dsrl/dsrl4t_*/. -->
 
 # Next size: micro16 five-checkpoint RL test
 
@@ -229,7 +229,7 @@ nano's run stopped on its wall-clock limit at ᵃ 1,268, ᵇ 1,312, ᶜ 1,303 an
   - Critic: the RL value estimate is trained on observed returns ("Monte Carlo") and is an ensemble of 10 networks.
   - Steering: the noise the RL policy chooses is limited to a root-mean-square of 0.5, so it stays near the noise the BC model was trained with.
   - Updates: 5 learning updates per simulator step.
-  - Step limits per episode: 200 steps on LiftTray, 300 on PickBook, 400 on the other tasks.
+  - Step limits per episode: 200 steps on LiftTray and LiftPot, 300 on PickBook, 800 on BookShelf, 400 on the other four tasks.
   - micro16's wall-clock limits per job were longer than nano's. A job is billed only for the time it uses.
 - **Tests:** differences between cells use the Wilcoxon signed-rank test, with zero differences dropped.
 - **Files:**

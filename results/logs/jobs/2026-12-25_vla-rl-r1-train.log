@@ -1,0 +1,42 @@
+2026-12-25 21:06:48,220	INFO job_manager.py:568 -- Runtime env is setting up.
+7198
+[2026-12-25T21:08:23Z] [node] ==== node (t+0s)
+[2026-12-25T21:08:23Z] [node] round 1 | experiment pt6M_adv | init s3://<bucket>/<prefix>/vla/runs/smolvla_pt_6M_cos/ckpt_006000k | run smolvla_pt_6M_rl_r1 | pool smolvla_pt_6M_rl_r1_collect80 | samples 1e6 lr 3e-5 stride 3
+NVIDIA L4, 23034 MiB
+/dev/nvme1n1    229G  4.7G  212G   3% /mnt/local_storage
+[2026-12-25T21:08:23Z] [scorer] ==== scorer (t+0s)
+[2026-12-25T21:08:26Z] [prep] ==== prep (t+3s)
+21:08:56 stores downloaded in 26s
+`torch_dtype` is deprecated! Use `dtype` instead!
+Traceback (most recent call last):
+  File "<job working dir>/vla/rl_prep.py", line 198, in <module>
+    main()
+  File "<job working dir>/vla/rl_prep.py", line 187, in main
+    pooled, policy = prep(stores, work, a.stride, vlm, a.variant, a.max_frames)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<job working dir>/vla/rl_prep.py", line 145, in prep
+    info = encode_store(roots, full, vlm, variant=variant, max_frames=max_frames)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<job working dir>/vla/cache_stores.py", line 176, in encode_store
+    frames = torch.from_numpy(np.stack(list(pool.map(decode, blobs)))).to(dev, non_blocking=True)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ray/anaconda3/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ray/anaconda3/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/ray/anaconda3/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/ray/anaconda3/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/ray/anaconda3/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<job working dir>/vla/cache_features.py", line 104, in decode
+    from PIL import Image
+ModuleNotFoundError: No module named 'PIL'
+[2026-12-25T21:09:44Z] [prep] FAILED: line 93: python vla/rl_prep.py --collect "$c" --stride "$STRIDE" "${SM[@]}"
+[2026-12-25T21:09:44Z] [prep] exit 1 after 81 s
+

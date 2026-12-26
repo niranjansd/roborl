@@ -1,0 +1,59 @@
+{
+ "round": 3,
+ "init_from": "s3://<bucket>/<prefix>/vla/runs/smolvla_pt_6M_rl_r2/ckpt_001000k",
+ "init_name": "smolvla_pt_6M_rl_r2",
+ "args": {
+  "name": "smolvla_pt_6M_rl_r3",
+  "init_from": "s3://<bucket>/<prefix>/vla/runs/smolvla_pt_6M_rl_r2/ckpt_001000k",
+  "demo_cache": "s3",
+  "rollout_root": "/mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/policy",
+  "rollouts": "smolvla_pt_6M_rl_r1_collect80,smolvla_pt_6M_rl_r2_collect80,smolvla_pt_6M_rl_r3_collect80",
+  "samples": 1000000.0,
+  "batch": 64,
+  "lr": 3e-05,
+  "lr_min": 2.5e-06,
+  "adv_lr_mult": 10.0,
+  "warmup": 300,
+  "clip": 10.0,
+  "demo_weight": 0.5,
+  "rollout_decay": 0.8,
+  "adv_clip": 2.0,
+  "neutral_at_zero": 0.5,
+  "neutral_at_max": 0.1,
+  "max_adv_for_neutral": 2.0,
+  "ckpt_at": "",
+  "eval_every": 250000.0,
+  "val_frames": 1024,
+  "seed": 0,
+  "round": 3,
+  "device": "cuda",
+  "smoke": false
+ },
+ "rollouts": [
+  "smolvla_pt_6M_rl_r1_collect80",
+  "smolvla_pt_6M_rl_r2_collect80",
+  "smolvla_pt_6M_rl_r3_collect80"
+ ],
+ "age": {
+  "smolvla_pt_6M_rl_r1_collect80": 2,
+  "smolvla_pt_6M_rl_r2_collect80": 1,
+  "smolvla_pt_6M_rl_r3_collect80": 0
+ },
+ "strides": {
+  "smolvla_pt_6M_rl_r1_collect80": 3,
+  "smolvla_pt_6M_rl_r2_collect80": 3,
+  "smolvla_pt_6M_rl_r3_collect80": 3
+ },
+ "draw_shares": {
+  "demos": 0.3944,
+  "smolvla_pt_6M_rl_r1_collect80": 0.1674,
+  "smolvla_pt_6M_rl_r2_collect80": 0.2012,
+  "smolvla_pt_6M_rl_r3_collect80": 0.2369
+ },
+ "demo_train_frames": 388443,
+ "rollout_train_rows": 123108,
+ "rollout_rows_with_adv": 123108,
+ "rollout_frac_positive": 0.3122542807940995,
+ "token": "adv_vec added to the action tokens after the time MLP (vla/smolvla.py)",
+ "recipe": "RoboEvalSolution 05b530d: pi_modified advantage token, flywheel demo_advantage -1, dataset exp(clip(A)) priority"
+}

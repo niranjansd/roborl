@@ -1,0 +1,15 @@
+DEMOS (HF parquet): 8 episodes, 629 frames | shapes state 36 grip 2 actions 14
+   |dpos| m/step median 0.00543 p95 0.03019 max 0.05536; |drot| rad/step median 0.04040 p95 0.10233
+   gripper commands: values [0. 1.]; openings range 0.10..1.00
+   gripper switch -> first moved frame (rows after row k): n=18, histogram {np.int64(0): np.int64(18)}
+SCRIPTED (rollout.py stores): 17 episodes, 1550 frames | shapes state 36 grip 2 actions 14
+   |dpos| m/step median 0.00348 p95 0.02015 max 0.03116; |drot| rad/step median 0.00000 p95 0.08000
+   gripper commands: values [0. 1.]; openings range 0.00..1.00
+   gripper switch -> first moved frame (rows after row k): n=37, histogram {np.int64(1): np.int64(37)}
+first frame, arm joints (14) and gripper openings, demos vs scripted, per family:
+  LiftPot: max |mean demo - mean scripted| joints 0.0024 rad; demo spread 0.0000; grippers demo [0.4 0.4] scripted [0. 0.]
+  LiftTray: max |mean demo - mean scripted| joints 0.0053 rad; demo spread 0.0032; grippers demo [0.4 0.4] scripted [0. 0.]
+chunks(shift=1) == cache_features.chunks: True
+cache step-0 action == store action[t] (shift 0): True | step-k chunk == to_model(store actions t..t+29): True
+cache state == make_state(store): True
+last row: pad steps 29 of 30 (1 real action, the rest padded); rows fully padded: 0

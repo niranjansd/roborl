@@ -1,0 +1,176 @@
+2026-12-25 20:17:11,234	INFO job_manager.py:568 -- Runtime env is setting up.
+7205
+[2026-12-25T20:18:50Z] [scripted_gen] run scripted_g1 | 205 episodes per task | families: LiftPot LiftTray StackTwoBlocks StackSingleBookShelf CubeHandover PackBox PickSingleBookFromTable RotateValve | workers 3 | gpus '0' | cache s3://<bucket>/<prefix>/vla/cache/v1_micro16_scripted
+[2026-12-25T20:18:50Z] [scripted_gen] roborl <job working dir> (commit 6078c4361412a935ede157921fc4cb5afa6847b2-dirty) | scratch /mnt/local_storage/roborl_eval/scripted/scripted_g1 | 1 vCPU (nproc) | Python 3.12.12
+/dev/nvme1n1    229G  4.7G  212G   3% /mnt/local_storage
+NVIDIA L4, 23034 MiB
+[2026-12-25T20:18:55Z] [scripted_gen] setup: eval_vla.sh stub scripted_g1_harness (1 LiftTray episode, RECORD=0)
+sim env ok: mujoco 3.3.3 numpy 1.26.4
+sim venv EGL renderer: NVIDIA L4/PCIe/SSE2 
+[2026-12-25T20:20:20Z] [scripted_gen] simulator: /mnt/local_storage/roborl_eval/RoboEvalSolution
+[2026-12-25T20:20:20Z] [scripted_gen] LiftPot (liftpot, id 0): 205 episodes from seed 3000000
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+LiftPot                   205  1.000  1.000   3.84  1.000  1.00  1.00  1.00
+OVERALL                        1.000  1.000         1.000  1.00  1.00  1.00
+{"family": "LiftPot", "rollout_exit": 0, "seconds": 160, "requested": 205, "episodes": 205, "success": 205, "stored": 205, "stored_steps": 15756}
+[2026-12-25T20:23:00Z] [scripted_gen] LiftPot: rollouts done in 160 s; encoding in the background (pid 14712)
+[2026-12-25T20:23:01Z] [scripted_gen] LiftTray (lifttray, id 1): 205 episodes from seed 3100000
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+LiftTray                  205  1.000  1.000   3.36  1.000  1.00  1.00  1.00
+OVERALL                        1.000  1.000         1.000  1.00  1.00  1.00
+{"family": "LiftTray", "rollout_exit": 0, "seconds": 269, "requested": 205, "episodes": 205, "success": 205, "stored": 205, "stored_steps": 13796}
+20:31:17 LiftPotPositionAndOrientation: 15756 frames, 205 episodes, 33 frames/s, absmax 96
+20:31:58 uploaded 12 files
+[2026-12-25T20:32:13Z] [scripted_gen] LiftTray: rollouts done in 552 s; encoding in the background (pid 18031)
+[2026-12-25T20:32:14Z] [scripted_gen] StackTwoBlocks (stack, id 2): 205 episodes from seed 3200000
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+StackTwoBlocks            205  1.000  1.000   3.89  0.995  1.00  0.98  1.00
+OVERALL                        1.000  1.000         0.995  1.00  0.98  1.00
+{"family": "StackTwoBlocks", "rollout_exit": 0, "seconds": 298, "requested": 205, "episodes": 205, "success": 205, "stored": 205, "stored_steps": 15953}
+20:39:45 LiftTrayPositionAndOrientation: 13796 frames, 205 episodes, 32 frames/s, absmax 116
+20:40:20 uploaded 12 files
+[2026-12-25T20:40:32Z] [scripted_gen] StackTwoBlocks: rollouts done in 498 s; encoding in the background (pid 21027)
+[2026-12-25T20:40:33Z] [scripted_gen] StackSingleBookShelf (shelfbook, id 3): 205 episodes from seed 3300000
+20:50:19 StackTwoBlocksPositionAndOrientation: 15953 frames, 205 episodes, 28 frames/s, absmax 114
+20:51:08 uploaded 12 files
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+StackSingleBookShelf      205  1.000  1.000   6.58  1.000  1.00  1.00  1.00
+OVERALL                        1.000  1.000         1.000  1.00  1.00  1.00
+{"family": "StackSingleBookShelf", "rollout_exit": 0, "seconds": 664, "requested": 205, "episodes": 205, "success": 205, "stored": 204, "stored_steps": 26712}
+[2026-12-25T20:51:37Z] [scripted_gen] StackSingleBookShelf: rollouts done in 664 s; encoding in the background (pid 24923)
+[2026-12-25T20:51:38Z] [scripted_gen] CubeHandover (cubehandover, id 4): 205 episodes from seed 3400000
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+CubeHandover              205  1.000  1.000   4.30  1.000  1.00  1.00  1.00
+OVERALL                        1.000  1.000         1.000  1.00  1.00  1.00
+{"family": "CubeHandover", "rollout_exit": 0, "seconds": 297, "requested": 205, "episodes": 205, "success": 205, "stored": 205, "stored_steps": 17637}
+21:04:43 StackSingleBookShelfPositionAndOrientation: 26712 frames, 204 episodes, 35 frames/s, absmax 111
+21:05:54 uploaded 12 files
+[2026-12-25T21:06:15Z] [scripted_gen] CubeHandover: rollouts done in 877 s; encoding in the background (pid 29994)
+[2026-12-25T21:06:16Z] [scripted_gen] PackBox (packbox, id 5): 205 episodes from seed 3500000
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+PackBox                   205  1.000  1.000   6.55  0.977  0.92  1.00  1.00
+OVERALL                        1.000  1.000         0.977  0.92  1.00  1.00
+{"family": "PackBox", "rollout_exit": 0, "seconds": 475, "requested": 205, "episodes": 205, "success": 205, "stored": 205, "stored_steps": 26845}
+21:16:28 CubeHandoverPositionAndOrientation: 17637 frames, 205 episodes, 30 frames/s, absmax 120
+21:17:17 uploaded 12 files
+[2026-12-25T21:17:31Z] [scripted_gen] PackBox: rollouts done in 675 s; encoding in the background (pid 33933)
+[2026-12-25T21:17:32Z] [scripted_gen] PickSingleBookFromTable (pickbook, id 6): 205 episodes from seed 3600000
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+PickSingleBookFromTable   205  0.995  0.995   4.84  0.993  0.99  1.00  1.00
+OVERALL                        0.995  0.995         0.993  0.99  1.00  1.00
+{"family": "PickSingleBookFromTable", "rollout_exit": 0, "seconds": 485, "requested": 205, "episodes": 205, "success": 204, "stored": 204, "stored_steps": 19543}
+21:31:23 PackBoxPositionAndOrientation: 26845 frames, 205 episodes, 33 frames/s, absmax 104
+21:32:35 uploaded 12 files
+[2026-12-25T21:32:52Z] [scripted_gen] PickSingleBookFromTable: rollouts done in 920 s; encoding in the background (pid 39191)
+[2026-12-25T21:32:53Z] [scripted_gen] RotateValve (rotatevalve, id 7): 205 episodes from seed 3700000
+
+task                      eps   succ     tp     ct  score  safe   eff coord
+RotateValve               205  0.990  0.996   3.67  0.992  1.00  1.00  1.00
+OVERALL                        0.990  0.996         0.992  1.00  1.00  1.00
+{"family": "RotateValve", "rollout_exit": 0, "seconds": 349, "requested": 205, "episodes": 205, "success": 203, "stored": 203, "stored_steps": 14252}
+21:42:56 PickSingleBookFromTablePositionAndOrientation: 19543 frames, 204 episodes, 33 frames/s, absmax 110
+21:43:49 uploaded 12 files
+[2026-12-25T21:44:08Z] [scripted_gen] RotateValve: rollouts done in 675 s; encoding in the background (pid 43111)
+21:50:12 RotateValvePositionAndOrientation: 14252 frames, 203 episodes, 41 frames/s, absmax 122
+21:50:49 uploaded 12 files
+{
+ "run": "scripted_g1",
+ "episodes_requested_per_task": 205,
+ "seed_start": 3000000,
+ "seeds": "seed_start + family id x 100000 + 0..N-1",
+ "families": [
+  {
+   "family": "LiftPot",
+   "rollout_exit": 0,
+   "seconds": 160,
+   "requested": 205,
+   "episodes": 205,
+   "success": 205,
+   "stored": 205,
+   "stored_steps": 15756
+  },
+  {
+   "family": "LiftTray",
+   "rollout_exit": 0,
+   "seconds": 269,
+   "requested": 205,
+   "episodes": 205,
+   "success": 205,
+   "stored": 205,
+   "stored_steps": 13796
+  },
+  {
+   "family": "StackTwoBlocks",
+   "rollout_exit": 0,
+   "seconds": 298,
+   "requested": 205,
+   "episodes": 205,
+   "success": 205,
+   "stored": 205,
+   "stored_steps": 15953
+  },
+  {
+   "family": "StackSingleBookShelf",
+   "rollout_exit": 0,
+   "seconds": 664,
+   "requested": 205,
+   "episodes": 205,
+   "success": 205,
+   "stored": 204,
+   "stored_steps": 26712
+  },
+  {
+   "family": "CubeHandover",
+   "rollout_exit": 0,
+   "seconds": 297,
+   "requested": 205,
+   "episodes": 205,
+   "success": 205,
+   "stored": 205,
+   "stored_steps": 17637
+  },
+  {
+   "family": "PackBox",
+   "rollout_exit": 0,
+   "seconds": 475,
+   "requested": 205,
+   "episodes": 205,
+   "success": 205,
+   "stored": 205,
+   "stored_steps": 26845
+  },
+  {
+   "family": "PickSingleBookFromTable",
+   "rollout_exit": 0,
+   "seconds": 485,
+   "requested": 205,
+   "episodes": 205,
+   "success": 204,
+   "stored": 204,
+   "stored_steps": 19543
+  },
+  {
+   "family": "RotateValve",
+   "rollout_exit": 0,
+   "seconds": 349,
+   "requested": 205,
+   "episodes": 205,
+   "success": 203,
+   "stored": 203,
+   "stored_steps": 14252
+  }
+ ],
+ "stored": 1636,
+ "stored_steps": 150494,
+ "failed": []
+}
+[2026-12-25T21:51:01Z] [scripted_gen] all families done in 5531 s
+[2026-12-25T21:51:01Z] [scripted_gen] exit 0 after 5531 s
+

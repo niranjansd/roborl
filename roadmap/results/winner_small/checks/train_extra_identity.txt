@@ -1,0 +1,10 @@
+Demos arrays identical (no --extra-cache): True
+stats() identical: True
+set_weights (layout + task balance) identical: True {'layout': {'base': 1.0}, 'family': {'LiftPot': 0.6102, 'LiftTray': 0.3898, 'StackTwoBlocks': 0.0, 'StackSingleBookShelf': 0.0, 'CubeHandover': 0.0, 'PackBox': 0.0, 'PickSingleBookFromTable': 0.0, 'RotateValve': 0.0}, 'frames_with_weight': 283}
+single-thread loader: first 6 weighted batches identical: True
+single-thread loader: first 6 uniform batches identical: True
+extra: {'frames': 80, 'train_frames': 80, 'episodes': 1, 'weight': 1.0, 'sources': ['scripted']}
+  val_idx unchanged: True | stats unchanged: True | extra rows all in train_idx: True | no extra row in val: True
+  set_weights over demos+extra: {'layout': {'PositionAndOrientation': 0.2204, 'base': 0.7796}, 'family': {'LiftPot': 0.7741, 'LiftTray': 0.2259, 'StackTwoBlocks': 0.0, 'StackSingleBookShelf': 0.0, 'CubeHandover': 0.0, 'PackBox': 0.0, 'PickSingleBookFromTable': 0.0, 'RotateValve': 0.0}, 'frames_with_weight': 363} extra draw share 0.2204 = frame share 0.2204
+  extra-weight 3 -> extra share 0.4589
+  batch over a demo row + 2 extra rows: {'feats': (3, 192, 960), 'task': (3,), 'state': (3, 30), 'actions': (3, 30, 14), 'pad': (3, 30)} feats of extra row == cache: True

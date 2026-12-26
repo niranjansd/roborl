@@ -1,0 +1,145 @@
+2026-12-26 08:44:11,508	INFO job_manager.py:568 -- Runtime env is setting up.
+7211
+[2026-12-26T08:45:41Z] [node] ==== node (t+0s)
+[2026-12-26T08:45:41Z] [node] round 3 | experiment pt6M_adv | init s3://<bucket>/<prefix>/vla/runs/smolvla_pt_6M_rl_r2/ckpt_001000k | run smolvla_pt_6M_rl_r3 | pool smolvla_pt_6M_rl_r1_collect80 smolvla_pt_6M_rl_r2_collect80 smolvla_pt_6M_rl_r3_collect80 | samples 1e6 lr 3e-5 stride 3
+NVIDIA L4, 23034 MiB
+/dev/nvme1n1    229G  4.7G  212G   3% /mnt/local_storage
+[2026-12-26T08:45:41Z] [scorer] ==== scorer (t+0s)
+[2026-12-26T08:45:44Z] [prep] ==== prep (t+3s)
+08:45:48 smolvla_pt_6M_rl_r1_collect80: already prepared (s3://<bucket>/<prefix>/vla/rl/cache/smolvla_pt_6M_rl_r1_collect80/)
+08:45:52 smolvla_pt_6M_rl_r2_collect80: already prepared (s3://<bucket>/<prefix>/vla/rl/cache/smolvla_pt_6M_rl_r2_collect80/)
+08:46:19 stores downloaded in 25s
+`torch_dtype` is deprecated! Use `dtype` instead!
+09:38:50 encoded 121746 frames, 640 episodes from 3 stores in 3127s (39 frames/s)
+09:42:20 split: 121746 frames -> pooled tokens, 40819 policy rows (stride 3) in 209s
+09:44:32 uploaded -> s3://<bucket>/<prefix>/vla/rl/cache/smolvla_pt_6M_rl_r3_collect80/
+[2026-12-26T09:44:37Z] [fetch] ==== fetch (t+3536s)
+disk: need 209 GB (pooled + policy caches of 3 collects + demo cache), free 225 GB
+downloaded 9 object(s), 3098.2 MB: s3://<bucket>/<prefix>/vla/rl/cache/smolvla_pt_6M_rl_r1_collect80/pooled -> /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/pooled/smolvla_pt_6M_rl_r1_collect80
+downloaded 13 object(s), 16598.1 MB: s3://<bucket>/<prefix>/vla/rl/cache/smolvla_pt_6M_rl_r1_collect80/policy -> /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/policy/smolvla_pt_6M_rl_r1_collect80
+downloaded 9 object(s), 3008.6 MB: s3://<bucket>/<prefix>/vla/rl/cache/smolvla_pt_6M_rl_r2_collect80/pooled -> /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/pooled/smolvla_pt_6M_rl_r2_collect80
+downloaded 13 object(s), 16119.4 MB: s3://<bucket>/<prefix>/vla/rl/cache/smolvla_pt_6M_rl_r2_collect80/policy -> /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/policy/smolvla_pt_6M_rl_r2_collect80
+downloaded 9 object(s), 2822.4 MB: s3://<bucket>/<prefix>/vla/rl/cache/smolvla_pt_6M_rl_r3_collect80/pooled -> /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/pooled/smolvla_pt_6M_rl_r3_collect80
+downloaded 13 object(s), 15123.5 MB: s3://<bucket>/<prefix>/vla/rl/cache/smolvla_pt_6M_rl_r3_collect80/policy -> /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/policy/smolvla_pt_6M_rl_r3_collect80
+downloaded 1 object(s), 0.0 MB: s3://<bucket>/<prefix>/vla/rl/pt6M_adv/state -> /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/state
+[2026-12-26T09:49:11Z] [fetch] score weights from earlier rounds: 2 line(s)
+/dev/nvme1n1    229G   60G  157G  28% /mnt/local_storage
+[2026-12-26T09:49:11Z] [advantages] ==== advantages (t+3810s)
+09:49:13 1920 episodes (1920 usable) in 3 collects; skipped {'smolvla_pt_6M_rl_r1_collect80': {}, 'smolvla_pt_6M_rl_r2_collect80': {}, 'smolvla_pt_6M_rl_r3_collect80': {}}
+09:49:14 value tokens memory-mapped: 8.9 GB (available 10.9 GB)
+09:50:13 value fold 0: train 289958 test 95208 rows, loss 0.569, test BCE 0.586 AUC 0.857 return R2 0.309 (59s)
+09:50:50 value fold 1: train 290724 test 94442 rows, loss 0.567, test BCE 0.625 AUC 0.858 return R2 0.366 (37s)
+09:51:27 value fold 2: train 288207 test 96959 rows, loss 0.574, test BCE 0.621 AUC 0.862 return R2 0.362 (37s)
+09:52:03 value fold 3: train 286609 test 98557 rows, loss 0.612, test BCE 0.664 AUC 0.847 return R2 0.259 (37s)
+09:52:12 smolvla_pt_6M_rl_r1_collect80: adv.npy for 44799 policy rows (100.0% finite, 31.6% >= 0)
+09:52:12 smolvla_pt_6M_rl_r2_collect80: adv.npy for 43507 policy rows (100.0% finite, 30.2% >= 0)
+09:52:12 smolvla_pt_6M_rl_r3_collect80: adv.npy for 40819 policy rows (100.0% finite, 32.1% >= 0)
+task                       eps  succ  Î±_new  %Ã>=0    AUC     R2  Ã_end
+CubeHandover               240  0.85   0.93   47.2  0.824  0.394  +0.91
+LiftPot                    240  0.63   0.96   33.3  0.862  0.445  +0.49
+LiftTray                   240  0.77   0.94   35.3  0.874  0.560  +0.37
+PackBox                    240  0.52   0.90   24.9  0.920  0.486  +0.66
+PickSingleBookFromTable    240  0.75   0.85   39.9  0.797  0.327  +0.35
+RotateValve                240  0.56   0.70   28.2  0.727  0.026  +1.35
+StackSingleBookShelf       240  0.54   0.68   25.9  0.846  0.237  +1.03
+StackTwoBlocks             240  0.67   1.00   29.9  0.866  0.368  +0.74
+Ï = 0.1950; diagnostics -> /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/adv/advantages_round_3.json (179s)
+uploaded 7 file(s), 6.2 MB: /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/adv -> s3://<bucket>/<prefix>/vla/rl/pt6M_adv/round_3
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/state -> s3://<bucket>/<prefix>/vla/rl/pt6M_adv/state
+uploaded 1 file(s), 0.0 MB: /mnt/local_storage/rl_round/smolvla_pt_6M_rl_r3/adv/advantages_round_3.json -> s3://<bucket>/<prefix>/vla/runs/smolvla_pt_6M_rl_r3/advantages_round_3.json
+[2026-12-26T09:52:15Z] [train] ==== train (t+3994s)
+09:52:20 cache: 30 variations, 152.3 GB to /mnt/local_storage/vla_cache_0ojb_m5f (177 GB free)
+10:04:45 cache downloaded in 745s (204 MB/s)
+10:04:47 demos: 388443 training frames; rollouts: 3 collects, 123108 training rows (100.0% with an advantage, 31.2% of those >= 0); draw shares {'demos': 0.3944, 'smolvla_pt_6M_rl_r1_collect80': 0.1674, 'smolvla_pt_6M_rl_r2_collect80': 0.2012, 'smolvla_pt_6M_rl_r3_collect80': 0.2369}
+`torch_dtype` is deprecated! Use `dtype` instead!
+10:04:58 expert from s3://<bucket>/<prefix>/vla/runs/smolvla_pt_6M_rl_r2/ckpt_001000k (its advantage vector)
+10:04:58 training for 15625 steps x 64 = 1.00M samples, lr 3e-05 -> 2.5e-06 (adv_vec x10.0)
+10:05:23 step=0 samples=0 val_loss=0.7794 pos_err_mm_step8=37.79 pos_err_mm_step30=69.66 rot_err_deg_step8=7.551 grip_acc_step8=0.9496 pos_err_mm_exec=37.79 pos_err_mm_last=69.66 rot_err_deg_exec=7.551 grip_acc_exec=0.9496 rl_val_pos_tokenoff=0.2253 rl_val_pos_tokenon=0.2362 rl_val_pos_gap=0.01089 rl_val_neg_tokenoff=0.209 rl_val_neg_tokenon=0.2207 rl_val_neg_gap=0.0117 adv_vec_norm=2.217
+10:06:44 step=200 samples=12800 train_loss=0.1335 lr=2e-05 grad_norm=0.6102 demo_share=0.3967 token_on=0.2832 samples_per_s=157.4 hours=0.02258
+10:08:07 step=400 samples=25600 train_loss=0.1333 lr=3e-05 grad_norm=0.5925 demo_share=0.3963 token_on=0.2617 samples_per_s=154.9 hours=0.04553
+10:09:31 step=600 samples=38400 train_loss=0.1335 lr=2.997e-05 grad_norm=0.5436 demo_share=0.397 token_on=0.2969 samples_per_s=152.1 hours=0.06891
+10:10:56 step=800 samples=51200 train_loss=0.1337 lr=2.993e-05 grad_norm=0.5714 demo_share=0.3955 token_on=0.291 samples_per_s=151.6 hours=0.09237
+10:12:20 step=1000 samples=64000 train_loss=0.1336 lr=2.986e-05 grad_norm=0.6385 demo_share=0.3957 token_on=0.2773 samples_per_s=151.2 hours=0.1159
+10:13:45 step=1200 samples=76800 train_loss=0.134 lr=2.977e-05 grad_norm=0.5972 demo_share=0.3966 token_on=0.2676 samples_per_s=151.2 hours=0.1394
+10:15:09 step=1400 samples=89600 train_loss=0.1338 lr=2.965e-05 grad_norm=0.608 demo_share=0.3959 token_on=0.2891 samples_per_s=151.3 hours=0.1629
+10:16:34 step=1600 samples=102400 train_loss=0.1319 lr=2.952e-05 grad_norm=0.6009 demo_share=0.3953 token_on=0.252 samples_per_s=151.4 hours=0.1864
+10:17:59 step=1800 samples=115200 train_loss=0.1329 lr=2.936e-05 grad_norm=0.5223 demo_share=0.3953 token_on=0.2676 samples_per_s=151.4 hours=0.2099
+10:19:23 step=2000 samples=128000 train_loss=0.1315 lr=2.917e-05 grad_norm=0.4908 demo_share=0.3957 token_on=0.2305 samples_per_s=151.4 hours=0.2333
+10:20:48 step=2200 samples=140800 train_loss=0.1309 lr=2.897e-05 grad_norm=0.4773 demo_share=0.3957 token_on=0.2539 samples_per_s=151.4 hours=0.2568
+10:22:12 step=2400 samples=153600 train_loss=0.1307 lr=2.875e-05 grad_norm=0.5563 demo_share=0.3958 token_on=0.2988 samples_per_s=151.4 hours=0.2803
+10:23:37 step=2600 samples=166400 train_loss=0.1303 lr=2.85e-05 grad_norm=0.5304 demo_share=0.3952 token_on=0.2754 samples_per_s=151.4 hours=0.3038
+10:25:01 step=2800 samples=179200 train_loss=0.1289 lr=2.823e-05 grad_norm=0.6404 demo_share=0.3948 token_on=0.291 samples_per_s=151.4 hours=0.3273
+10:26:26 step=3000 samples=192000 train_loss=0.1284 lr=2.795e-05 grad_norm=0.5181 demo_share=0.3945 token_on=0.2891 samples_per_s=151.4 hours=0.3507
+10:27:50 step=3200 samples=204800 train_loss=0.128 lr=2.764e-05 grad_norm=0.598 demo_share=0.3946 token_on=0.2754 samples_per_s=151.5 hours=0.3742
+10:29:15 step=3400 samples=217600 train_loss=0.1273 lr=2.732e-05 grad_norm=0.5028 demo_share=0.3948 token_on=0.2773 samples_per_s=151.4 hours=0.3977
+10:30:39 step=3600 samples=230400 train_loss=0.1276 lr=2.697e-05 grad_norm=0.5188 demo_share=0.3945 token_on=0.2539 samples_per_s=151.4 hours=0.4212
+10:32:04 step=3800 samples=243200 train_loss=0.1273 lr=2.661e-05 grad_norm=0.515 demo_share=0.3946 token_on=0.2637 samples_per_s=151.5 hours=0.4446
+10:33:15 step=3906 samples=249984 val_loss=0.72 pos_err_mm_step8=38.22 pos_err_mm_step30=70.59 rot_err_deg_step8=7.63 grip_acc_step8=0.9471 pos_err_mm_exec=38.22 pos_err_mm_last=70.59 rot_err_deg_exec=7.63 grip_acc_exec=0.9471 rl_val_pos_tokenoff=0.2115 rl_val_pos_tokenon=0.2178 rl_val_pos_gap=0.006251 rl_val_neg_tokenoff=0.1985 rl_val_neg_tokenon=0.2065 rl_val_neg_gap=0.007977 adv_vec_norm=2.178
+10:33:55 step=4000 samples=256000 train_loss=0.1272 lr=2.623e-05 grad_norm=0.5629 demo_share=0.395 token_on=0.2676 samples_per_s=115.2 hours=0.4755
+10:35:19 step=4200 samples=268800 train_loss=0.1261 lr=2.584e-05 grad_norm=0.5057 demo_share=0.3952 token_on=0.293 samples_per_s=151.5 hours=0.499
+10:36:44 step=4400 samples=281600 train_loss=0.127 lr=2.542e-05 grad_norm=0.5621 demo_share=0.3952 token_on=0.2676 samples_per_s=151.6 hours=0.5224
+10:38:08 step=4600 samples=294400 train_loss=0.1258 lr=2.5e-05 grad_norm=0.6451 demo_share=0.3948 token_on=0.2617 samples_per_s=151.4 hours=0.5459
+10:39:33 step=4800 samples=307200 train_loss=0.1247 lr=2.456e-05 grad_norm=0.6833 demo_share=0.3949 token_on=0.2578 samples_per_s=151.6 hours=0.5694
+10:40:57 step=5000 samples=320000 train_loss=0.1243 lr=2.41e-05 grad_norm=0.7513 demo_share=0.3945 token_on=0.2539 samples_per_s=151.6 hours=0.5928
+10:42:22 step=5200 samples=332800 train_loss=0.1237 lr=2.363e-05 grad_norm=0.5182 demo_share=0.3945 token_on=0.2637 samples_per_s=151.6 hours=0.6163
+10:43:46 step=5400 samples=345600 train_loss=0.1228 lr=2.315e-05 grad_norm=0.5316 demo_share=0.3945 token_on=0.2852 samples_per_s=151.6 hours=0.6397
+10:45:11 step=5600 samples=358400 train_loss=0.1222 lr=2.265e-05 grad_norm=0.493 demo_share=0.3947 token_on=0.2441 samples_per_s=151.5 hours=0.6632
+10:46:35 step=5800 samples=371200 train_loss=0.1211 lr=2.215e-05 grad_norm=0.5196 demo_share=0.3944 token_on=0.2617 samples_per_s=151.5 hours=0.6867
+10:48:00 step=6000 samples=384000 train_loss=0.1205 lr=2.164e-05 grad_norm=0.6714 demo_share=0.3941 token_on=0.2832 samples_per_s=151.5 hours=0.7101
+10:49:24 step=6200 samples=396800 train_loss=0.1196 lr=2.111e-05 grad_norm=0.5483 demo_share=0.3942 token_on=0.2559 samples_per_s=151.6 hours=0.7336
+10:50:48 step=6400 samples=409600 train_loss=0.1195 lr=2.058e-05 grad_norm=0.5455 demo_share=0.3945 token_on=0.2637 samples_per_s=151.6 hours=0.757
+10:52:13 step=6600 samples=422400 train_loss=0.121 lr=2.004e-05 grad_norm=0.4931 demo_share=0.3942 token_on=0.2969 samples_per_s=151.5 hours=0.7805
+10:53:37 step=6800 samples=435200 train_loss=0.121 lr=1.95e-05 grad_norm=0.5416 demo_share=0.3943 token_on=0.2715 samples_per_s=151.5 hours=0.804
+10:55:02 step=7000 samples=448000 train_loss=0.1207 lr=1.895e-05 grad_norm=0.5113 demo_share=0.3943 token_on=0.2734 samples_per_s=151.6 hours=0.8274
+10:56:26 step=7200 samples=460800 train_loss=0.1213 lr=1.839e-05 grad_norm=0.5237 demo_share=0.3944 token_on=0.2734 samples_per_s=151.5 hours=0.8509
+10:57:51 step=7400 samples=473600 train_loss=0.1202 lr=1.783e-05 grad_norm=0.5702 demo_share=0.3944 token_on=0.3203 samples_per_s=151.6 hours=0.8744
+10:59:15 step=7600 samples=486400 train_loss=0.1195 lr=1.727e-05 grad_norm=0.5226 demo_share=0.3942 token_on=0.2871 samples_per_s=151.6 hours=0.8978
+11:00:40 step=7800 samples=499200 train_loss=0.1189 lr=1.671e-05 grad_norm=0.571 demo_share=0.3941 token_on=0.2773 samples_per_s=151.6 hours=0.9213
+11:01:11 step=7812 samples=499968 val_loss=0.7368 pos_err_mm_step8=38.19 pos_err_mm_step30=70.7 rot_err_deg_step8=7.682 grip_acc_step8=0.9445 pos_err_mm_exec=38.19 pos_err_mm_last=70.7 rot_err_deg_exec=7.682 grip_acc_exec=0.9445 rl_val_pos_tokenoff=0.218 rl_val_pos_tokenon=0.2268 rl_val_pos_gap=0.008815 rl_val_neg_tokenoff=0.2073 rl_val_neg_tokenon=0.2186 rl_val_neg_gap=0.01132 adv_vec_norm=2.352
+11:02:31 step=8000 samples=512000 train_loss=0.1192 lr=1.615e-05 grad_norm=0.5802 demo_share=0.3943 token_on=0.2559 samples_per_s=115.2 hours=0.9521
+11:03:55 step=8200 samples=524800 train_loss=0.1187 lr=1.558e-05 grad_norm=0.5889 demo_share=0.3943 token_on=0.2598 samples_per_s=151.5 hours=0.9756
+11:05:20 step=8400 samples=537600 train_loss=0.1179 lr=1.502e-05 grad_norm=0.5602 demo_share=0.3944 token_on=0.2852 samples_per_s=151.5 hours=0.9991
+11:06:44 step=8600 samples=550400 train_loss=0.1172 lr=1.446e-05 grad_norm=0.4274 demo_share=0.3943 token_on=0.2891 samples_per_s=151.6 hours=1.023
+11:08:09 step=8800 samples=563200 train_loss=0.1162 lr=1.39e-05 grad_norm=0.4336 demo_share=0.3943 token_on=0.2617 samples_per_s=151.6 hours=1.046
+11:09:33 step=9000 samples=576000 train_loss=0.1141 lr=1.335e-05 grad_norm=0.5569 demo_share=0.3944 token_on=0.2988 samples_per_s=151.5 hours=1.069
+11:10:58 step=9200 samples=588800 train_loss=0.1139 lr=1.28e-05 grad_norm=0.553 demo_share=0.3943 token_on=0.2812 samples_per_s=151.5 hours=1.093
+11:12:22 step=9400 samples=601600 train_loss=0.1143 lr=1.226e-05 grad_norm=0.4953 demo_share=0.3943 token_on=0.2656 samples_per_s=151.5 hours=1.116
+11:13:47 step=9600 samples=614400 train_loss=0.1134 lr=1.172e-05 grad_norm=0.4666 demo_share=0.3942 token_on=0.2695 samples_per_s=151.5 hours=1.14
+11:15:11 step=9800 samples=627200 train_loss=0.1119 lr=1.119e-05 grad_norm=0.5199 demo_share=0.3942 token_on=0.2695 samples_per_s=151.6 hours=1.163
+11:16:35 step=10000 samples=640000 train_loss=0.1109 lr=1.067e-05 grad_norm=0.4737 demo_share=0.3941 token_on=0.2852 samples_per_s=151.5 hours=1.187
+11:18:00 step=10200 samples=652800 train_loss=0.1106 lr=1.016e-05 grad_norm=0.4446 demo_share=0.3941 token_on=0.293 samples_per_s=151.4 hours=1.21
+11:19:25 step=10400 samples=665600 train_loss=0.1109 lr=9.664e-06 grad_norm=0.6189 demo_share=0.394 token_on=0.2676 samples_per_s=151.5 hours=1.234
+11:20:49 step=10600 samples=678400 train_loss=0.1113 lr=9.175e-06 grad_norm=0.6314 demo_share=0.3941 token_on=0.2988 samples_per_s=151.5 hours=1.257
+11:22:13 step=10800 samples=691200 train_loss=0.1105 lr=8.698e-06 grad_norm=0.4203 demo_share=0.394 token_on=0.2871 samples_per_s=151.5 hours=1.281
+11:23:38 step=11000 samples=704000 train_loss=0.1105 lr=8.233e-06 grad_norm=0.5516 demo_share=0.3941 token_on=0.2559 samples_per_s=151.5 hours=1.304
+11:25:02 step=11200 samples=716800 train_loss=0.1104 lr=7.782e-06 grad_norm=0.5429 demo_share=0.3941 token_on=0.2891 samples_per_s=151.5 hours=1.328
+11:26:27 step=11400 samples=729600 train_loss=0.1096 lr=7.345e-06 grad_norm=0.4382 demo_share=0.394 token_on=0.2695 samples_per_s=151.6 hours=1.351
+11:27:51 step=11600 samples=742400 train_loss=0.1089 lr=6.923e-06 grad_norm=0.526 demo_share=0.394 token_on=0.293 samples_per_s=151.6 hours=1.375
+11:29:08 step=11718 samples=749952 val_loss=0.7717 pos_err_mm_step8=38.16 pos_err_mm_step30=70.24 rot_err_deg_step8=7.655 grip_acc_step8=0.945 pos_err_mm_exec=38.16 pos_err_mm_last=70.24 rot_err_deg_exec=7.655 grip_acc_exec=0.945 rl_val_pos_tokenoff=0.2198 rl_val_pos_tokenon=0.2317 rl_val_pos_gap=0.01183 rl_val_neg_tokenoff=0.2095 rl_val_neg_tokenon=0.2239 rl_val_neg_gap=0.01436 adv_vec_norm=2.465
+11:29:42 step=11800 samples=755200 train_loss=0.1079 lr=6.517e-06 grad_norm=0.4443 demo_share=0.394 token_on=0.3008 samples_per_s=115.3 hours=1.405
+11:31:07 step=12000 samples=768000 train_loss=0.1089 lr=6.127e-06 grad_norm=0.4662 demo_share=0.394 token_on=0.2637 samples_per_s=151.6 hours=1.429
+11:32:31 step=12200 samples=780800 train_loss=0.1086 lr=5.754e-06 grad_norm=0.4738 demo_share=0.3941 token_on=0.2891 samples_per_s=151.6 hours=1.452
+11:33:56 step=12400 samples=793600 train_loss=0.1072 lr=5.399e-06 grad_norm=0.4481 demo_share=0.3942 token_on=0.248 samples_per_s=151.6 hours=1.476
+11:35:20 step=12600 samples=806400 train_loss=0.1078 lr=5.062e-06 grad_norm=0.5878 demo_share=0.3942 token_on=0.293 samples_per_s=151.5 hours=1.499
+11:36:45 step=12800 samples=819200 train_loss=0.106 lr=4.744e-06 grad_norm=0.4288 demo_share=0.3942 token_on=0.3027 samples_per_s=151.5 hours=1.523
+11:38:09 step=13000 samples=832000 train_loss=0.1067 lr=4.445e-06 grad_norm=0.5486 demo_share=0.3941 token_on=0.252 samples_per_s=151.5 hours=1.546
+11:39:34 step=13200 samples=844800 train_loss=0.1067 lr=4.166e-06 grad_norm=0.4902 demo_share=0.3941 token_on=0.291 samples_per_s=151.6 hours=1.57
+11:40:58 step=13400 samples=857600 train_loss=0.1055 lr=3.907e-06 grad_norm=0.4879 demo_share=0.3942 token_on=0.2539 samples_per_s=151.5 hours=1.593
+11:42:23 step=13600 samples=870400 train_loss=0.1047 lr=3.669e-06 grad_norm=0.4728 demo_share=0.3942 token_on=0.2617 samples_per_s=151.5 hours=1.617
+11:43:47 step=13800 samples=883200 train_loss=0.104 lr=3.452e-06 grad_norm=0.4384 demo_share=0.3943 token_on=0.2754 samples_per_s=151.5 hours=1.64
+11:45:12 step=14000 samples=896000 train_loss=0.1053 lr=3.257e-06 grad_norm=0.5104 demo_share=0.3943 token_on=0.2754 samples_per_s=151.4 hours=1.663
+11:46:36 step=14200 samples=908800 train_loss=0.1045 lr=3.083e-06 grad_norm=0.4824 demo_share=0.3942 token_on=0.2715 samples_per_s=151.4 hours=1.687
+11:48:01 step=14400 samples=921600 train_loss=0.1044 lr=2.932e-06 grad_norm=0.4799 demo_share=0.3943 token_on=0.2539 samples_per_s=151.4 hours=1.71
+11:49:25 step=14600 samples=934400 train_loss=0.1041 lr=2.803e-06 grad_norm=0.5366 demo_share=0.3942 token_on=0.2773 samples_per_s=151.4 hours=1.734
+11:50:50 step=14800 samples=947200 train_loss=0.1032 lr=2.697e-06 grad_norm=0.418 demo_share=0.3943 token_on=0.2656 samples_per_s=151.4 hours=1.757
+11:52:14 step=15000 samples=960000 train_loss=0.1025 lr=2.613e-06 grad_norm=0.4758 demo_share=0.3943 token_on=0.2871 samples_per_s=151.5 hours=1.781
+11:53:39 step=15200 samples=972800 train_loss=0.1015 lr=2.552e-06 grad_norm=0.4502 demo_share=0.3942 token_on=0.291 samples_per_s=151.4 hours=1.804
+11:55:03 step=15400 samples=985600 train_loss=0.1005 lr=2.515e-06 grad_norm=0.4412 demo_share=0.3942 token_on=0.2812 samples_per_s=151.5 hours=1.828
+11:56:28 step=15600 samples=998400 train_loss=0.1004 lr=2.5e-06 grad_norm=0.4857 demo_share=0.3943 token_on=0.2559 samples_per_s=151.4 hours=1.851
+11:57:05 step=15624 samples=999936 val_loss=0.7874 pos_err_mm_step8=38.15 pos_err_mm_step30=69.95 rot_err_deg_step8=7.652 grip_acc_step8=0.946 pos_err_mm_exec=38.15 pos_err_mm_last=69.95 rot_err_deg_exec=7.652 grip_acc_exec=0.946 rl_val_pos_tokenoff=0.2235 rl_val_pos_tokenon=0.2368 rl_val_pos_gap=0.01335 rl_val_neg_tokenoff=0.2113 rl_val_neg_tokenon=0.2268 rl_val_neg_gap=0.01548 adv_vec_norm=2.504
+11:57:30 step=15625 samples=1000000 val_loss=0.7873 pos_err_mm_step8=38.17 pos_err_mm_step30=69.95 rot_err_deg_step8=7.655 grip_acc_step8=0.946 pos_err_mm_exec=38.17 pos_err_mm_last=69.95 rot_err_deg_exec=7.655 grip_acc_exec=0.946 rl_val_pos_tokenoff=0.2236 rl_val_pos_tokenon=0.2369 rl_val_pos_gap=0.01338 rl_val_neg_tokenoff=0.2112 rl_val_neg_tokenon=0.2265 rl_val_neg_gap=0.01537 adv_vec_norm=2.504
+11:57:34 checkpoint ckpt_001000k -> s3://<bucket>/<prefix>/vla/runs/smolvla_pt_6M_rl_r3/ckpt_001000k/
+11:57:34 DONE 15625 steps, 1.00M samples in 1.87 h; peak GPU 5.79 GB
+[2026-12-26T11:57:38Z] [train] done: s3://<bucket>/<prefix>/vla/runs/smolvla_pt_6M_rl_r3/
+[2026-12-26T11:57:38Z] [train] exit 0 after 11517 s
+

@@ -8,12 +8,12 @@ Regenerate with `reports/results/export.py`; infra names are replaced by placeho
 Exported from the lab notebook, with their figures in `reports/fig/`:
 
 - [Small-VLA pilot](reports/small-vla-pilot.md), [nano VLA end to end](reports/nano-vla-end-to-end.md), [nano lever study](reports/nano-lever-study.md), [learning-rate schedules](reports/learning-rate-schedules.md), [nano experiment lessons](reports/nano-experiment-lessons.md), [follow-ups E1–E5](reports/nano-followups-e1-e5.md);
-- the research roadmap: [do-first round](reports/roadmap-do-first.md), [E1.1/E1.2 noise share and reach of moves](reports/roadmap-vocab.md), [reach vs RL per task](reports/roadmap-tasks-rl.md), [why RL differs by task](reports/roadmap-tasks-why.md), [next size: micro16 vs nano, before and after RL](reports/roadmap-next-size.md), [pretrained action expert (option B)](reports/roadmap-option-b.md).
+- the research roadmap: [do-first round](reports/roadmap-do-first.md), [E1.1/E1.2 noise share and reach of moves](reports/roadmap-vocab.md), [reach vs RL per task](reports/roadmap-tasks-rl.md), [why RL differs by task](reports/roadmap-tasks-why.md), [next size: micro16 vs nano, before and after RL](reports/roadmap-next-size.md), [pretrained action expert (option B)](reports/roadmap-option-b.md), [winning recipe vs ours: missing steps](reports/roboeval-gap.md), [the winner's recipe at small scale: scripted demos and advantage-conditioned RL](reports/roadmap-winner-small.md).
 
 ## What is here
 
-- `training/<run>/`: final-checkpoint `config.json` (training args, model shape, data split) and `metrics.jsonl` (held-out flow loss, position/rotation error, gripper accuracy, logged during training).
-- `eval/<eval>/`: `summary.json` (per-task success and challenge score), `episodes.jsonl` (one line per episode), `status.json`. `*_eval40` sweeps are the 320 test scenes (8 tasks x 40 seeds) used since the lever study; `nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes.
+- `training/<run>/`: final-checkpoint `config.json` (training args, model shape, data split) and `metrics.jsonl` (held-out flow loss, position/rotation error, gripper accuracy, logged during training). `smolvla_pt_6M_cos_scripted` adds the winner's scripted demos to BC; `smolvla_pt_6M_rl_r<k>` are advantage-conditioned RL rounds, with `rl_info.json` (data mix, label share) and `advantages_round_<k>.json` (value-model folds, per-task advantage settings) (`reports/roadmap-winner-small.md`).
+- `eval/<eval>/`: `summary.json` (per-task success and challenge score), `episodes.jsonl` (one line per episode), `status.json`. `*_eval40` sweeps are the 320 test scenes (8 tasks x 40 seeds) used since the lever study; `nano_bc1_1M` / `nano_bc1_3M` are the pilot's 160 scenes. `*_fresh_eval40` are 320 fresh scenes (the next 40 seeds of each task; `_t03`: noise temperature 0.3); `smolvla_pt_6M_rl_r<k>_cfg<w>_eval40` evaluate RL round k at guidance w (25 = 2.5); `smolvla_pt_6M_rl_r<k>_collect80` are the RL rounds' own rollouts on 640 training scenes.
 - `eval/roadmap_b12_<model>/`: the roadmap's do-first round (BC, zero noise and RL controllers, including swapped ones, on 120 LiftTray scenes per model; `plan.json` lists every episode). Write-up: `reports/roadmap-do-first.md`; analysis code and tables: `../roadmap/`.
 - `dsrl/<run>/`: the RL training runs. DSRL = RL over the flow's starting noise (SAC-style actor/critic on the frozen BC policy). `learner.jsonl` (every 500 updates: critic/actor loss, entropy temperature, Q vs target, transitions), `evals.jsonl` (evaluation rounds per arm with 95% intervals), `episodes.jsonl`, `curve.png`, `config.json`, and `logs/`: `server.log` (the learner's log), `client.log[.gz]` (env workers), `dsrl_job.log`. The first runs (`dsrl_lifttray*`) failed to beat the base policy (`reports/nano-lever-study.md`); `dsrl4_*` and `dsrl4t_<task>_<BC model>` are the per-task runs of the fourth configuration, on nano, and on micro16 when the name has `_m16_` (`reports/roadmap-tasks-rl.md`, `reports/roadmap-next-size.md`).
 - `levers/`: the lever study's computed tables (paired changes with intervals, length curve, test-time settings).
@@ -77,9 +77,22 @@ Success = mean over tasks of the episode success rate; score = the challenge's c
 | `smolvla_pt_6M_cos_ckpt1M_eval40` | 8 | 320 | 27.2% | 0.255 |
 | `smolvla_pt_6M_cos_ckpt2M_eval40` | 8 | 320 | 35.0% | 0.326 |
 | `smolvla_pt_6M_cos_eval40` | 8 | 320 | 63.4% | 0.590 |
+| `smolvla_pt_6M_cos_fresh_eval40` | 8 | 320 | 55.9% | 0.525 |
+| `smolvla_pt_6M_cos_fresh_t03_eval40` | 8 | 320 | 65.6% | 0.642 |
+| `smolvla_pt_6M_cos_scripted_eval40` | 8 | 320 | 48.4% | 0.452 |
+| `smolvla_pt_6M_rl_r1_cfg1_eval40` | 8 | 320 | 63.4% | 0.597 |
+| `smolvla_pt_6M_rl_r1_cfg25_eval40` | 8 | 320 | 63.4% | 0.603 |
+| `smolvla_pt_6M_rl_r1_collect80` | 8 | 640 | 63.7% | 0.594 |
+| `smolvla_pt_6M_rl_r2_cfg1_eval40` | 8 | 320 | 68.1% | 0.641 |
+| `smolvla_pt_6M_rl_r2_cfg25_eval40` | 8 | 320 | 68.1% | 0.644 |
+| `smolvla_pt_6M_rl_r2_collect80` | 8 | 640 | 66.2% | 0.618 |
+| `smolvla_pt_6M_rl_r3_cfg1_eval40` | 8 | 320 | 65.6% | 0.620 |
+| `smolvla_pt_6M_rl_r3_cfg25_eval40` | 8 | 320 | 68.1% | 0.643 |
+| `smolvla_pt_6M_rl_r3_collect80` | 8 | 640 | 68.4% | 0.645 |
 | `smolvla_sc_6M_cos_ckpt1M_eval40` | 8 | 320 | 30.9% | 0.284 |
 | `smolvla_sc_6M_cos_ckpt2M_eval40` | 8 | 320 | 32.5% | 0.300 |
 | `smolvla_sc_6M_cos_eval40` | 8 | 320 | 57.5% | 0.540 |
+| `smolvla_sc_6M_cos_fresh_eval40` | 8 | 320 | 54.1% | 0.508 |
 
 ## Training runs
 
@@ -107,4 +120,8 @@ Success = mean over tasks of the episode success rate; score = the challenge's c
 | `nano_lr3e5_1M` | 1M | 2 | 64 | 0.000030 | 0.319 | 0.319 |
 | `nano_wd05_1M` | 1M | 2 | 64 | 0.000100 | 0.297 | 0.297 |
 | `smolvla_pt_6M_cos` | 6M | 4 | 64 | 0.000100 | 0.432 | 0.758 |
+| `smolvla_pt_6M_cos_scripted` | 6M | 4 | 64 | 0.000100 | 0.425 | 0.567 |
+| `smolvla_pt_6M_rl_r1` | 1M | 1 | 64 | 0.000100 | 0.680 | 0.772 |
+| `smolvla_pt_6M_rl_r2` | 1M | 1 | 64 | 0.000100 | 0.708 | 0.779 |
+| `smolvla_pt_6M_rl_r3` | 1M | 1 | 64 | 0.000100 | 0.720 | 0.787 |
 | `smolvla_sc_6M_cos` | 6M | 4 | 64 | 0.000100 | 0.434 | 0.752 |

@@ -1,0 +1,27 @@
+Round-1 advantage token vs the action tokens it is added to (CPU check, 26 Dec 02:30 UTC).
+Checkpoint vla/runs/smolvla_pt_6M_rl_r1/ckpt_001000k (expert.pt); 256 x 30 action tokens after the time MLP, for
+x_t ~ N(0, 1) normalised noisy actions and t ~ U(0, 1), seed 0.
+  width 720
+  adv_vec norm 1.536 (it starts at 0; 10x the policy LR, peak 3e-4, 15,625 steps)
+  action-token norm: median 51.37, p10 41.12, p90 63.32  -> the token is 3.0% of a typical action token
+  spread of tokens around their mean: median 31.11       -> the token is ~5% of the typical token-to-token difference
+  cosine(token, adv_vec): mean -0.103
+Held-out rollout losses at the end (metrics.jsonl): positive frames token-off 0.2777 / on 0.2849 (gap +0.0072),
+negative frames off 0.2751 / on 0.2855 (gap +0.0104). The token makes both worse, the negatives slightly more.
+Round-1 evals on the 320 standard scenes: CFG 1 63.44%, CFG 2.5 63.44%, PT 6M 63.44% (challenge score 0.597, 0.603,
+0.590).
+
+Round 2 (checkpoint vla/runs/smolvla_pt_6M_rl_r2/ckpt_001000k, same probe), 26 Dec 06:50 UTC:
+  adv_vec norm 2.217; action-token norm median 51.17 -> 4.3% of a typical action token
+  cosine(round-1 vec, round-2 vec) 0.952: round 2 kept growing the same direction
+  held-out rollout losses at the end: gap on positive frames +0.0118, on negative frames +0.0133 (token-on minus off)
+  value model, pool of 2 collects: AUC 0.83-0.87 (round 1: 0.79-0.84), return R^2 0.18-0.30 (round 1: 0.03-0.10)
+
+Round 3 (checkpoint vla/runs/smolvla_pt_6M_rl_r3/ckpt_001000k, CPU, 26 Dec 12:20 UTC):
+  adv_vec norm 2.504; against round 2's measured action-token median 51.17 -> 4.9% of a typical action token
+  (the action-token norm was not re-measured: it moved by 0.4% between rounds 1 and 2)
+  cosine(round-2 vec, round-3 vec) 0.982; cosine(round-1 vec, round-3 vec) 0.917: still the same direction
+  held-out rollout losses at the end: gap on positive frames +0.0134 (off 0.2236, on 0.2369), on negative frames
+  +0.0154 (off 0.2112, on 0.2265) (token-on minus off)
+  value model, pool of 3 collects: AUC 0.85-0.86, return R^2 0.26-0.37
+  data: 123,108 rollout rows (every 3rd frame), 31.2% positive; draws: demos 39.4%, collects 16.7/20.1/23.7%

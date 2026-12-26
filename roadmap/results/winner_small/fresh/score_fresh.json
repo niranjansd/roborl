@@ -1,0 +1,141 @@
+{
+ "missing_or_partial": [],
+ "levels": {
+  "pt_orig": {
+   "n": 320,
+   "pct": 63.44,
+   "lo": 58.03,
+   "hi": 68.53,
+   "seeds": [
+    100000,
+    800039
+   ]
+  },
+  "sc_orig": {
+   "n": 320,
+   "pct": 57.5,
+   "lo": 52.03,
+   "hi": 62.8,
+   "seeds": [
+    100000,
+    800039
+   ]
+  },
+  "pt_fresh": {
+   "n": 320,
+   "pct": 55.94,
+   "lo": 50.46,
+   "hi": 61.27,
+   "seeds": [
+    100040,
+    800079
+   ]
+  },
+  "sc_fresh": {
+   "n": 320,
+   "pct": 54.06,
+   "lo": 48.59,
+   "hi": 59.44,
+   "seeds": [
+    100040,
+    800079
+   ]
+  },
+  "pt_t03_fresh": {
+   "n": 320,
+   "pct": 65.62,
+   "lo": 60.26,
+   "hi": 70.62,
+   "seeds": [
+    100040,
+    800079
+   ]
+  }
+ },
+ "comparisons": {
+  "F1_fresh_pt_minus_sc": {
+   "scenes": 320,
+   "a": 54.06,
+   "b": 55.94,
+   "diff": 1.87,
+   "lo": -4.94,
+   "hi": 8.69,
+   "p": 0.6536
+  },
+  "F1_pooled640_pt_minus_sc": {
+   "scenes": 640,
+   "a": 55.78,
+   "b": 59.69,
+   "diff": 3.91,
+   "lo": -0.64,
+   "hi": 8.45,
+   "p": 0.1062
+  },
+  "F3_t03_minus_t10_fresh": {
+   "scenes": 320,
+   "a": 55.94,
+   "b": 65.62,
+   "diff": 9.69,
+   "lo": 3.09,
+   "hi": 16.28,
+   "p": 0.0057
+  }
+ },
+ "per_task": {
+  "pt_fresh": {
+   "CubeHandover": 82.5,
+   "LiftPot": 50.0,
+   "LiftTray": 62.5,
+   "PackBox": 60.0,
+   "PickSingleBookFromTable": 65.0,
+   "RotateValve": 37.5,
+   "StackSingleBookShelf": 47.5,
+   "StackTwoBlocks": 42.5
+  },
+  "sc_fresh": {
+   "CubeHandover": 77.5,
+   "LiftPot": 20.0,
+   "LiftTray": 75.0,
+   "PackBox": 42.5,
+   "PickSingleBookFromTable": 72.5,
+   "RotateValve": 50.0,
+   "StackSingleBookShelf": 32.5,
+   "StackTwoBlocks": 62.5
+  },
+  "pt_t03_fresh": {
+   "CubeHandover": 90.0,
+   "LiftPot": 52.5,
+   "LiftTray": 80.0,
+   "PackBox": 55.0,
+   "PickSingleBookFromTable": 80.0,
+   "RotateValve": 55.0,
+   "StackSingleBookShelf": 52.5,
+   "StackTwoBlocks": 60.0
+  },
+  "pt_orig": {
+   "CubeHandover": 77.5,
+   "LiftPot": 65.0,
+   "LiftTray": 82.5,
+   "PackBox": 37.5,
+   "PickSingleBookFromTable": 77.5,
+   "RotateValve": 57.5,
+   "StackSingleBookShelf": 55.0,
+   "StackTwoBlocks": 55.0
+  },
+  "sc_orig": {
+   "CubeHandover": 75.0,
+   "LiftPot": 42.5,
+   "LiftTray": 70.0,
+   "PackBox": 32.5,
+   "PickSingleBookFromTable": 77.5,
+   "RotateValve": 55.0,
+   "StackSingleBookShelf": 40.0,
+   "StackTwoBlocks": 67.5
+  }
+ },
+ "verdicts": {
+  "F1": "held (fresh gap +1.9, interval -4.9 to +8.7; pooled +3.9)",
+  "F2": "missed (PT 63.44 -> 55.94, SC 57.5 -> 54.06)",
+  "F3": "missed (0.3 minus 1.0: +9.7, interval +3.1 to +16.3, p 0.0057)"
+ }
+}

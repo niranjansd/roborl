@@ -1,6 +1,6 @@
 """Export the roadmap's results to the repo (system python3 -I, from the roborl folder).
 
-    python3 -I roadmap/export_results.py [tables] [report] [vocab] [tasks_rl] [tasks_why] [next_size]     (default: all)
+    python3 -I roadmap/export_results.py [tables] [report] [vocab] [tasks_rl] [tasks_why] [next_size] [winner_small]  (default: all)
 
 - results/reports/roadmap-do-first.md: the lab-notebook tab "RoboRL roadmap · do-first results", with figure links
   rewritten to fig/roadmap/<name>.png (the figures are copied there), the file list pointed at this repo, and the
@@ -11,7 +11,9 @@
 - tasks_rl (RL from the five BC models per task vs reach): roadmap/results/tasks_rl/ and
   results/reports/roadmap-tasks-rl.md with fig/roadmap/tasks_rl/;
 - tasks_why (why RL reaches different heights on different tasks): roadmap/tasks_why/export.py;
-- next_size (micro16 vs nano, and option B: pretrained vs scratch action expert): roadmap/next_size/export.py.
+- next_size (micro16 vs nano, and option B: pretrained vs scratch action expert): roadmap/next_size/export.py;
+- winner_small (the winning recipe's steps at small scale, and the gap analysis behind them):
+  roadmap/winner_small/export.py.
 
 The per-episode records of the three cloud jobs are exported by reports/results/export.py (results/eval/roadmap_b12_*).
 All text goes through that file's scrubber, which aborts if an infra name survives.
@@ -191,7 +193,8 @@ def _topic(folder):
 
 
 PARTS = {"tables": tables, "report": report, "vocab": vocab, "tasks_rl": tasks_rl,
-         "tasks_why": lambda: _topic("tasks_why")(), "next_size": lambda: _topic("next_size")()}
+         "tasks_why": lambda: _topic("tasks_why")(), "next_size": lambda: _topic("next_size")(),
+         "winner_small": lambda: _topic("winner_small")()}
 
 if __name__ == "__main__":
     for part in sys.argv[1:] or list(PARTS):  # e.g. `vocab` alone re-exports only E1.1/E1.2

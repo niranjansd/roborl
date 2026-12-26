@@ -1,0 +1,15 @@
+Share of the first 40 steps with at least one gripper commanded closed
+                             human demos (training)  scripted demos (training)               PT 6M (test)    PT 6M + scripted (test)
+PickSingleBookFromTable                        0.00                       0.93                       0.00                       0.52
+StackSingleBookShelf                           0.00                       1.00                       0.00                       0.81
+CubeHandover                                   0.05                       0.11                       0.06                       0.04
+LiftPot                                        0.01                       0.10                       0.11                       0.00
+LiftTray                                       0.01                       0.30                       0.00                       0.00
+PackBox                                        0.00                       0.94                       0.00                       0.94
+RotateValve                                    0.09                       0.00                       0.06                       0.06
+StackTwoBlocks                                 0.15                       0.56                       0.15                       0.18
+
+Success on the same 320 scenes, paired by scene
+the two book tasks scenes  80  PT 6M  66.2%  +scripted  16.2%  gap -50.0 (95% bootstrap -62.5 to -37.5)  McNemar p 0.0000  solved only by PT 44, only by +scripted 4
+the other six      scenes 240  PT 6M  62.5%  +scripted  59.2%  gap  -3.3 (95% bootstrap -11.2 to +4.6)  McNemar p 0.4608  solved only by PT 49, only by +scripted 41
+all eight          scenes 320  PT 6M  63.4%  +scripted  48.4%  gap -15.0 (95% bootstrap -22.2 to -8.1)  McNemar p 0.0001  solved only by PT 93, only by +scripted 45

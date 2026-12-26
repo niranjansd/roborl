@@ -1,8 +1,8 @@
-<!-- Exported from the lab notebook tab "Pretrained action expert (option B)" (2026-12-24). Figures are in fig/roadmap/option_b/; the code in ../../vla/smolvla.py and ../../roadmap/next_size/pretrained/. -->
+<!-- Exported from the lab notebook tab "Pretrained action expert (option B)" (2026-12-26). Figures are in fig/roadmap/option_b/; the code in ../../vla/smolvla.py and ../../roadmap/next_size/pretrained/. -->
 
 # Pretrained action expert (option B): does robot pretraining help?
 
-*24 Dec 2026, 22:00 UTC.* **Done.** Both training runs and all six evaluations have finished. They are scored below against predictions frozen before the jobs ran.
+*24 Dec 2026, 22:00 UTC; fresh-scene check added 25 Dec, 21:00 UTC.* **Done.** Both training runs and all six evaluations have finished. They are scored below against predictions frozen before the jobs ran. On 25 Dec both 6M models were re-scored on 320 fresh scenes (section "Fresh-scene check").
 
 ## The question
 
@@ -22,7 +22,7 @@ This is a pretraining test, not a size test. The size test ([Next size: micro16 
 
 ## The answer
 
-**No head start, and a late lead of about 6 points that sits at the edge of the noise.**
+**No head start, and a late lead of about 6 points that sits at the edge of the noise. On 320 fresh scenes the lead shrank to +1.9 points; pooled over all 640 scenes it is +3.9 (95% interval −0.6 to +8.5). Pretraining helps a little at most.**
 
 ![Left: success on the 320 test scenes at 1M, 2M and 6M training samples for SmolVLA's expert started from its pretrained weights (green) and from random weights (purple), with the gap and its 95% interval above each pair, and micro16 with its own expert at 6M as a dashed orange line at 52.5%. Right: validation loss on held-out demonstrations against training samples for the same three runs](fig/roadmap/option_b/fig_B.png)
 
@@ -37,6 +37,30 @@ This is a pretraining test, not a size test. The size test ([Next size: micro16 
   - The 6M gap (+5.9) is above the 5-point threshold, so I owe you a proposal for RL on both models (B+); see "Decision for you" below.
   - If pretraining did nothing, a gap like this would still show up at one of the three checks about 1 time in 5.
   - On the four tasks B+ would run RL on, the 6M gap is only +1.3 points.
+
+## Fresh-scene check (25 Dec)
+
+Before spending on RL for both models (B+), I re-scored the two 6M models on 320 scenes no model had seen: the same 8 tasks × 40, with the next 40 scene seeds of each task. In the same job I also ran the pretrained model with a smaller starting noise (noise temperature 0.3 instead of 1.0), the best single setting from [Nano lever study](nano-lever-study.md) and the range the 1st-place solution uses (0.10–0.40 on every task). Predictions were written before any result.
+
+![Success on 320 scenes, with 95% intervals: pretrained expert (PT) 63.4% on the original scenes, 55.9% on the fresh scenes, 65.6% on the fresh scenes at noise temperature 0.3; scratch expert (SC) 57.5% on the original scenes, 54.1% on the fresh scenes](fig/roadmap/option_b/fig_fresh.png)
+
+*Success on 320 scenes (40 per task). Light bars: the original scenes; dark bars: the fresh scenes. Error bars: 95% intervals.*
+
+- **The pretrained expert's lead shrinks on new scenes.** Fresh scenes: pretrained 55.9%, scratch 54.1%, a gap of +1.9 points (95% interval −4.9 to +8.7, p 0.65). Pooled over all 640 scenes: +3.9 (−0.6 to +8.5, p 0.11).
+  - Part of the original +5.9 was luck in that scene set, as expected for the largest of several comparisons.
+  - Pretraining may still be worth a few points. It is not worth 6.
+- **Both models score lower on the fresh scenes** (pretrained −7.5, scratch −3.4). The fresh set looks somewhat harder, and the pretrained model's 63.4% was partly a good draw. No other model has been scored on the fresh scenes, so I cannot separate the two.
+- **Noise temperature 0.3 is a large, real gain on this model: +9.7 points** (55.9% → 65.6% on the same fresh scenes; interval +3.1 to +16.3, p 0.006).
+  - The lever study measured +7.5 for nano (p 0.05). This is a second model and a new scene set, and the effect is larger and clearly above the noise.
+  - It is the highest success of any of our models on a 320-scene set, and costs nothing at training time.
+
+**How the predictions came out:**
+
+| Prediction (written before the results) | Result | Verdict |
+|---|---|---|
+| F1: the gap shrinks below +5.9 on fresh scenes, its interval includes 0, and the pooled gap stays positive (about +4) | fresh +1.9 (−4.9 to +8.7); pooled +3.9 | held |
+| F2: each model's fresh-scene success is within 6 points of its original | pretrained −7.5, scratch −3.4 | missed (pretrained) |
+| F3: temperature 0.3 beats 1.0 by +3 to +8 on the same scenes | +9.7 (+3.1 to +16.3) | missed: the gain is larger than predicted |
 
 ## Why it can be tested cheaply
 
@@ -92,6 +116,7 @@ The predictions file itself is kept private; the table below gives each predicti
   - training runs: $12.04 for pretrained and $12.45 for scratch, each including the evaluation of its 6M end;
   - evaluations of the 1M and 2M snapshots: $1.57 and $1.54.
 - **The budget ledger (spend counted against the cap) stands at $563.72 of the $580 cap.** All 193 jobs to date have now ended and are counted at their measured cost.
+- **Fresh-scene check (25 Dec): $1.71 measured** ($1.14 for the job scoring both models, $0.57 for temperature 0.3), against $2.50 expected.
 
 ## Result in detail
 
@@ -133,7 +158,13 @@ Each interval is paired scene by scene: both models face the same 320 scenes, an
   - Either way, the loss level does not rank the two designs.
 - **Pretrained and scratch have the same validation loss from about 1.2M samples on.**
 
-## Decision for you: RL on both models (B+), or not
+## Decision (25 Dec): no B+
+
+You approved the re-score together with the next steps from tab "Winning recipe vs ours: missing steps". My rule was to run B+ only if the pooled gap stayed above 5 points. It is +3.9, so **B+ is dropped.** The pretrained 6M model remains the starting point for the next step: RL that updates the model's weights, in tab "Winner's recipe at small scale". Every later evaluation that compares with it uses the original 320 scenes, where it scores 63.4%.
+
+<details><summary>The decision as it was put to you on 24 Dec</summary>
+
+**Decision for you: RL on both models (B+), or not**
 
 The rule I fixed before the runs says to propose B+ if pretrained beat scratch by more than 5 points at any of the three checks. It did at 6M, by 5.9. What to weigh:
 
@@ -153,6 +184,8 @@ The rule I fixed before the runs says to propose B+ if pretrained beat scratch b
   - Pooled with today's scenes, the interval narrows from about ±6 to about ±4 points.
 
 **My recommendation: re-score first. Run B+ only if the pooled gap stays above 5 points.** Either way, the pretrained 6M model is our best BC model, and a natural starting point for the next step: RL that updates the model's weights.
+
+</details>
 
 ## Files
 
